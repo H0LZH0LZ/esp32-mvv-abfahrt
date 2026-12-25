@@ -1,0 +1,19 @@
+// Feste Vorgaben. Was man im Betrieb ändern kann, steht in core/settings.h.
+#pragma once
+#include <stdint.h>
+
+#define FIRMWARE_VERSION "1.0.0"
+
+static constexpr const char* AP_NAME  = "MVV-Abfahrt";    // Setup-WLAN
+static constexpr const char* HOSTNAME = "mvv-abfahrt";    // http://mvv-abfahrt.local
+
+static constexpr uint32_t FRAME_MS   = 33;                // 30 Bilder/s
+static constexpr uint32_t FETCH_S    = 30;                // Abstand der Abfragen, nicht kleiner machen
+static constexpr uint32_t FETCH_MAX_S = 600;              // größter Abstand nach Fehlern
+static constexpr int      FETCH_LIMIT = 30;                // Abfahrten je Abfrage (etwa 50 KB)
+
+// Tasten, Zeiten in ms
+static constexpr uint32_t BTN_DEBOUNCE_MS  = 30;
+static constexpr uint32_t BTN_LONG_MS      = 700;
+static constexpr uint32_t BTN_VERY_LONG_MS = 700;         // lang löst schon beim Halten aus
+static constexpr uint32_t BTN_DOUBLE_MS    = 0;           // kein Doppelklick, kurzer Druck wirkt sofort

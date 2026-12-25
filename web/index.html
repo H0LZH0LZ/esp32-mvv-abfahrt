@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<!--
+  Einstellungsseite der Abfahrtstafel. Quelle für firmware/webpage.h (liefert das Gerät aus) und für die
+  Demo (dieselbe Seite plus web/sim.js und web/mock-api.js); beides baut tools/gen_pages.py.
+  Aufbau und Gestaltung wie bei den anderen Projekten. Schnittstelle des Geräts: siehe firmware/web.h
+-->
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>MVV-Abfahrtstafel</title>
+<link rel="icon" href="data:,">
+<script>/* Hell/Dunkel wie die Projektseite (gleicher Schlüssel), sonst nach Systemeinstellung */
+function thm(t){var d=document.documentElement;t==="light"||t==="dark"?d.setAttribute("data-theme",t):d.removeAttribute("data-theme")}
+try{thm(localStorage.getItem("mvv-abfahrt.theme"));if(localStorage.getItem("mvv-abfahrt.navoff")==="1")document.documentElement.classList.add("navoff")}catch(e){}</script>
+<style>
+@font-face{font-family:'Raleway';src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--rad:4px;--bg:#f2f2f5;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#e3e3e8;--hov:#e9e9ee;
+ --acc:#1b3fa0;--accfg:#fff;--ok:#1e7e34;--warn:#c2410c;--err:#c62828;
+ --sans:'Raleway',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;--acc:#8fb0ff;--accfg:#0b1020;--ok:#30d158;--warn:#ff9f0a;--err:#ff6b6b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;--acc:#8fb0ff;--accfg:#0b1020;--ok:#30d158;--warn:#ff9f0a;--err:#ff6b6b}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--card)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:300 16px/1.45 var(--sans);letter-spacing:.01em;
+ font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+ padding:0 env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+input,button,select{font-family:inherit;letter-spacing:inherit;color:inherit}
+b,strong{font-weight:600}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:64px;margin:0;padding:env(safe-area-inset-top,0) 16px 0 10px;
+ background:var(--card);border-bottom:1px solid var(--line);font-size:17px;font-weight:600}
+h1 .tag{font-size:12px;font-weight:600;padding:2px 7px;border-radius:var(--rad);background:var(--acc);color:var(--accfg)}
+h1 .tag:empty{display:none}
+main{max-width:680px;margin:0 auto;padding:8px 16px 16px}
+h2{font-size:18px;font-weight:700;margin:24px 0 8px;scroll-margin-top:72px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:2px 16px 16px}
+label,.lbl{display:block;margin:14px 0 6px;font-size:14px;color:var(--mute)}
+input[type=text],input[type=password],input[type=number]{width:100%;min-height:44px;padding:10px 12px;font-size:17px;font-weight:400;
+ border:1px solid var(--line);border-bottom-color:var(--mute);border-radius:var(--rad);background:var(--card2)}
+input:focus{outline:2px solid var(--acc);outline-offset:-1px}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--acc)}
+input[type=checkbox]{accent-color:var(--acc);width:20px;height:20px;margin:0;flex:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.row>div{flex:1;min-width:130px}
+button{display:block;width:100%;min-height:44px;margin-top:16px;padding:10px 16px;font-size:16px;font-weight:600;
+ border:1px solid transparent;border-radius:var(--rad);background:var(--acc);color:var(--accfg);cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button.sec{background:var(--card2);color:var(--fg);border-color:var(--line)}button.sec:hover{background:var(--hov);filter:none}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1;min-width:120px;width:auto}
+.seg{display:flex;border:1px solid var(--line);border-radius:var(--rad);overflow:hidden;background:var(--card2)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;margin:0;padding:4px 6px;font-size:15px;color:var(--fg);cursor:pointer}
+.seg label+input+label{border-left:1px solid var(--line)}.seg input:checked+label{background:var(--acc);color:var(--accfg);font-weight:600}
+.seg label{flex-direction:column}.seg label small{display:block;margin:2px 0 0;font-size:13px;font-weight:400;color:inherit;opacity:.8}
+.seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:-2px}
+.rng{display:flex;align-items:center;gap:12px}.rng input{flex:1;min-width:0}
+.val{flex:none;min-width:2.6em;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}.chk label{margin:0;font-size:16px;color:var(--fg)}
+small,.hint{display:block;margin-top:8px;font-size:14px;line-height:1.4;color:var(--mute)}
+.inl{display:flex;gap:8px}.inl input{flex:1;min-width:0}.inl button{width:auto;margin:0;flex:none}
+/* WLAN-Listen: gespeicherte Netze und Netzsuche */
+.list{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2)}.list:empty{display:none}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:4px 12px;border-bottom:1px solid var(--line)}.list li:last-child{border-bottom:0}
+.list li>span:first-child{min-width:0;overflow-wrap:anywhere}.list li.cur>span:first-child{font-weight:600}
+.list li button{width:auto;margin:0;min-height:36px;padding:0 12px;flex:none}.list li.msg{color:var(--mute)}
+.list li.tap{cursor:pointer}.list li.tap:hover,.list li.tap:focus{background:var(--hov);outline:none}
+.list .bars{flex:none;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+small.first{margin:0 0 4px}
+/* Zugangsdaten: gespeicherte nie anzeigen, nur den Zustand */
+.key .st{font-weight:600}.key .st.on{color:var(--ok)}
+.key .inl button{min-width:96px}
+/* Status: Zeile mit Beschreibung links, Wert rechts */
+.srow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow .k{flex:1;min-width:0}.srow .k small{margin-top:2px;font-size:13px}
+.srow .v{flex:none;max-width:55%;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;word-break:break-word}
+.v.ok{color:var(--ok)}.v.warn{color:var(--warn)}.v.err{color:var(--err)}
+#msg{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;max-width:calc(100% - 32px);margin:0;padding:8px 14px;
+ transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:var(--rad);box-shadow:0 2px 10px rgba(0,0,0,.18);
+ font-size:15px;color:var(--ok);pointer-events:none;transition:opacity .3s}
+#msg.err{color:var(--err)}#msg.gone{opacity:0}#msg:empty{display:none}
+footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
+#prog{position:fixed;top:0;left:0;right:0;z-index:50;height:3px;background:var(--acc);transform:scaleX(0);transform-origin:left;pointer-events:none}
+/* Menü: schmal als Schublade, ab 1100 px fest links */
+#menuBtn{width:44px;min-height:44px;height:44px;margin:0;padding:0;border:0;background:transparent;color:var(--fg);font-size:22px;font-weight:400;flex:none}
+#menuBtn:hover{background:var(--hov);filter:none}#menuBtn .x{display:none}
+#nav{position:fixed;top:0;bottom:0;left:0;z-index:34;width:min(78vw,280px);padding:76px 12px 24px;background:var(--card);
+ border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
+html.navopen #nav{transform:none;visibility:visible}html.navopen #menuBtn .m{display:none}html.navopen #menuBtn .x{display:inline}
+#shade{position:fixed;inset:0;z-index:33;background:rgba(0,0,0,.35);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+html.navopen #shade{opacity:1;visibility:visible}
+#nav label{margin:0 0 12px;font-size:13px}
+#nav select{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 10px;font:inherit;font-size:16px;color:var(--fg);
+ background:var(--card2);border:1px solid var(--line);border-radius:var(--rad)}
+#nav h3{margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+#nav a{display:flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:var(--rad);color:var(--fg);text-decoration:none}
+#nav a:hover{background:var(--hov)}#nav a.cur{background:var(--hov);font-weight:600}
+@media(min-width:1100px){#nav{top:64px;width:280px;padding-top:16px;z-index:20;transform:none;visibility:visible}
+ .navoff #nav{transform:translateX(-105%);visibility:hidden}#shade{display:none}
+ main{margin-left:calc(280px + max(0px,(100vw - 960px) / 2))}footer{margin-left:280px}main,footer{transition:margin-left .25s}
+ .navoff main{margin-left:auto}.navoff footer{margin-left:0}}
+/* Abschnitte auf- und zuklappen */
+h2.coll{position:relative;display:flex;align-items:center;min-height:52px;margin:12px 0 4px;padding-right:44px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h2.coll::before{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:32px;height:32px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card)}
+h2.coll:hover::before{background:var(--hov)}
+h2.coll::after{content:'';position:absolute;top:calc(50% - 10px);right:6px;width:20px;height:20px;background:var(--acc);transition:transform .2s;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") center/contain no-repeat}
+h2.coll[aria-expanded=true]::after{transform:rotate(180deg)}
+h2.coll[aria-expanded=false]+*{display:none}
+/* Live-Bild mit den beiden Tasten darunter */
+.pcb{margin:12px auto 0;max-width:660px;padding:10px;background:#0c0c0e;border-radius:12px;box-shadow:inset 0 0 0 1px #2a2a2e}
+#lcd{display:block;width:100%;height:auto;aspect-ratio:320/170;image-rendering:pixelated;background:#000;border-radius:2px}
+.keys{display:flex;gap:8px;margin-top:10px}.keys button{flex:1;margin:0;background:#1d1d22;color:#fff;border-color:#3a3a42;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.keys button:active,.keys button.held{background:#33333c}.keys small{margin:2px 0 0;font-size:12px;font-weight:400;color:#c4c4cc}
+.demo{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--acc);border-radius:var(--rad);background:var(--card);font-size:14px}
+main{max-width:720px}
+/* Haltestellen */
+.stop{margin-top:10px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2)}
+.stop .top{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px}.stop .top b{flex:1;min-width:0;overflow-wrap:anywhere}
+.stop .top b small{margin:0;font-size:13px;font-weight:400}
+.stop .top button{width:44px;flex:none;margin:0;padding:0;background:transparent;color:var(--fg);font-size:18px}.stop .top button:hover{background:var(--hov);filter:none}
+.stop .top button:disabled{opacity:.25;cursor:default}
+.stop .edit{padding:0 12px 14px;border-top:1px solid var(--line)}
+.modes{display:flex;flex-wrap:wrap;gap:0 18px}.modes .chk{margin-top:0}
+.list li.tap small{display:inline;margin:0 0 0 6px;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input[type=time]{width:100%;min-height:44px;padding:8px 12px;font-size:17px;border:1px solid var(--line);border-bottom-color:var(--mute);border-radius:var(--rad);background:var(--card2)}
+#log{max-height:300px;overflow:auto;margin:14px 0 0;padding:10px;background:var(--card2);border:1px solid var(--line);border-radius:var(--rad);font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.danger{color:var(--err)!important}
+</style></head><body>
+<div id="prog"></div>
+<h1><button type="button" id="menuBtn" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu"><span class="m">☰</span><span class="x">✕</span></button><span data-i="title">MVV-Abfahrtstafel</span><span class="tag" id="mode"></span></h1>
+<nav id="nav" aria-hidden="true" aria-label="Menü / Menu">
+<label>Sprache / Language<select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+<label><span data-i="appear">Darstellung</span><select id="themeSel"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
+<h3 data-i="secs">Abschnitte</h3>
+<a href="#s_stops" data-i="stops">Haltestellen</a><a href="#s_disp" data-i="disp">Anzeige</a><a href="#s_light" data-i="lightsec">Helligkeit und Nacht</a><a href="#s_wifi" data-i="wifi">WLAN</a><a href="#s_status">Status</a><a href="#s_log" data-i="logsec">Protokoll</a><a href="#s_reset" data-i="reset">Zurücksetzen</a>
+<h3 data-i="help">Hilfe</h3>
+<a id="proj" href="https://h0lzh0lz.github.io/esp32-mvv-abfahrt/" target="_blank" rel="noopener" data-i="proj">Projektseite ↗</a>
+</nav>
+<div id="shade"></div>
+<main>
+<!--DEMO-->
+<div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Live-Bild des Displays / live image of the display"></canvas>
+<div class="keys"><button type="button" data-k="boot">BOOT<small data-i="k_boot">kurz: Haltestelle · lang: WLAN</small></button><button type="button" data-k="key">KEY<small data-i="k_key">kurz: Filter · lang: dunkel</small></button></div></div>
+
+<h2 id="s_stops" data-i="stops">Haltestellen</h2>
+<section class="card">
+<form id="f_find" autocomplete="off">
+<label for="q" data-i="q">Haltestelle suchen</label>
+<div class="inl"><input type="text" id="q" maxlength="50" minlength="2" required autocorrect="off" spellcheck="false" placeholder="z. B. Marienplatz" data-p="q_p"><button type="submit" id="findBtn" data-i="find">Suchen</button></div>
+</form>
+<ul class="list" id="found"></ul>
+<label data-i="saved">Gespeichert</label>
+<div id="stopList"></div>
+<small data-i="h_stops">Bis zu 8 Haltestellen. Mit BOOT schaltest du zur nächsten.</small>
+<label for="cycle" data-i="cycle">Automatisch wechseln</label>
+<div class="rng"><input type="range" id="cycle" data-p1="cycle"><span class="val" id="v_cycle"></span></div>
+<small data-i="h_cycle">Wie lange jede Haltestelle stehen bleibt.</small>
+<span class="lbl" id="l_unreach" data-i="unreach">Zu Fuß nicht mehr erreichbar</span>
+<div class="seg" role="radiogroup" aria-labelledby="l_unreach" data-seg="unreach"><input type="radio" name="unreach" id="unreach0" value="0"><label for="unreach0" data-i="unreach0">Abdunkeln</label><input type="radio" name="unreach" id="unreach1" value="1"><label for="unreach1" data-i="unreach1">Ausblenden</label></div>
+<small data-i="h_unreach">Gilt, wenn bei der Haltestelle ein Fußweg eingetragen ist.</small>
+</section>
+
+<h2 id="s_disp" data-i="disp">Anzeige</h2>
+<section class="card">
+<span class="lbl" id="l_style" data-i="style">Aussehen</span>
+<div class="seg" role="radiogroup" aria-labelledby="l_style" data-seg="style"><input type="radio" name="style" id="style0" value="0"><label for="style0" data-i="style0">Dunkelblau</label><input type="radio" name="style" id="style1" value="1"><label for="style1" data-i="style1">Schwarz</label></div>
+<small data-i="h_style">Dunkelblau: eine Zeile je Abfahrt. Schwarz: Linie als Farbfläche, darunter Uhrzeit und Gleis.</small>
+<span class="lbl" id="l_rows" data-i="rows">Schriftgröße</span>
+<div class="seg" role="radiogroup" aria-labelledby="l_rows" data-seg="rows"><input type="radio" name="rows" id="rows4" value="4"><label for="rows4" data-i="rows4">Groß, 4 Abfahrten</label><input type="radio" name="rows" id="rows5" value="5"><label for="rows5" data-i="rows5">Klein, 5 Abfahrten</label></div>
+<span class="lbl" id="l_clock" data-i="clock">Abfahrt anzeigen als</span>
+<div class="seg" role="radiogroup" aria-labelledby="l_clock" data-seg="clock"><input type="radio" name="clock" id="clock0" value="0"><label for="clock0" data-i="clock0">Minuten</label><input type="radio" name="clock" id="clock1" value="1"><label for="clock1" data-i="clock1">Uhrzeit</label></div>
+<span class="lbl" id="l_long" data-i="long">Lange Zielnamen</span>
+<div class="seg" role="radiogroup" aria-labelledby="l_long" data-seg="long"><input type="radio" name="long" id="long0" value="0"><label for="long0" data-i="long0">Kürzen</label><input type="radio" name="long" id="long1" value="1"><label for="long1" data-i="long1">Laufen lassen</label></div>
+<span class="lbl" id="l_source" data-i="source">Datenquelle</span>
+<div class="seg" role="radiogroup" aria-labelledby="l_source" data-seg="source"><input type="radio" name="source" id="source0" value="0"><label for="source0" data-i="source0">MVV</label><input type="radio" name="source" id="source1" value="1"><label for="source1" data-i="source1">MVG</label></div>
+<small data-i="h_source">MVV ist die normale Quelle. MVG ist eine Reserve und kennt keine Regionalzüge.</small>
+</section>
+
+<h2 id="s_light" data-i="lightsec">Helligkeit und Nacht</h2>
+<section class="card">
+<label for="backlight" data-i="backlight">Helligkeit</label>
+<div class="rng"><input type="range" id="backlight" data-p1="backlight"><span class="val" id="v_backlight"></span></div>
+<div class="chk"><input type="checkbox" id="flip" data-c="flip"><label for="flip" data-i="flip">Bild um 180° drehen</label></div>
+<div class="chk"><input type="checkbox" id="night" data-c="night"><label for="night" data-i="night">Nachtabschaltung</label></div>
+<div id="nightbox">
+<div class="two"><div><label for="nightfrom" data-i="nightfrom">von</label><input type="time" id="nightfrom" data-t="nightfrom"></div><div><label for="nightto" data-i="nightto">bis</label><input type="time" id="nightto" data-t="nightto"></div></div>
+<label for="nightlight" data-i="nightlight">Helligkeit in der Nacht</label>
+<div class="rng"><input type="range" id="nightlight" data-p1="nightlight"><span class="val" id="v_nightlight"></span></div>
+<small data-i="h_nightlight">Bei „aus“ ruhen auch die Abfragen. Ein Tastendruck weckt das Display für eine Minute.</small>
+</div>
+</section>
+
+<h2 id="s_wifi" data-i="wifi">WLAN</h2>
+<section class="card">
+<small data-i="h_wifi">Trage hier dein WLAN ein, dann erreichst du diese Seite im Heimnetz unter http://mvv-abfahrt.local. Ohne Internet gibt es keine Abfahrten.</small>
+<label data-i="nets">Gespeicherte Netze</label>
+<ul class="list" id="nets"></ul>
+<button type="button" class="sec" id="scanBtn"></button>
+<ul class="list" id="scanList"></ul>
+<form id="f_net" autocomplete="off">
+<label for="ssid" data-i="ssid">Netzwerkname (SSID)</label>
+<input type="text" id="ssid" maxlength="32" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label for="npw" data-i="npw">Passwort</label>
+<input id="npw" type="password" maxlength="63" autocapitalize="none" autocorrect="off" spellcheck="false">
+<small data-i="h_npw">Für offene Netze leer lassen. Bis zu 8 Netze, das Board nimmt das stärkste.</small>
+<button type="submit" data-i="netsave">Netz speichern und verbinden</button>
+</form>
+<form id="f_ap" autocomplete="off">
+<label for="appw"><span data-i="appw">Passwort des Setup-WLANs</span> – <b id="apst"></b></label>
+<div class="inl"><input type="password" id="appw" autocomplete="new-password" maxlength="63"><button type="submit" class="sec" data-i="save">Speichern</button></div>
+<small data-i="h_appw">8–63 Zeichen, leer speichern = offen. Gilt ab dem nächsten Öffnen. Vergessen? BOOT lang drücken, das Display zeigt es an.</small>
+</form>
+</section>
+
+<h2 id="s_status">Status</h2>
+<section class="card" id="status"><div class="srow"><div class="k" data-i="loading">Wird geladen …</div></div></section>
+
+<h2 id="s_log" data-i="logsec">Protokoll</h2>
+<section class="card"><pre id="log" tabindex="0"></pre></section>
+
+<h2 id="s_reset" data-i="reset">Zurücksetzen</h2>
+<section class="card">
+<button type="button" class="sec" id="defBtn" data-i="defs">Anzeige auf Standard zurücksetzen</button>
+<small data-i="h_defs">Haltestellen und WLAN bleiben gespeichert.</small>
+<button type="button" class="sec danger" id="facBtn" data-i="fac">Alles löschen und neu starten</button>
+<small data-i="h_fac">Auch Haltestellen und WLAN. Danach öffnet das Board wieder sein Setup-WLAN.</small>
+</section>
+<div id="msg" role="status"></div>
+</main>
+<footer>© Christian Holz · <span data-i="unoff">Privates Projekt, kein offizielles Angebot von MVV oder MVG</span></footer>
+<script>/*SIM*/</script>
+<script>/*MOCK*/</script>
+<script>
+// Texte: Deutsch steht im HTML, Englisch kommt aus EN (Schlüssel = data-i).
+const EN={title:'MVV departure board',appear:'Appearance',secs:'Sections',help:'Help',proj:'Project page ↗',stops:'Stops',disp:'Display',lightsec:'Brightness and night',wifi:'Wi-Fi',logsec:'Log',reset:'Reset',
+k_boot:'short: stop · long: Wi-Fi',k_key:'short: filter · long: dark',q:'Search for a stop',q_p:'e.g. Marienplatz',find:'Search',saved:'Saved',h_stops:'Up to 8 stops. BOOT moves on to the next one.',
+cycle:'Switch automatically',h_cycle:'How long each stop stays on the display.',unreach:'Out of reach on foot',unreach0:'Dim',unreach1:'Hide',h_unreach:'Applies if a walking time is set for the stop.',
+style:'Look',style0:'Dark blue',style1:'Black',h_style:'Dark blue: one line per departure. Black: line number as a colour block, time and platform below.',rows:'Font size',rows4:'Large, 4 departures',rows5:'Small, 5 departures',
+clock:'Show departures as',clock0:'Minutes',clock1:'Time',long:'Long destinations',long0:'Shorten',long1:'Scroll',source:'Data source',source0:'MVV',source1:'MVG',h_source:'MVV is the normal source. MVG is a fallback and has no regional trains.',
+backlight:'Brightness',flip:'Turn the picture by 180°',night:'Switch off at night',nightfrom:'from',nightto:'to',nightlight:'Brightness at night',h_nightlight:'With “off”, requests pause as well. Any button wakes the display for a minute.',
+h_wifi:'Enter your Wi-Fi here to reach this page in your home network at http://mvv-abfahrt.local. Without internet there are no departures.',
+nets:'Saved networks',ssid:'Network name (SSID)',npw:'Password',h_npw:'Leave empty for open networks. Up to 8 networks, the board picks the strongest.',netsave:'Save network and connect',
+appw:'Password of the setup Wi-Fi',save:'Save',h_appw:'8–63 characters, save empty = open. Applies the next time it opens. Forgotten? Long-press BOOT, the display shows it.',loading:'Loading …',
+defs:'Reset the display settings to defaults',h_defs:'Stops and Wi-Fi stay saved.',fac:'Erase everything and restart',h_fac:'Including stops and Wi-Fi. The board then opens its setup Wi-Fi again.',unoff:'Private project, not an official service of MVV or MVG',
+demo:'<b>Demo:</b> this is the page your board serves. Everything is simulated here, the departures are <b>made-up samples</b>, nothing is sent.'};
+const $=id=>document.getElementById(id),doc=document.documentElement;
+let lang='de',cfg=null,st=null,stops=[],openStop=-1;
+const T=(de,en)=>lang==='en'?en:de;
+const langSel=$('langSel'),themeSel=$('themeSel'),nav=$('nav'),menuBtn=$('menuBtn');
+// ---- Menü ----
+const wide=matchMedia('(min-width:1100px)'),isWide=()=>wide.matches;
+function navState(){const o=isWide()?!doc.classList.contains('navoff'):doc.classList.contains('navopen');menuBtn.setAttribute('aria-expanded',o);nav.setAttribute('aria-hidden',!o)}
+function closeNav(back){doc.classList.remove('navopen');navState();if(back)menuBtn.focus()}
+menuBtn.addEventListener('click',()=>{if(isWide()){const off=doc.classList.toggle('navoff');try{localStorage.setItem('mvv-abfahrt.navoff',off?'1':'0')}catch(e){}navState()}
+ else if(doc.classList.contains('navopen'))closeNav(false);else{doc.classList.add('navopen');navState();setTimeout(()=>langSel.focus(),50)}});
+$('shade').addEventListener('click',()=>closeNav(true));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&doc.classList.contains('navopen'))closeNav(true)});
+wide.addEventListener('change',()=>{doc.classList.remove('navopen');navState()});
+// ---- Abschnitte auf-/zuklappen ----
+const hs=[...document.querySelectorAll('main h2')];
+function tog(h,o){h.setAttribute('aria-expanded',o===undefined?h.getAttribute('aria-expanded')!=='true':o);}
+hs.forEach(h=>{if(h.dataset.i){const t=document.createElement('span');t.dataset.i=h.dataset.i;t.innerHTML=h.innerHTML;h.textContent='';h.appendChild(t);h.removeAttribute('data-i')}
+ h.classList.add('coll');h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded','true');
+ h.addEventListener('click',()=>tog(h));h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(h)}})});
+let hold=null;
+nav.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();const t=$(a.getAttribute('href').slice(1));
+ tog(t,true);t.scrollIntoView({behavior:'smooth',block:'start'});if(!isWide())closeNav(false);hold=a;mark(a);setTimeout(()=>{hold=null;spy()},800)});
+function mark(a){nav.querySelectorAll('a[href^="#"]').forEach(x=>x.classList.toggle('cur',x===a))}
+function spy(){const se=document.scrollingElement,m=se.scrollHeight-se.clientHeight;$('prog').style.transform='scaleX('+(m>0?Math.min(1,se.scrollTop/m):0)+')';
+ if(hold)return;const as=[...nav.querySelectorAll('a[href^="#"]')];let cur=as[0];as.forEach(a=>{if($(a.getAttribute('href').slice(1)).getBoundingClientRect().top<=140)cur=a});
+ if(se.scrollTop>=m-2)cur=as[as.length-1];mark(cur)}
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);navState();
+// ---- Meldung unten ----
+let msgT=null;
+function note(ok,t){const m=$('msg');m.classList.toggle('err',!ok);m.textContent=t;m.classList.remove('gone');clearTimeout(msgT);
+ msgT=setTimeout(()=>{m.classList.add('gone');msgT=setTimeout(()=>{m.textContent=''},300)},ok?2000:5000)}
+// ---- Sprache ----
+const forced=(/[?&]lang=(de|en)\b/.exec(location.search)||[])[1];
+try{const l=localStorage.getItem('mvv-abfahrt.lang');if(l==='de'||l==='en')lang=l;else if(!/^de/i.test(navigator.language||'de'))lang='en'}catch(e){}
+if(forced)lang=forced;
+function setLang(l,keep){lang=l==='en'?'en':'de';doc.lang=lang;if(!keep)try{localStorage.setItem('mvv-abfahrt.lang',lang)}catch(e){}
+ document.querySelectorAll('[data-i]').forEach(e=>{if(e._de===undefined)e._de=e.innerHTML;e.innerHTML=lang==='en'&&EN[e.dataset.i]!==undefined?EN[e.dataset.i]:e._de});
+ document.querySelectorAll('[data-p]').forEach(e=>{if(e._de===undefined)e._de=e.placeholder;e.placeholder=lang==='en'?EN[e.dataset.p]:e._de});
+ $('proj').href='https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang='+lang;
+ langSel.value=lang;const o=themeSel.options;o[0].text=T('Automatisch','Automatic');o[1].text=T('Hell','Light');o[2].text=T('Dunkel','Dark');
+ if(cfg)show(cfg);if(st)status(st);scanText();drawStops()}
+langSel.addEventListener('change',()=>{setLang(langSel.value);send({lang:lang==='en'?1:0},true)});
+function thmSel(){let t='auto';try{t=localStorage.getItem('mvv-abfahrt.theme')||'auto'}catch(e){}themeSel.value=t==='light'||t==='dark'?t:'auto'}
+themeSel.addEventListener('change',()=>{thm(themeSel.value);try{localStorage.setItem('mvv-abfahrt.theme',themeSel.value)}catch(e){}});
+thmSel();
+addEventListener('storage',e=>{if(e.key==='mvv-abfahrt.theme'){thm(e.newValue);thmSel()}});
+// ---- Live-Bild und Tasten ----
+const noAnswer=()=>note(false,T('Keine Antwort vom Gerät','No answer from the device'));
+let seen=true,frameT=null;
+if(window.IntersectionObserver)new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting}).observe($('lcd'));
+async function live(){clearTimeout(frameT);
+ if(seen&&!document.hidden)try{const r=await fetch('/api/frame');if(r.ok)drawFrame($('lcd'),new Uint8Array(await r.arrayBuffer()))}catch(e){}
+ clearTimeout(frameT);frameT=setTimeout(live,window.DEMO?50:1000)}
+document.querySelectorAll('.keys button').forEach(b=>{let t=null;
+ const press=l=>fetch('/api/key',{method:'POST',body:new URLSearchParams({k:b.dataset.k,long:l?1:0})}).then(()=>{setTimeout(live,60);setTimeout(loadStops,200)}).catch(noAnswer);
+ const down=()=>{if(t)return;b.classList.add('held');t=setTimeout(()=>{t=-1;b.classList.remove('held');press(true)},700)};
+ const up=ok=>{b.classList.remove('held');if(t&&t!==-1){clearTimeout(t);if(ok)press(false)}t=null};
+ b.addEventListener('pointerdown',e=>{if(e.button===0)down()});b.addEventListener('pointerup',()=>up(true));
+ ['pointerleave','pointercancel','blur'].forEach(n=>b.addEventListener(n,()=>up(false)));
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+ b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)down()}});
+ b.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')up(true)})});
+// ---- Einstellungen ----
+const ranges=[...document.querySelectorAll('[data-p1]')].map(e=>e.id),hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const unit=(k,v)=>k==='cycle'?(v<15?T('aus','off'):v+' s'):k==='nightlight'&&!+v?T('aus','off'):v+' %';
+function label(k){const t=unit(k,+$(k).value);$('v_'+k).textContent=t;$(k).setAttribute('aria-valuetext',t)}
+function show(c){cfg=c;
+ for(const k in c.p){const [v,min,max]=c.p[k];
+  if(ranges.includes(k)){const e=$(k);e.min=min;e.max=max;e.step=k==='cycle'?5:1;if(document.activeElement!==e||!busy)e.value=v;label(k)}
+  const r=$(k+v);if(r&&r.type==='radio')r.checked=true}
+ document.querySelectorAll('[data-c]').forEach(e=>e.checked=!!c.p[e.dataset.c][0]);
+ document.querySelectorAll('[data-t]').forEach(e=>{if(document.activeElement!==e)e.value=hm(c.p[e.dataset.t][0])});
+ $('nightbox').hidden=!c.p.night[0]}
+// Beim Schieben höchstens eine Anfrage gleichzeitig, der letzte Wert gewinnt
+let busy=false,queue=null;
+async function send(d,quiet){
+ if(busy){queue=Object.assign(queue||{},d);return}
+ busy=true;let c=null;
+ try{const r=await fetch('/api/config',{method:'POST',body:new URLSearchParams(d)});if(r.ok)c=await r.json()}catch(e){}
+ busy=false;
+ if(queue){const q=queue;queue=null;return send(q,quiet)}
+ if(c){show(c);if(!quiet)note(true,T('Gespeichert ✓','Saved ✓'))}else noAnswer()}
+ranges.forEach(k=>{const e=$(k),v=()=>k==='cycle'&&+e.value<15?0:e.value;
+ e.addEventListener('input',()=>{label(k);send({[k]:v()},true)});e.addEventListener('change',()=>send({[k]:v()}))});
+document.querySelectorAll('[data-seg] input').forEach(r=>r.addEventListener('change',()=>send({[r.name]:r.value})));
+document.querySelectorAll('[data-c]').forEach(e=>e.addEventListener('change',()=>send({[e.dataset.c]:e.checked?1:0})));
+document.querySelectorAll('[data-t]').forEach(e=>e.addEventListener('change',()=>{const m=/^(\d\d):(\d\d)/.exec(e.value);if(m)send({[e.dataset.t]:m[1]*60+ +m[2]})}));
+function load(){fetch('/api/config').then(r=>r.json()).then(c=>{show(c);const l=lang==='en'?1:0;if(window.DEMO&&c.p.lang[0]!==l)send({lang:l},true)}).catch(()=>setTimeout(load,3000))}
+$('defBtn').addEventListener('click',()=>{if(!confirm(T('Alle Einstellungen der Anzeige zurücksetzen?','Reset all display settings?')))return;
+ fetch('/api/defaults',{method:'POST'}).then(r=>r.json()).then(c=>{show(c);note(true,T('Zurückgesetzt ✓','Reset ✓'))}).catch(noAnswer)});
+$('facBtn').addEventListener('click',()=>{if(!confirm(T('Wirklich alles löschen, auch Haltestellen und WLAN?','Really erase everything, including stops and Wi-Fi?')))return;
+ fetch('/api/factory',{method:'POST'}).then(()=>note(true,T('Gelöscht, das Board startet neu.','Erased, the board restarts.'))).catch(noAnswer)});
+// ---- Haltestellen ----
+const MODES=()=>['S-Bahn','U-Bahn','Tram','Bus',T('Regional- und Fernzug','Regional and long-distance train')];
+function el(tag,o,...kids){const e=document.createElement(tag);Object.assign(e,o||{});e.append(...kids);return e}
+function loadStops(){fetch('/api/stops').then(r=>r.json()).then(gotStops).catch(()=>setTimeout(loadStops,3000))}
+let curStop=0,shown='';
+function gotStops(s){const key=JSON.stringify(s)+lang;curStop=s.cur;stops=s.stops;if(key!==shown){drawStops();shown=key}}
+async function saveStops(){try{const s=await (await fetch('/api/stops',{method:'POST',body:new URLSearchParams({list:JSON.stringify(stops)})})).json();
+ if(!s.stops)throw 0;gotStops(s);note(true,T('Gespeichert ✓','Saved ✓'));return true}catch(e){noAnswer();return false}}
+const cut=(s,n)=>{const b=new TextEncoder();while(b.encode(s).length>n)s=s.slice(0,-1);return s};
+function drawStops(){const u=$('stopList');u.replaceChildren();shown='';
+ if(!stops.length)u.append(el('small',{textContent:T('Noch keine. Suche oben nach deiner Haltestelle.','None yet. Search for your stop above.')}));
+ stops.forEach((s,i)=>{const btn=(t,name,off,f)=>{const b=el('button',{type:'button',textContent:t,title:name,disabled:off});b.setAttribute('aria-label',name+': '+s.name);b.addEventListener('click',f);return b};
+  const move=d=>()=>{const x=stops.splice(i,1)[0];stops.splice(i+d,0,x);if(openStop===i)openStop=i+d;else if(openStop===i+d)openStop=i;saveStops()};
+  const info=[i===curStop?T('gerade auf dem Display','on the display now'):'',s.walk?T('Fußweg ','walk ')+s.walk+' min':'',s.modes!==31||s.lines||s.dirs?T('gefiltert','filtered'):''].filter(Boolean).join(' · ');
+  const ed=btn(openStop===i?'▴':'✎',T('Bearbeiten','Edit'),false,()=>{openStop=openStop===i?-1:i;drawStops()});ed.setAttribute('aria-expanded',openStop===i);
+  const box=el('div',{className:'stop'},el('div',{className:'top'},el('b',{textContent:s.name},el('small',{textContent:info})),
+   btn('↑',T('Nach oben','Move up'),!i,move(-1)),btn('↓',T('Nach unten','Move down'),i===stops.length-1,move(1)),ed,
+   btn('✕',T('Löschen','Delete'),false,()=>{if(confirm(T('„'+s.name+'“ löschen?','Delete “'+s.name+'”?'))){stops.splice(i,1);openStop=-1;saveStops()}})));
+  if(openStop===i)box.append(edit(s,i));u.append(box)})}
+function edit(s,i){const e=el('div',{className:'edit'});
+ const text=(k,l,max,hint,ph)=>{const id='e_'+k,n=el('input',{type:'text',id,value:s[k],maxLength:max,placeholder:ph||''});n.autocapitalize='none';
+  n.addEventListener('change',()=>{const v=cut(n.value.trim(),max);if(k==='name'&&!v){n.value=s[k];return}s[k]=v;saveStops()});
+  e.append(el('label',{htmlFor:id,textContent:l}),n);if(hint)e.append(el('small',{textContent:hint}))};
+ text('name',T('Name auf dem Display','Name on the display'),47);
+ const w=el('div',{className:'modes'});MODES().forEach((m,b)=>{const c=el('input',{type:'checkbox',id:'e_m'+b,checked:!!(s.modes>>b&1)});
+  c.addEventListener('change',()=>{const v=s.modes^(1<<b);if(!v){c.checked=true;note(false,T('Mindestens ein Verkehrsmittel','At least one mode'));return}s.modes=v;saveStops()});
+  w.append(el('div',{className:'chk'},c,el('label',{htmlFor:'e_m'+b,textContent:m})))});
+ e.append(el('span',{className:'lbl',textContent:T('Verkehrsmittel','Modes')}),w);
+ text('lines',T('Nur diese Linien','Only these lines'),63,T('Mit Komma getrennt, leer = alle. Ein Minus davor blendet eine Linie aus.','Separated by commas, empty = all. A leading minus hides a line.'),T('z. B. S1, U3 oder -52','e.g. S1, U3 or -52'));
+ text('dirs',T('Nur diese Richtungen','Only these directions'),95,T('Zielname oder ein Teil davon, mit Komma getrennt, leer = alle.','Destination or part of it, separated by commas, empty = all.'),T('z. B. Flughafen, Freising','e.g. Flughafen, Freising'));
+ const r=el('input',{type:'range',id:'e_walk',min:0,max:30,value:s.walk}),v=el('span',{className:'val'}),lab=()=>{v.textContent=+r.value?r.value+' min':T('aus','off');r.setAttribute('aria-valuetext',v.textContent)};lab();
+ r.addEventListener('input',lab);r.addEventListener('change',()=>{s.walk=+r.value;saveStops()});
+ e.append(el('label',{htmlFor:'e_walk',textContent:T('Fußweg zur Haltestelle','Walking time to the stop')}),el('div',{className:'rng'},r,v),el('small',{textContent:T('Kennung: ','ID: ')+s.id}));return e}
+$('f_find').addEventListener('submit',async e=>{e.preventDefault();const u=$('found'),b=$('findBtn'),q=$('q').value.trim();if(q.length<2)return;b.disabled=true;u.replaceChildren(li(T('Suche läuft …','Searching …'),'msg'));
+ try{let r=await (await fetch('/api/find?q='+encodeURIComponent(q))).json();
+  for(let i=0;i<50&&r.running;i++){await new Promise(f=>setTimeout(f,700));r=await (await fetch('/api/find?poll=1')).json()}
+  u.replaceChildren();
+  if(r.running||r.failed)u.append(li(T('Suche fehlgeschlagen. Ist das Board mit dem Internet verbunden?','Search failed. Is the board connected to the internet?'),'msg'));
+  else if(!r.stops.length)u.append(li(T('Nichts gefunden','Nothing found'),'msg'));
+  else r.stops.forEach(s=>{const have=stops.some(x=>x.id===s.id),x=li(s.name,have?'msg':'tap');x.firstChild.append(el('small',{textContent:s.place}));
+   if(have)x.append(el('span',{className:'bars',textContent:T('gespeichert','saved')}));
+   else{x.tabIndex=0;x.setAttribute('role','button');x.append(el('span',{className:'bars',textContent:'＋'}));
+    const add=async()=>{if(stops.length>=8){note(false,T('Liste voll (8 Haltestellen)','List full (8 stops)'));return}
+     stops.push({id:s.id,name:cut(s.name,47),modes:31,lines:'',dirs:'',walk:0});openStop=-1;if(await saveStops()){u.replaceChildren();$('q').value=''}else stops.pop()};
+    x.addEventListener('click',add);x.addEventListener('keydown',k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();add()}})}u.append(x)})
+ }catch(x){u.replaceChildren();noAnswer()}b.disabled=false});
+// ---- WLAN ----
+const MSG={ok:['Gespeichert ✓','Saved ✓'],invalid:['Name 1–32 Zeichen, Passwort leer oder 8–63 Zeichen','Name 1–32 characters, password empty or 8–63 characters'],
+ full:['Liste voll (8 Netze), bitte erst eins löschen','List full (8 networks), please delete one first'],notfound:['Nicht gefunden','Not found']};
+async function post(u,d){let r=null;try{r=(await (await fetch(u,{method:'POST',body:new URLSearchParams(d)})).json()).r}catch(e){}
+ if(!r)note(false,T('Keine Antwort vom Gerät','No answer from the device'));else note(r==='ok',T(...MSG[r]));if(r==='ok')loadStatus();return r==='ok'}
+function li(t,cls){const e=document.createElement('li');if(cls)e.className=cls;const a=document.createElement('span');a.textContent=t;e.append(a);return e}
+function nets(s){const u=$('nets');u.replaceChildren();if(!s.nets.length)u.append(li(T('Noch keins gespeichert','None saved yet'),'msg'));
+ s.nets.forEach(n=>{const cur=s.online&&n===s.ssid,e=li(n+(cur?' · '+T('verbunden','connected'):''),cur?'cur':''),b=document.createElement('button');b.type='button';b.className='sec';b.textContent=T('Löschen','Delete');
+  b.addEventListener('click',()=>{if(confirm(T('„'+n+'“ löschen?','Delete “'+n+'”?')))post('/api/wifi/delete',{ssid:n})});e.append(b);u.append(e)})}
+let scanBusy=false;
+function scanText(){$('scanBtn').textContent=scanBusy?T('Suche läuft …','Searching …'):T('Netze in Reichweite suchen','Search networks in range');$('scanBtn').disabled=scanBusy}
+const bars=r=>r>-67?T('gut','good'):r>-80?T('mittel','fair'):T('schwach','weak');
+$('scanBtn').addEventListener('click',async()=>{scanBusy=true;scanText();const u=$('scanList');
+ try{let r=await (await fetch('/api/scan')).json();
+  for(let i=0;i<15&&r.running;i++){await new Promise(f=>setTimeout(f,1200));try{r=await (await fetch('/api/scan?poll')).json()}catch(e){}}
+  u.replaceChildren();const ns=(r.networks||[]).sort((x,y)=>y.rssi-x.rssi);
+  ns.forEach(n=>{const e=li(n.ssid+(n.open?' '+T('(offen)','(open)'):''),'tap'),s=document.createElement('span');e.tabIndex=0;s.className='bars';s.textContent=String(n.rssi).replace('-','−')+' dBm · '+bars(n.rssi);e.append(s);
+   const pick=()=>{$('ssid').value=n.ssid;$('npw').value='';$('npw').focus()};e.addEventListener('click',pick);e.addEventListener('keydown',k=>{if(k.key==='Enter')pick()});u.append(e)});
+  if(!ns.length)u.append(li(T('Keine Netze gefunden','No networks found'),'msg'))}catch(e){note(false,T('Keine Antwort vom Gerät','No answer from the device'))}
+ scanBusy=false;scanText()});
+const badPw=p=>p&&(p.length<8||p.length>63);
+$('f_net').addEventListener('submit',async e=>{e.preventDefault();const ssid=$('ssid').value.trim(),pw=$('npw').value;
+ if(badPw(pw)){note(false,T(...MSG.invalid));return}if(await post('/api/wifi',{ssid,pw})){$('ssid').value='';$('npw').value=''}});
+$('f_ap').addEventListener('submit',async e=>{e.preventDefault();const pw=$('appw').value;
+ if(badPw(pw)){note(false,T('Passwort: leer oder 8–63 Zeichen','Password: empty or 8–63 characters'));return}if(await post('/api/appass',{pw}))$('appw').value=''});
+// ---- Status ----
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function dur(s){const d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return(d?d+T(' T. ',' d '):'')+h+T(' Std. ',' h ')+m+T(' Min.',' min')}
+function status(s){st=s;if(JSON.stringify(s.nets)+s.ssid+lang!==status.n){status.n=JSON.stringify(s.nets)+s.ssid+lang;nets(s)}
+ const R=[],row=(k,v,c)=>R.push('<div class="srow"><div class="k">'+k+'</div><div class="v'+(c?' '+c:'')+'">'+v+'</div></div>');
+ row(T('Heimnetz','Home network'),s.online?esc(s.ssid)+' ('+String(s.rssi).replace('-','−')+' dBm, '+bars(s.rssi)+')':T('nicht verbunden','not connected'),s.online?'ok':s.nets.length?'warn':'');
+ if(s.online)row(T('Adresse','Address'),'mvv-abfahrt.local<br>'+esc(s.ip));
+ row(T('Setup-WLAN „MVV-Abfahrt“','Setup Wi-Fi “MVV-Abfahrt”'),s.ap?T('an','on')+', 192.168.4.1':T('aus','off'));
+ row(T('Datenquelle','Data source'),esc(s.source)+(s.fails?'<br>'+T('Fehler','error')+(s.http?' '+s.http:'')+', '+T('neuer Versuch in ','next try in ')+s.retry+' s':''),s.fails?'err':'');
+ if(s.stop)row(esc(s.stop),s.age<0?T('noch keine Daten','no data yet'):s.deps+T(' Abfahrten, davon ',' departures, ')+s.live+T(' mit Echtzeit',' with real-time data')+'<br>'+T('vor ','')+s.age+' s'+T('',' ago'),s.age>90?'warn':'');
+ if(s.took)row(T('Letzte Abfrage','Last request'),Math.round(s.bytes/1024)+' KB, '+(s.took/1000).toFixed(1).replace('.',lang==='de'?',':'.')+' s');
+ row(T('Bildrate','Frame rate'),Math.round(s.fps)+' fps');row(T('Freier Speicher','Free memory'),s.heap+' KB + '+(s.psram/1024).toFixed(1).replace('.',lang==='de'?',':'.')+' MB PSRAM');
+ row(T('Uhrzeit','Time'),s.time||T('noch unbekannt','not known yet'));row(T('Laufzeit','Uptime'),dur(s.up));row('Firmware',esc(s.v));
+ $('status').innerHTML=R.join('');$('apst').textContent=s.appass?T('gesetzt','set'):T('offen','open');$('mode').textContent=s.ap&&!s.online?T('Setup-WLAN','Setup Wi-Fi'):window.DEMO?'Demo':''}
+let stT=null;
+async function loadStatus(){clearTimeout(stT);
+ try{status(await (await fetch('/api/status')).json());const l=$('log'),end=l.scrollTop+l.clientHeight>=l.scrollHeight-4,t=await (await fetch('/api/log')).text();
+  if(l.textContent!==t){l.textContent=t;if(end)l.scrollTop=l.scrollHeight}
+  if(openStop<0)loadStops()}catch(e){}
+ clearTimeout(stT);stT=setTimeout(loadStatus,document.hidden?20000:5000)}
+fetch('/api/time',{method:'POST',body:new URLSearchParams({t:Date.now()})}).catch(()=>{});
+setLang(lang,true);load();loadStops();loadStatus();live();spy();
+</script></body></html>
