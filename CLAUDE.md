@@ -2,8 +2,32 @@
 
 Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem LILYGO T-Display-S3.
 
-**Stand:** Nur Planung, noch kein Code. Der vollständige Auftrag steht in
-[`STARTAUFTRAG.md`](STARTAUFTRAG.md). Vor der Arbeit lesen und diesen Stand nach jedem Schritt aktualisieren.
+Der vollständige Auftrag steht in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Diesen Stand nach jedem Schritt aktualisieren.
+
+## Stand (26.12.2026): Version 1.0.0 fertig gebaut, noch nicht am Gerät getestet
+Anzeige, Auswertung, Firmware, Weboberfläche, Demo, Projektseite und automatischer Bau sind da.
+Geprüft am PC: Tests, echte Abfragen beider Quellen, Webseiten in Chromium. **Offen:** Test am Board durch den Nutzer,
+Pages-Quelle auf „GitHub Actions“ stellen, Übernahme nach `main` (erst das veröffentlicht).
+
+### Aufbau
+- `firmware/core/`: Zeichnen (`tafel`, `draw`, `colors`), Auswertung (`parse`), Zeit (`zeit`), Einstellungen (`settings.h`). Kein Arduino.
+- `firmware/`: drei Tasks. Zeichnen in `loop` (Kern 1), `web.cpp` mit WLAN und `feed.cpp` mit Abfragen (Kern 0).
+  Auf `tafel` nur mit `Lock` zugreifen (`app.h`), WLAN-Funktionen (`net.h`) nur aus dem Web-Task.
+- `emu/`: WebAssembly und **erfundene** Beispieldaten (`demo.cpp`). `web/`: Einstellungsseite, Mock, Projektseite (`projekt.html`).
+- `firmware/webpage.h`, `certs.h`, `core/fonts.h` und `docs/img/` sind erzeugt (`tools/gen_pages.py`, `make_certs.py`, `make_font.py`,
+  `make_images.py`). Nach Änderungen an `web/index.html` oder `web/sim.js` `gen_pages.py` laufen lassen und mit committen, sonst schlägt der Bau fehl.
+- Tests: `bash tests/run.sh`. Alles bauen: `bash tools/build_web.sh`.
+
+### Entscheidungen
+- **Datenquelle MVV-EFA unter `/ng/`**, nicht `/mobile/` wie im Startauftrag: `/mobile/` brauchte im Dezember 2026 rund 14 s und
+  lieferte keine Echtzeit, `/ng/` etwa 1 s mit Echtzeit. 30 Abfahrten sind 50 bis 80 KB.
+- MVG ist umschaltbare Reserve. Ihr Impressum duldet maßvolle private, nicht kommerzielle Nutzung (kein Data-Mining).
+  Für EFA gibt es keine ausdrückliche Regel. **TRIAS** ist beim MVV erst „demnächst“ verfügbar (geschlossene Beta), das alte PDF
+  mit den Bedingungen ist nicht mehr abrufbar. Sobald TRIAS offen ist: als dritte Zeile in `SOURCES` (`parse.cpp`) ergänzen.
+- Echte Daten in der Demo gehen nicht: Die Server erlauben keine Abfragen von fremden Seiten (CORS).
+- Zwei Ansichten, **Dunkelblau** und **Schwarz**, keine hellen (Wunsch des Nutzers). Je Spalte immer eine feste Schriftgröße,
+  lange Ziele laufen durch (Wunsch des Nutzers).
+- Linienfarben aus den Netzplänen 2027 des MVV. U7 und U8 diagonal geteilt (links unten nach rechts oben), S8 ohne Rahmen.
 
 ## Gemeinsamer Standard (gilt für alle meine ESP-Projekte)
 

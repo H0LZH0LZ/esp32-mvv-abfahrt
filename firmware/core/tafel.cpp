@@ -221,6 +221,9 @@ void Tafel::dest(Canvas& c, int x, int y, int w, const char* s, const Font& f, u
     const uint32_t run = uint32_t(extra) * 1000 / SCROLL_PPS, at = (ms - scrollAt) % (2500 + run + 2000);
     const int      dx = at < 2500 ? 0 : at < 2500 + run ? int((at - 2500) * SCROLL_PPS / 1000) : extra;
     c.text(x - dx, y, s, f, col);
+    const uint16_t bg = theme(cfg).bg;               // weicher Rand, wo der Text weitergeht
+    if (dx < extra) c.fade(x + w - 12, y - f.cap - 5, 12, f.cap + 10, bg, true);
+    if (dx > 0) c.fade(x, y - f.cap - 5, 12, f.cap + 10, bg, false);
     tw = w;
   } else {
     shorten(t, sizeof(t), s, f, w);
@@ -270,20 +273,19 @@ void Tafel::header(Canvas& c, uint32_t now, const char* title, bool chip) {
 static void badge(Canvas& c, int x, int y, int w, int h, const Departure& d, const Font& f, int r, uint16_t bg, int alpha) {
   LineColor lc = lineColor(d.line, d.mode);
   const bool two = lc.bg != lc.bg2;
-  const bool frame = !strcmp(d.line, "S8");          // fast schwarz: feiner Rand, damit die Fläche nicht verschwindet
+  const bool white = lc.bg == 0xFFFF;                // Tram 16, 28, 29: Rand in der Linienfarbe
   if (alpha < 255) { lc.bg = mix(bg, lc.bg, alpha); lc.bg2 = mix(bg, lc.bg2, alpha); lc.fg = mix(bg, lc.fg, alpha); }
-  if (frame) { c.round(x - 1, y - 1, w + 2, h + 2, r ? r + 1 : 0, lc.fg); }
-  c.round(x, y, w, h, r, lc.bg);
-  if (two) {                                         // untere Hälfte in der zweiten Farbe
-    c.clip(x, y + h / 2, x + w, y + h);
-    c.round(x, y, w, h, r, lc.bg2);
-    c.unclip();
-  }
-  const Font* ff = &f;
-  if (Canvas::width(d.line, *ff) > w - 4 && ff != &FONT_B16) ff = &FONT_B16;
-  if (Canvas::width(d.line, *ff) > w - 4) ff = &FONT_M13;
-  const int tw = Canvas::width(d.line, *ff);
-  c.text(x + (w - tw) / 2, y + (h + ff->cap + 1) / 2, d.line, *ff, lc.fg);
+  if (white) c.round(x, y, w, h, r, lc.fg);
+  const int in = white ? 2 : 0;
+  c.round(x + in, y + in, w - 2 * in, h - 2 * in, r > in ? r - in : 0, lc.bg);
+  if (two) c.corner(x, y, w, h, lc.bg2);
+  // Immer dieselbe Schriftgröße. Was nicht passt, verliert die Zugnummer ("ICE618" -> "ICE") oder das Ende
+  char t[sizeof(d.line)];
+  copyText(t, sizeof(t), d.line);
+  size_t n = strlen(t);
+  if (Canvas::width(t, f) > w - 4 && d.mode == M_TRAIN) while (n > 1 && t[n - 1] >= '0' && t[n - 1] <= '9') t[--n] = 0;
+  while (n > 1 && Canvas::width(t, f) > w - 4) { do t[--n] = 0; while (n && (uint8_t(t[n - 1]) & 0xC0) == 0x80); }
+  c.text(x + (w - Canvas::width(t, f)) / 2, y + (h + f.cap + 1) / 2, t, f, lc.fg);
 }
 
 // Aussehen 0 „Dunkelblau“: eine Zeile je Abfahrt wie auf dem Zugzielanzeiger
@@ -299,49 +301,31 @@ void Tafel::rowStation(Canvas& c, int y, int h, const Departure& d, uint32_t now
 
   const int bh = big ? 24 : 20;
   const int r  = d.mode == M_SBAHN ? bh / 2 : d.mode == M_UBAHN ? 0 : 4;
-  badge(c, 7, y + (h - bh) / 2, 44, bh, d, big ? FONT_B20 : FONT_B16, r, th.bg, alpha);
+  badge(c, 7, y + (h - bh) / 2, 44, bh, d, big ? FONT_B18 : FONT_B16, r, th.bg, alpha);
 
   int right = LCD_W - 6;
   const int late = delayMin(d);
-  char t[16];
+  const Font& nf = big ? FONT_B24 : FONT_B20;        // Minuten, Uhrzeit, „jetzt“, „Ausfall“
+  char t[16], l[8] = "";
+  if (late) snprintf(l, sizeof(l), "+%d", late);
   if (d.cancelled) {
     const char* s = T("Ausfall", "Cancelled");
-    right -= Canvas::width(s, FONT_B20);
-    c.text(right, base, s, FONT_B20, col(th.red));
-  } else if (cfg[P_CLOCK]) {
-    formatClock(d.planned, t);
-    const int w = Canvas::width("00:00", f);
-    if (late) {
-      char l[8];
-      snprintf(l, sizeof(l), "+%d", late);
-      c.text(right - Canvas::width(l, FONT_B16), base, l, FONT_B16, col(th.red));
-    }
-    right -= 30;
-    c.text(right - Canvas::width(t, f), base, t, f, col(th.fg));
-    right -= w;
+    right -= Canvas::width(s, nf);
+    c.text(right, base, s, nf, col(th.red));
   } else {
-    const int m = minutesLeft(d, now);
-    char l[8] = "";
-    if (late) snprintf(l, sizeof(l), "+%d", late);
-    if (m == 0) {
-      const char* s = T("jetzt", "now");
-      const int   w = Canvas::width(s, FONT_B20);
-      c.text(right - w, base, s, FONT_B20, col(th.fg));
-      if (late) { c.text(right - w - 4 - Canvas::width(l, FONT_M13), base, l, FONT_M13, col(th.red)); }
-      right -= late ? w + 4 + Canvas::width(l, FONT_M13) : w;
-      if (right > LCD_W - 58) right = LCD_W - 58;
-    } else {
-      if (m < 100) snprintf(t, sizeof(t), "%d", m);
-      else snprintf(t, sizeof(t), "%d:%02d", m / 60, m % 60);
-      const char* unit = m < 100 ? "min" : "h";
-      // Einheit rechts, darüber die Verspätung
-      c.text(right - 20, late ? y + h / 2 + 11 : base, unit, FONT_M13, col(th.mute));
-      if (late) c.text(right - 20, y + h / 2 - 1, l, FONT_B16, col(th.red));
-      const Font& nf = big ? FONT_B28 : FONT_B20;
-      const int   w  = Canvas::width(t, nf);
-      c.text(right - 23 - w, y + (h + nf.cap) / 2, t, nf, col(th.fg));
-      right -= 52 > 23 + w ? 52 : 23 + w;
-    }
+    // rechts eine schmale Spalte: Verspätung, darunter die Einheit
+    const int   m = minutesLeft(d, now);
+    const char* unit = cfg[P_CLOCK] || !m ? "" : m < 100 ? "min" : "h";
+    if (cfg[P_CLOCK]) formatClock(d.planned, t);
+    else if (!m) snprintf(t, sizeof(t), "%s", T("jetzt", "now"));
+    else if (m < 100) snprintf(t, sizeof(t), "%d", m);
+    else snprintf(t, sizeof(t), "%d:%02d", m / 60, m % 60);
+    c.text(right - 20, late ? y + h / 2 + 11 : base, unit, FONT_M13, col(th.mute));
+    if (late) c.text(right - 20, *unit ? y + h / 2 - 1 : base, l, FONT_B16, col(th.red));
+    const int w = Canvas::width(t, nf);
+    const int side = cfg[P_CLOCK] || m || late ? 23 : 0;   // „jetzt“ ohne Verspätung steht ganz rechts
+    c.text(right - side - w, base, t, nf, col(th.fg));
+    right -= side + w > 52 ? side + w : 52;
   }
   right -= 8;
   if (d.platform[0] && !d.cancelled) {
@@ -361,9 +345,7 @@ void Tafel::rowStation(Canvas& c, int y, int h, const Departure& d, uint32_t now
   }
   const int x = 58;
   c.clip(x, HEAD_H, right, LCD_H);
-  // Passt der volle Name nicht, ist eine Stufe kleiner besser lesbar als abgeschnitten
-  const Font& df = big && Canvas::width(d.dest, f) > right - x ? FONT_M20 : f;
-  dest(c, x, y + (h + df.cap) / 2, right - x, d.dest, df, col(d.cancelled ? th.mute : th.fg), ms, d.cancelled);
+  dest(c, x, base, right - x, d.dest, f, col(d.cancelled ? th.mute : th.fg), ms, d.cancelled);
   c.clip(0, HEAD_H, LCD_W, LCD_H);
 }
 
@@ -375,25 +357,24 @@ void Tafel::rowBand(Canvas& c, int y, int h, const Departure& d, uint32_t now, u
   auto col = [&](uint16_t v) { return dim ? mix(th.bg, v, alpha) : v; };
   c.fill(0, y, LCD_W, h, th.bg);
   c.fill(54, y + h - 1, LCD_W - 54, 1, th.line);
-  badge(c, 0, y + 1, 48, h - 2, d, big ? FONT_B20 : FONT_B16, 0, th.bg, alpha);
+  badge(c, 0, y + 1, 48, h - 2, d, big ? FONT_B18 : FONT_B16, 0, th.bg, alpha);
 
   const Font& f = big ? FONT_M20 : FONT_M16;
   const int   base1 = y + (big ? 17 : 12), base2 = y + h - (big ? 4 : 2), x = 56;
   int right = LCD_W - 6;
   const int late = delayMin(d);
+  const Font& nf = big ? FONT_B24 : FONT_B20;        // Minuten, Uhrzeit, „jetzt“, „Ausfall“
   char t[24];
   if (d.cancelled) {
     const char* s = T("Ausfall", "Cancelled");
-    right -= Canvas::width(s, FONT_B20);
-    c.text(right, y + (h + FONT_B20.cap) / 2, s, FONT_B20, col(th.red));
+    right -= Canvas::width(s, nf);
+    c.text(right, y + (h + nf.cap) / 2, s, nf, col(th.red));
   } else if (cfg[P_CLOCK]) {
     formatClock(d.expected, t);
-    const Font& nf = big ? FONT_B28 : FONT_B20;
     right -= Canvas::width(t, nf);
     c.text(right, y + (h + nf.cap) / 2, t, nf, col(late ? th.red : th.fg));
   } else {
     const int m = minutesLeft(d, now);
-    const Font& nf = m && big ? FONT_B28 : FONT_B20;
     const char* unit = nullptr;
     if (!m) snprintf(t, sizeof(t), "%s", T("jetzt", "now"));
     else if (m < 100) { snprintf(t, sizeof(t), "%d", m); unit = "min"; }
@@ -406,6 +387,10 @@ void Tafel::rowBand(Canvas& c, int y, int h, const Departure& d, uint32_t now, u
   if (right > LCD_W - 58) right = LCD_W - 58;
   right -= 8;
 
+  c.clip(x, HEAD_H, right, LCD_H);
+  dest(c, x, base1, right - x, d.dest, f, col(d.cancelled ? th.mute : th.fg), ms, d.cancelled);
+  c.clip(0, HEAD_H, LCD_W, LCD_H);
+
   // zweite Zeile: geplante Zeit, Verspätung, Gleis
   int xx = x;
   formatClock(d.planned, t);
@@ -416,9 +401,6 @@ void Tafel::rowBand(Canvas& c, int y, int h, const Departure& d, uint32_t now, u
     snprintf(t, sizeof(t), " · %s %s", rail ? T("Gleis", "Platform") : T("Pos.", "Pos."), d.platform);
     c.text(xx, base2, t, FONT_M13, col(th.mute));
   }
-  c.clip(x, HEAD_H, right, LCD_H);
-  dest(c, x, base1, right - x, d.dest, f, col(d.cancelled ? th.mute : th.fg), ms, d.cancelled);
-  c.clip(0, HEAD_H, LCD_W, LCD_H);
 }
 
 void Tafel::message(Canvas& c, const char* title, const char* const* lines, int n, bool warn) {

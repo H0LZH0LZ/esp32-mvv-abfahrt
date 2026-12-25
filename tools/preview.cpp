@@ -33,12 +33,12 @@ int main(int argc, char** argv) {
   char n[64];
   for (int style = 0; style < 2; style++) for (int rows = 4; rows < 6; rows++) for (int s = 0; s < 3; s++) {
     t.cfg.set(P_STYLE, style); t.cfg.set(P_ROWS, rows); t.cfg.set(P_LANG, 0);
-    t.select(s, ms); t.render(px, now, ms += 5000);
+    t.select(s, ms); t.render(px, now, ms += 1000);
     snprintf(n, sizeof(n), "v%d-%d-%d", style, rows, s); save(n);
   }
   t.cfg.reset();
   for (int style = 0; style < 2; style++) {
-    auto shot = [&](const char* k) { t.render(px, now, ms += 5000); snprintf(n, sizeof(n), "z%d-%s", style, k); save(n); };
+    auto shot = [&](const char* k) { t.select(t.current(), ms); t.render(px, now, ms += 1000); snprintf(n, sizeof(n), "z%d-%s", style, k); save(n); };
     t.cfg.set(P_STYLE, style); t.select(0, ms);
     t.cfg.set(P_LANG, 1); shot("en"); t.cfg.set(P_LANG, 0);
     t.cfg.set(P_CLOCK, 1); shot("uhrzeit"); t.cfg.set(P_CLOCK, 0);

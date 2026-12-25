@@ -3,7 +3,7 @@
 #include "fonts.h"
 #include "utf8.h"
 
-const Font FONT_M13 = M13, FONT_M16 = M16, FONT_M20 = M20, FONT_M24 = M24, FONT_B16 = B16, FONT_B20 = B20, FONT_B28 = B28;
+const Font FONT_M13 = M13, FONT_M16 = M16, FONT_M20 = M20, FONT_M24 = M24, FONT_B16 = B16, FONT_B18 = B18, FONT_B20 = B20, FONT_B24 = B24;
 
 uint16_t mix(uint16_t a, uint16_t b, int alpha) {
   const uint32_t k = uint32_t(alpha + 4) >> 3;     // 0..32
@@ -45,6 +45,28 @@ void Canvas::round(int x, int y, int w, int h, int r, uint16_t c) {
         if (xx >= cx0 && xx < cx1) { uint16_t& p = px[row * LCD_W + xx]; p = mix(p, c, a); }
     }
   }
+}
+
+void Canvas::corner(int x, int y, int w, int h, uint16_t c) {
+  for (int j = 0; j < h; j++) {
+    if (y + j < cy0 || y + j >= cy1) continue;
+    const float edge = w * (1 - (j + 0.5f) / h);     // links davon bleibt die erste Farbe
+    for (int i = int(edge); i < w; i++) {
+      if (x + i < cx0 || x + i >= cx1) continue;
+      const float a = i + 1 - edge;
+      uint16_t& p = px[(y + j) * LCD_W + x + i];
+      p = a >= 1 ? c : mix(p, c, int(a * 255));
+    }
+  }
+}
+
+void Canvas::fade(int x, int y, int w, int h, uint16_t bg, bool right) {
+  for (int j = y < cy0 ? cy0 : y; j < y + h && j < cy1; j++)
+    for (int i = 0; i < w; i++) {
+      if (x + i < cx0 || x + i >= cx1) continue;
+      uint16_t& p = px[j * LCD_W + x + i];
+      p = mix(p, bg, 255 * (right ? i + 1 : w - i) / (w + 1));
+    }
 }
 
 static const Glyph* find(const Font& f, uint32_t cp) {

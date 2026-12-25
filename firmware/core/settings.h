@@ -14,7 +14,7 @@ static const ParamInfo PARAMS[PARAM_COUNT] = {
   {"style",      0,    1,    0},   // Aussehen: 0 Dunkelblau (eine Zeile), 1 Schwarz (Farbband, zweite Zeile mit Uhrzeit und Gleis)
   {"rows",       4,    5,    4},   // Abfahrten auf dem Display: 4 = große Schrift, 5 = kleine
   {"clock",      0,    1,    0},   // 0 Minuten bis zur Abfahrt, 1 Uhrzeit
-  {"long",       0,    1,    0},   // lange Ziele: 0 kürzen, 1 laufen lassen
+  {"long",       0,    1,    1},   // lange Ziele: 0 kürzen, 1 laufen lassen
   {"unreach",    0,    1,    0},   // zu Fuß nicht mehr erreichbar: 0 abdunkeln, 1 ausblenden
   {"cycle",      0,  120,    0},   // automatischer Wechsel der Haltestelle, s; 0 = aus, sonst mindestens 15
   {"backlight",  5,  100,   80},   // Helligkeit, %

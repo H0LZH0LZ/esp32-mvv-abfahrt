@@ -21,6 +21,7 @@ static const Service SERVICES[] = {
   {"de:09162:1", "18", "Gondrellplatz", "1", M_TRAM, 10, 7},
   {"de:09162:1", "27", "Petuelring", "3", M_TRAM, 10, 0},
   {"de:09162:1", "28", "Scheidplatz", "3", M_TRAM, 20, 16},
+  {"de:09162:1", "16", "Romanplatz", "1", M_TRAM, 20, 12},
   {"de:09162:1", "62", "Rotkreuzplatz", "5", M_BUS, 10, 8},
   {"de:09178:2680", "S1", "Leuchtenbergring", "3", M_SBAHN, 20, 6},
   {"de:09178:2680", "RE2", "Regensburg Hbf", "4", M_TRAIN, 60, 28},

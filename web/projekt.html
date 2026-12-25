@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MVV-Abfahrtstafel für das LILYGO T-Display-S3</title>
+<meta name="description" content="Abfahrtstafel für den Münchner Verkehrsverbund auf dem LILYGO T-Display-S3: S-Bahn, U-Bahn, Tram und Bus in Echtzeit. Firmware im Browser installieren.">
+<link rel="icon" href="data:,">
+<!-- Sprache und Darstellung vor dem ersten Zeichnen setzen -->
+<script>
+// Eigene Speicher-Namen: alle Seiten auf h0lzh0lz.github.io teilen sich einen localStorage.
+var KEY='mvv-abfahrt.';
+try{const m=localStorage.getItem(KEY+'theme');if(m==='light'||m==='dark'){document.documentElement.dataset.theme=m;document.documentElement.style.colorScheme=m}
+ if(localStorage.getItem(KEY+'navoff')==='1')document.documentElement.classList.add('navoff');
+ const l=localStorage.getItem(KEY+'lang');document.documentElement.lang=l==='de'||l==='en'?l:((navigator.language||'de').slice(0,2)==='de'?'de':'en')}catch(e){}
+{const q=/[?&]lang=(de|en)\b/.exec(location.search);if(q)document.documentElement.lang=q[1]}   // nicht gespeichert</script>
+<style>
+@font-face{font-family:'Raleway';src:url(demo/font.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark}
+/* Design wie die anderen Projektseiten (esp32-mini-cpu), Akzent blau */
+:root{--bg:#f2f2f5;--card:#fff;--fg:#000;--mute:#38383d;--line:#e3e3e8;--acc:#1b3fa0;--accfg:#fff;--card2:#f2f2f5;--hov:#e9e9ee;--rad:4px;
+ --sans:'Raleway',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--acc:#8fb0ff;--accfg:#0b1020;--card2:#000;--hov:#2c2c2e}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--acc:#8fb0ff;--accfg:#0b1020;--card2:#000;--hov:#2c2c2e}
+*{box-sizing:border-box}
+b,strong{font-weight:600}
+html{background:var(--card)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:300 16px/1.45 var(--sans);letter-spacing:.01em;
+ -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:var(--acc)}
+/* Sprache: jeweils die andere ausblenden */
+html[lang="de"] [data-l="en"],html[lang="en"] [data-l="de"]{display:none!important}
+
+main{max-width:640px;margin:0 auto;padding:calc(80px + env(safe-area-inset-top)) 16px 32px}
+@media (min-width:1000px){main{max-width:760px}}
+/* Kopfleiste über die volle Breite, Titel links, Versions-Badge */
+h1{position:fixed;inset:0 0 auto;top:env(safe-area-inset-top);z-index:22;height:64px;margin:0;display:flex;align-items:center;
+ padding:0 16px 0 calc(env(safe-area-inset-left) + 68px);background:var(--card);border-bottom:1px solid var(--line);
+ font-size:17px;font-weight:600;letter-spacing:.01em}
+h1>span{white-space:nowrap;font-size:clamp(13px,4.4vw,17px)}
+h1 .ver{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(--rad);background:var(--acc);color:var(--accfg);font-size:12px;font-weight:600;letter-spacing:.02em;vertical-align:2px}
+#prog{position:fixed;top:env(safe-area-inset-top);left:0;right:0;height:3px;z-index:36;background:var(--acc);transform:scaleX(0);transform-origin:0 0;pointer-events:none}
+
+/* Abschnitte: fette Überschrift, Inhalt als Karte, aufklappbar */
+h2{display:flex;align-items:center;min-height:52px;margin:0;padding:0;font-size:18px;font-weight:700;scroll-margin-top:calc(env(safe-area-inset-top) + 64px)}
+h2.coll{cursor:pointer;justify-content:space-between;user-select:none;-webkit-tap-highlight-color:transparent}
+h2.coll::after{content:"";width:8px;height:8px;margin:0 10px 4px 0;border:solid var(--acc);border-width:0 2px 2px 0;transition:transform .2s;transform:rotate(-135deg) translate(-2px,-2px)}
+.grp.closed>h2.coll::after{transform:rotate(45deg)}
+.grp.closed>section{display:none}
+section{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);margin:0 0 20px;padding:6px 16px}
+#allBtn{margin-left:auto;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card);color:var(--acc);font:600 13px var(--sans);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
+#allBtn:hover{background:var(--hov)}
+#allBtn .ic{width:14px;height:14px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:360px){#allBtn{width:40px;padding:0}#allBtn .tx{display:none}#allBtn .ic{margin:0}}
+
+/* Überblick als Hero-Fläche: Animation vom Board + Kurzbeschreibung */
+.intro{padding:20px;border-top:4px solid var(--acc)}
+.intro img{display:block;width:100%;height:auto;border-radius:var(--rad);background:#000;image-rendering:pixelated}
+/* Display: Canvas in Display-Auflösung, hochskaliert ohne Weichzeichnen */
+.board{padding:10px;border-radius:12px;background:#0c0c0e;box-shadow:inset 0 0 0 1px #2a2a2e}
+.board canvas{display:block;width:100%;height:auto;aspect-ratio:320/170;image-rendering:pixelated;background:#000;border-radius:2px}
+.keys{display:flex;gap:8px;margin-top:10px}
+.keys button{flex:1;min-height:44px;padding:4px 8px;border:1px solid #3a3a42;border-radius:var(--rad);background:#1d1d22;color:#fff;font:600 14px/1.2 var(--sans);cursor:pointer;
+ touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.keys button:hover{background:#2a2a31}.keys small{display:block;font-size:11.5px;font-weight:400;color:#c4c4cc}
+.cap{font-size:12.5px!important;margin-top:8px!important}
+.doc img{display:block;width:100%;height:auto;border-radius:var(--rad);image-rendering:pixelated}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
+.pair figure{margin:0}.pair figcaption{font-size:12.5px;color:var(--mute);margin-top:4px}
+.intro [hidden]{display:none!important}
+.intro b{display:block;font-size:22px;line-height:1.2;margin:16px 0 8px}
+.intro p{margin:0;font-size:14px;color:var(--mute)}
+
+/* Links & Dokumente als Kacheln */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:0;border:0;background:transparent}
+.grp.closed>.tiles{display:none}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;min-height:76px;padding:12px 14px;
+ border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:var(--rad);background:var(--card);color:var(--fg);text-decoration:none;font-size:15px;font-weight:700}
+.row:hover{background:var(--hov)}
+.row .note{display:block;font-size:12.5px;line-height:1.35;color:var(--mute);margin-top:2px;font-weight:400}
+.row>span:last-child{color:var(--acc);font-size:18px;flex:none}
+
+/* Inhalte */
+.doc{font-size:15px;line-height:1.5;padding:4px 16px 10px}
+.doc p,.doc ul,.doc ol{margin:10px 0}.doc ul,.doc ol{padding-left:20px}.doc li{margin:3px 0}
+.doc h3{font-size:16px;font-weight:700;padding-left:10px;border-left:3px solid var(--acc);margin:34px 0 6px}
+.doc>div>h3:first-child{margin-top:16px}
+.doc table{border-collapse:collapse;width:100%;font-size:13.5px;line-height:1.35}
+.doc th{font-weight:600;text-align:left;color:var(--fg);background:var(--card2);padding:8px}
+.doc td{border-top:1px solid var(--line);padding:8px;vertical-align:top}
+.doc .tw{overflow-x:auto;margin:10px 0}
+.doc code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--card2);padding:1px 4px;border-radius:var(--rad)}
+.doc pre{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--card2);border:1px solid var(--line);border-radius:var(--rad);padding:10px;overflow-x:auto}
+.doc .note,.doc .warn{border-left:3px solid var(--acc);background:var(--card2);border-radius:0 var(--rad) var(--rad) 0;padding:8px 12px;margin:10px 0;font-size:13px}
+.doc .warn{border-left-color:#b45309}
+.doc .step{display:flex;gap:10px;margin:10px 0}
+.doc .step b.n{flex:none;width:24px;height:24px;border-radius:var(--rad);background:var(--acc);color:var(--accfg);display:flex;align-items:center;justify-content:center;font-size:12px}
+.doc .small{font-size:12.5px;color:var(--mute)}
+.doc .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+kbd{font:600 12px var(--sans);border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--rad);padding:0 5px;background:var(--card2)}
+
+/* Firmware im Browser installieren (ESP Web Tools) */
+esp-web-install-button{display:block;margin:10px 0 14px}
+.flashbtn{font:inherit;font-weight:700;font-size:16px;padding:12px 20px;border:0;border-radius:var(--rad);background:var(--acc);color:var(--accfg);cursor:pointer}
+.flashbtn:hover{filter:brightness(1.08)}
+.flashmsg{display:block;padding:10px 12px;border-left:4px solid #b45309;background:var(--card2);border-radius:var(--rad)}
+
+/* Seitenmenü */
+#menuBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);z-index:30;width:44px;height:44px;padding:0;margin:0;
+ border:0;border-radius:var(--rad);background:transparent;color:var(--fg);font:600 22px/1 var(--sans);cursor:pointer}
+#menuBtn:hover{background:var(--hov)}
+#nav{position:fixed;top:0;bottom:0;left:0;z-index:40;width:min(78vw,280px);background:var(--card);border-right:1px solid var(--line);
+ padding:calc(env(safe-area-inset-top) + 16px) 12px 16px calc(env(safe-area-inset-left) + 12px);transform:translateX(-105%);transition:transform .25s ease;overflow-y:auto}
+#nav.open{transform:none}
+#nav h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:4px 8px 12px}
+#nav a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--rad);color:var(--fg);text-decoration:none;font-weight:400}
+#nav a:hover,#nav a.cur{background:var(--hov)}#nav a.cur{color:var(--acc)}
+#nav .navopt{margin:0 12px 10px}
+#nav .navopt+h3{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+#nav label{display:block;color:var(--mute);font-size:14px;margin:0 0 6px}
+#nav select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 10px;margin-bottom:6px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2);color:var(--fg)}
+#shade{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+#shade.open{opacity:1;pointer-events:auto}
+/* Breite Bildschirme: Menü bleibt links stehen (mit ☰ einklappbar) */
+@media (min-width:1100px){
+ #nav{transform:none;width:280px;z-index:20;top:calc(env(safe-area-inset-top) + 64px);padding-top:16px;transition:transform .25s ease,visibility 0s}
+ main,footer.copy{transition:margin-left .25s ease}
+ html.navoff #nav{transform:translateX(-105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+ html.navoff main,html.navoff footer.copy{margin-left:0}
+ main{margin-left:280px;max-width:none;padding:calc(80px + env(safe-area-inset-top)) 40px 40px}
+ main>*:not(h1){max-width:900px;margin-left:auto;margin-right:auto}
+ #shade{display:none}
+ footer.copy{margin-left:280px}}
+/* Fußzeile mit Copyright, ohne eigenen Hintergrund */
+footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}
+/* Handy: Menü schließt nur über den Menüknopf oben links (✕), wie auf allen Projektseiten */
+@media (max-width:1099.98px){#menuBtn{z-index:45}#nav{padding-top:calc(env(safe-area-inset-top) + 64px)}}
+</style>
+<!-- ESP Web Tools (Apache License 2.0): flasht per WebSerial aus dem Browser -->
+<script type="module" src="ewt/install-button.js"></script>
+<script src="sim.js"></script>
+</head>
+<body>
+<div id="prog" aria-hidden="true"></div>
+<button id="menuBtn" aria-label="Menü / Menu" aria-controls="nav" aria-expanded="false">☰</button>
+<nav id="nav" aria-hidden="true">
+ <div class="navopt"><label for="sLang"><span data-l="de">Sprache</span><span data-l="en">Language</span></label>
+  <select id="sLang"><option value="de">Deutsch</option><option value="en">English</option></select></div>
+ <div class="navopt"><label for="sTheme"><span data-l="de">Darstellung</span><span data-l="en">Appearance</span></label>
+  <select id="sTheme"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></div>
+ <h3><span data-l="de">Abschnitte</span><span data-l="en">Sections</span></h3>
+ <a href="#projekt-h"><span data-l="de">Projekt</span><span data-l="en">Project</span></a>
+ <a href="#links-h"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></a>
+ <a href="#ueberblick"><span data-l="de">Überblick</span><span data-l="en">Overview</span></a>
+ <a href="#hardware"><span data-l="de">Hardware</span><span data-l="en">Hardware</span></a>
+ <a href="#installation"><span data-l="de">Installation</span><span data-l="en">Installation</span></a>
+ <a href="#bedienung"><span data-l="de">Bedienung</span><span data-l="en">Operation</span></a>
+ <a href="#technik"><span data-l="de">Technik</span><span data-l="en">How it works</span></a>
+ <a href="#fehlersuche"><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></a>
+ <a href="#herkunft"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licences</span></a>
+</nav>
+<div id="shade"></div>
+
+<main>
+<h1><span><span data-l="de">MVV-Abfahrtstafel</span><span data-l="en">MVV departure board</span><span class="ver">v<span class="fwver">1.0.0</span></span></span></h1>
+
+<div class="grp"><h2 id="projekt-h"><span data-l="de">Projekt</span><span data-l="en">Project</span> <button type="button" id="allBtn" data-open="1"></button></h2>
+<section class="intro">
+ <div class="board"><canvas id="lcd" width="320" height="170" role="img" aria-label="Abfahrtstafel mit Beispieldaten / departure board with sample data"></canvas>
+ <div class="keys"><button type="button" id="bBoot">BOOT<small><span data-l="de">nächste Haltestelle</span><span data-l="en">next stop</span></small></button><button type="button" id="bKey">KEY<small><span data-l="de">Filter</span><span data-l="en">filter</span></small></button><button type="button" id="bStyle"><span data-l="de">Aussehen</span><span data-l="en">Look</span><small><span data-l="de">Dunkelblau / Schwarz</span><span data-l="en">dark blue / black</span></small></button></div></div>
+ <p class="cap"><span data-l="de">Derselbe Zeichencode wie auf dem Board. Die Abfahrten sind <b style="display:inline;font-size:inherit;margin:0">erfundene Beispiele</b>.</span><span data-l="en">The same drawing code as on the board. The departures are <b style="display:inline;font-size:inherit;margin:0">made-up samples</b>.</span></p>
+ <b><span data-l="de">Wann fährt die nächste Bahn?</span><span data-l="en">When does the next train leave?</span></b>
+ <p><span data-l="de">Die Abfahrtstafel zeigt S-Bahn, U-Bahn, Tram, Bus und Regionalzug deiner Haltestelle im Münchner Verkehrsverbund, mit Verspätungen und Ausfällen in Echtzeit. Sie läuft auf dem LILYGO T-Display-S3 und wird im Browser eingerichtet.</span><span data-l="en">The departure board shows S-Bahn, U-Bahn, tram, bus and regional trains at your stop in the Munich transport network, with live delays and cancellations. It runs on the LILYGO T-Display-S3 and is set up in the browser.</span></p>
+ <p class="cap"><span data-l="de">Privates Projekt, kein offizielles Angebot von MVV oder MVG.</span><span data-l="en">Private project, not an official service of MVV or MVG.</span></p>
+</section></div>
+
+<div class="grp"><h2 id="links-h" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></h2>
+<section class="tiles">
+<a class="row" href="demo/"><span><span data-l="de">Demo der Einstellungen</span><span data-l="en">Settings demo</span><span class="note"><span data-l="de">Die Seite des Geräts zum Ausprobieren, ohne Board</span><span data-l="en">The device's page to try out, no board needed</span></span></span><span>→</span></a>
+<a class="row" href="#installation"><span><span data-l="de">Firmware installieren</span><span data-l="en">Install the firmware</span><span class="note"><span data-l="de">Direkt aus Chrome oder Edge am PC</span><span data-l="en">Straight from Chrome or Edge on a PC</span></span></span><span>→</span></a>
+<a class="row" href="https://github.com/H0LZH0LZ/esp32-mvv-abfahrt" target="_blank" rel="noopener"><span><span data-l="de">Quelltext auf GitHub</span><span data-l="en">Source code on GitHub</span><span class="note"><span data-l="de">Firmware, Tests und diese Seite, MIT-Lizenz</span><span data-l="en">Firmware, tests and this page, MIT licence</span></span></span><span>↗</span></a>
+<a class="row" href="https://www.mvv-muenchen.de/service-hilfe/mvv-content-fuer-entwickler" target="_blank" rel="noopener"><span><span data-l="de">MVV für Entwickler</span><span data-l="en">MVV for developers</span><span class="note"><span data-l="de">Datenangebote des Verkehrsverbunds</span><span data-l="en">Data offered by the transport association</span></span></span><span>↗</span></a>
+</section></div>
+
+<div class="grp"><h2 id="ueberblick" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Überblick</span><span data-l="en">Overview</span></h2>
+<section class="doc">
+<div data-l="de">
+<ul><li>Bis zu acht Haltestellen, Wechsel per Taste oder automatisch</li>
+<li>Vier oder fünf Abfahrten mit Linie in ihrer Farbe, Ziel, Gleis und Minuten oder Uhrzeit</li>
+<li>Verspätung in Rot, Ausfall durchgestrichen und mit „Ausfall“ gekennzeichnet</li>
+<li>Filter nach Verkehrsmittel, Linie und Richtung</li>
+<li>Fußweg: Abfahrten, die du nicht mehr erreichst, werden dunkel oder verschwinden</li>
+<li>Fällt das WLAN oder der Server aus, zählen die letzten Daten weiter; ihr Alter steht oben</li>
+<li>Nachtabschaltung, Deutsch und Englisch</li></ul>
+<div class="pair"><figure><img src="img/blau.png" alt="Aussehen „Dunkelblau“" width="640" height="340" loading="lazy"><figcaption>Aussehen „Dunkelblau“</figcaption></figure><figure><img src="img/schwarz.png" alt="Aussehen „Schwarz“" width="640" height="340" loading="lazy"><figcaption>Aussehen „Schwarz“</figcaption></figure><figure><img src="img/fussweg.png" alt="Fußweg: nicht mehr Erreichbares ist dunkel" width="640" height="340" loading="lazy"><figcaption>Fußweg: nicht mehr Erreichbares ist dunkel</figcaption></figure><figure><img src="img/alt.png" alt="Ohne WLAN: letzte Daten mit Alter" width="640" height="340" loading="lazy"><figcaption>Ohne WLAN: letzte Daten mit Alter</figcaption></figure></div>
+<p class="small">Alle Bilder kommen aus dem echten Zeichencode, mit erfundenen Beispieldaten.</p>
+</div>
+<div data-l="en">
+<ul><li>Up to eight stops, switched by button or automatically</li>
+<li>Four or five departures with the line in its colour, destination, platform and minutes or time</li>
+<li>Delays in red, cancelled trips crossed out and marked “Cancelled”</li>
+<li>Filters for mode, line and direction</li>
+<li>Walking time: departures you can no longer reach are dimmed or hidden</li>
+<li>If the Wi-Fi or the server fails, the last data keeps counting down and its age is shown at the top</li>
+<li>Night switch-off, German and English</li></ul>
+<div class="pair"><figure><img src="img/blau.png" alt="“Dark blue” look" width="640" height="340" loading="lazy"><figcaption>“Dark blue” look</figcaption></figure><figure><img src="img/schwarz.png" alt="“Black” look" width="640" height="340" loading="lazy"><figcaption>“Black” look</figcaption></figure><figure><img src="img/fussweg.png" alt="Walking time: out-of-reach departures are dimmed" width="640" height="340" loading="lazy"><figcaption>Walking time: out-of-reach departures are dimmed</figcaption></figure><figure><img src="img/alt.png" alt="Without Wi-Fi: last data with its age" width="640" height="340" loading="lazy"><figcaption>Without Wi-Fi: last data with its age</figcaption></figure></div>
+<p class="small">All pictures come from the real drawing code, with made-up sample data.</p>
+</div>
+</section></div>
+
+<div class="grp"><h2 id="hardware" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Hardware</span><span data-l="en">Hardware</span></h2>
+<section class="doc">
+<div data-l="de">
+<p>Du brauchst nur ein <b>LILYGO T-Display-S3</b> (ESP32-S3, 16 MB Flash, 8 MB PSRAM, 1,9"-LCD mit 320 × 170 Pixeln) und ein USB-C-Datenkabel. Zu verdrahten ist nichts.</p>
+<p class="warn"><b>Nicht geeignet</b> sind die Versionen AMOLED, Pro und Long, sie haben andere Displays. Die Version mit Touch geht, Touch wird nicht benutzt.</p>
+<p class="note"><b>Stand:</b> Die Firmware ist am PC geprüft, aber noch nicht auf dem Board bestätigt.</p>
+</div>
+<div data-l="en">
+<p>All you need is a <b>LILYGO T-Display-S3</b> (ESP32-S3, 16 MB flash, 8 MB PSRAM, 1.9" LCD with 320 × 170 pixels) and a USB-C data cable. No wiring.</p>
+<p class="warn">The AMOLED, Pro and Long versions are <b>not supported</b>, they use different displays. The touch version works, touch is not used.</p>
+<p class="note"><b>Status:</b> the firmware has been checked on a PC but not yet confirmed on the board.</p>
+</div>
+</section></div>
+
+<div class="grp"><h2 id="installation" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Installation</span><span data-l="en">Installation</span></h2>
+<section class="doc">
+<div data-l="de">
+<p>Das geht direkt von dieser Seite, in <b>Chrome oder Edge am PC</b>.</p><div class="step"><b class="n">1</b><div>Board mit einem USB-Datenkabel an den PC anschließen.</div></div><div class="step"><b class="n">2</b><div>Auf <b>„Firmware installieren“</b> klicken und den Anschluss wählen (meist „USB JTAG/serial debug unit“).</div></div><div class="step"><b class="n">3</b><div>Installieren und ein bis zwei Minuten warten. Danach das Board einmal ab- und wieder anstecken.</div></div><esp-web-install-button manifest="manifest.json">
+<button slot="activate" class="flashbtn">Firmware installieren</button>
+<span slot="unsupported" class="flashmsg">Dieser Browser kann nicht auf USB-Geräte zugreifen. Bitte Chrome oder Edge am PC verwenden.</span>
+<span slot="not-allowed" class="flashmsg">Die Installation geht nur über eine sichere Verbindung (https).</span>
+</esp-web-install-button>
+<p class="note"><b>Update:</b> Beim Fragen nach dem Löschen das Häkchen <b>nicht</b> setzen, dann bleiben Haltestellen und WLAN gespeichert.</p>
+<h3>Einrichten</h3><div class="step"><b class="n">1</b><div>Mit dem Handy das WLAN <b>MVV-Abfahrt</b> wählen. Die Einrichtungsseite öffnet sich von selbst, sonst <code>http://192.168.4.1</code> eingeben.</div></div><div class="step"><b class="n">2</b><div>Unter „WLAN“ dein Heimnetz speichern.</div></div><div class="step"><b class="n">3</b><div>Wieder ins Heimnetz wechseln, <code>http://mvv-abfahrt.local</code> öffnen und deine Haltestelle suchen.</div></div><p class="small">Firmware-Stand: <span class="fwver">–</span></p>
+</div>
+<div data-l="en">
+<p>You can do this right from this page, in <b>Chrome or Edge on a PC</b>.</p><div class="step"><b class="n">1</b><div>Connect the board to the PC with a USB data cable.</div></div><div class="step"><b class="n">2</b><div>Click <b>“Install firmware”</b> and pick the port (usually “USB JTAG/serial debug unit”).</div></div><div class="step"><b class="n">3</b><div>Install and wait one to two minutes. Then unplug the board and plug it back in once.</div></div><esp-web-install-button manifest="manifest.json">
+<button slot="activate" class="flashbtn">Install firmware</button>
+<span slot="unsupported" class="flashmsg">This browser cannot access USB devices. Please use Chrome or Edge on a PC.</span>
+<span slot="not-allowed" class="flashmsg">Installing only works over a secure connection (https).</span>
+</esp-web-install-button>
+<p class="note"><b>Update:</b> when asked about erasing, leave the box <b>unticked</b>, then stops and Wi-Fi stay saved.</p>
+<h3>Setting up</h3><div class="step"><b class="n">1</b><div>On your phone, join the Wi-Fi <b>MVV-Abfahrt</b>. The setup page opens by itself, otherwise enter <code>http://192.168.4.1</code>.</div></div><div class="step"><b class="n">2</b><div>Save your home network under “Wi-Fi”.</div></div><div class="step"><b class="n">3</b><div>Go back to your home network, open <code>http://mvv-abfahrt.local</code> and search for your stop.</div></div><p class="small">Firmware version: <span class="fwver">–</span></p>
+</div>
+</section></div>
+
+<div class="grp"><h2 id="bedienung" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Bedienung</span><span data-l="en">Operation</span></h2>
+<section class="doc">
+<div data-l="de">
+<div class="tw"><table><tr><th>Taste</th><th>kurz</th><th>lang (0,7 s)</th></tr><tr><td><kbd>BOOT</kbd></td><td>nächste Haltestelle</td><td>WLAN-Info zeigen, Setup-WLAN für 5 Minuten öffnen</td></tr><tr><td><kbd>KEY</kbd></td><td>Filter: alle, S-Bahn, U-Bahn, Tram, Bus, Zug</td><td>Display dunkel schalten</td></tr></table></div>
+<p>Der Filter bietet nur an, was an der Haltestelle gerade fährt. Ist das Display dunkel, weckt der erste Tastendruck es nur auf.</p>
+<p>Alles andere stellst du im Browser unter <code>http://mvv-abfahrt.local</code> ein. In der <a href="demo/">Demo</a> kannst du das ausprobieren.</p>
+</div>
+<div data-l="en">
+<div class="tw"><table><tr><th>Button</th><th>short</th><th>long (0.7 s)</th></tr><tr><td><kbd>BOOT</kbd></td><td>next stop</td><td>show Wi-Fi info, open the setup Wi-Fi for 5 minutes</td></tr><tr><td><kbd>KEY</kbd></td><td>filter: all, S-Bahn, U-Bahn, tram, bus, train</td><td>switch the display dark</td></tr></table></div>
+<p>The filter only offers what currently runs at the stop. If the display is dark, the first press just wakes it.</p>
+<p>Everything else is set in the browser at <code>http://mvv-abfahrt.local</code>. Try it in the <a href="demo/">demo</a>.</p>
+</div>
+</section></div>
+
+<div class="grp"><h2 id="technik" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Technik</span><span data-l="en">How it works</span></h2>
+<section class="doc">
+<div data-l="de">
+<p><b>Daten:</b> Das Board fragt die Fahrplanauskunft des MVV (EFA) ab, je Haltestelle höchstens alle 30 Sekunden. Nach Fehlern wartet es länger, bei dunklem Display fragt es gar nicht. Es prüft das Zertifikat des Servers. Zwischen den Abfragen rechnet es die Minuten selbst weiter.</p>
+<p><b>Reserve:</b> Auf der Einstellungsseite lässt sich auf die Schnittstelle der MVG umschalten. Für beide Schnittstellen gibt es keine Zusage, dass sie bleiben, wie sie sind.</p>
+<p><b>Aufbau:</b> Anzeigen, Abfragen und Weboberfläche laufen in getrennten Tasks und halten sich nicht auf. Der Kern (Zeichnen, Auswertung, Bedienung) kennt keine Hardware. Derselbe Code läuft auf dem Board, in den Tests am PC und als WebAssembly auf dieser Seite.</p>
+<p><b>Datenschutz:</b> Übertragen wird nur die Kennung der Haltestelle oder dein Suchbegriff, an MVV oder MVG. Die Uhrzeit kommt von Zeitservern der PTB, von pool.ntp.org oder Google.</p>
+</div>
+<div data-l="en">
+<p><b>Data:</b> the board queries the MVV journey planner (EFA), at most every 30 seconds per stop. After errors it waits longer, and with a dark display it does not ask at all. It verifies the server certificate. Between requests it keeps counting the minutes itself.</p>
+<p><b>Fallback:</b> the settings page can switch to the MVG interface. Neither interface comes with a promise that it will stay as it is.</p>
+<p><b>Structure:</b> display, requests and web interface run in separate tasks and do not hold each other up. The core (drawing, evaluation, operation) knows no hardware. The same code runs on the board, in the PC tests and as WebAssembly on this page.</p>
+<p><b>Privacy:</b> only the stop ID or your search term is sent, to MVV or MVG. The time comes from the time servers of PTB, pool.ntp.org or Google.</p>
+</div>
+</section></div>
+
+<div class="grp"><h2 id="fehlersuche" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></h2>
+<section class="doc">
+<div data-l="de">
+<div class="tw"><table><tr><th>Was du siehst</th><th>Was hilft</th></tr><tr><td>Kein Anschluss im Browser, Installation bricht ab</td><td><kbd>BOOT</kbd> halten, Board neu einstecken, <kbd>BOOT</kbd> loslassen, noch einmal versuchen. Anderes USB-Kabel probieren.</td></tr><tr><td>„Kein WLAN“</td><td>Der ESP32 kann nur 2,4 GHz. <kbd>BOOT</kbd> lang drücken und im Setup-WLAN Name und Passwort prüfen.</td></tr><tr><td><code>mvv-abfahrt.local</code> öffnet sich nicht</td><td><kbd>BOOT</kbd> lang drücken, das Display zeigt die IP-Adresse. Diese im Browser eingeben.</td></tr><tr><td>„Keine Daten“</td><td>Meist eine Störung beim Server. Das Protokoll auf der Einstellungsseite nennt den Grund. Dauert es länger, die Datenquelle umschalten.</td></tr><tr><td>„Gerade keine Abfahrten“</td><td>Filter der Haltestelle prüfen, nachts fährt oft wirklich nichts.</td></tr><tr><td>Die Zeiten weichen vom Aushang ab</td><td>Es zählt die Echtzeit. Ohne Echtzeitdaten steht die geplante Zeit da.</td></tr></table></div>
+</div>
+<div data-l="en">
+<div class="tw"><table><tr><th>What you see</th><th>What helps</th></tr><tr><td>No port in the browser, installation fails</td><td>Hold <kbd>BOOT</kbd>, plug the board in again, release <kbd>BOOT</kbd> and try once more. Try another USB cable.</td></tr><tr><td>“No Wi-Fi”</td><td>The ESP32 only supports 2.4 GHz. Long-press <kbd>BOOT</kbd> and check name and password in the setup Wi-Fi.</td></tr><tr><td><code>mvv-abfahrt.local</code> does not open</td><td>Long-press <kbd>BOOT</kbd>, the display shows the IP address. Enter it in the browser.</td></tr><tr><td>“No data”</td><td>Usually a problem on the server. The log on the settings page gives the reason. If it lasts, switch the data source.</td></tr><tr><td>“No departures right now”</td><td>Check the filters of the stop; at night there is often really nothing running.</td></tr><tr><td>Times differ from the printed timetable</td><td>Real-time data counts. Without it, the planned time is shown.</td></tr></table></div>
+</div>
+</section></div>
+
+<div class="grp"><h2 id="herkunft" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licences</span></h2>
+<section class="doc">
+<div data-l="de">
+<p class="warn"><b>Kein offizielles Angebot.</b> Dieses private Projekt gehört nicht zu MVV, MVG oder S-Bahn München. Es verwendet keine Logos. Maßgeblich sind die Auskünfte der Verkehrsunternehmen; für Richtigkeit gibt es keine Gewähr.</p>
+<p><b>Fahrplandaten:</b> Münchner Verkehrs- und Tarifverbund GmbH (MVV) und Münchner Verkehrsgesellschaft mbH (MVG). Nur für den privaten, nicht kommerziellen Gebrauch. Die MVG duldet laut Impressum eine maßvolle private Nutzung, Data-Mining nicht. Die Linienfarben sind aus den Netzplänen des MVV abgelesen.</p><div class="tw"><table><tr><th>Was</th><th>Woher</th><th>Lizenz</th></tr><tr><td>Firmware, Seite, Demo</td><td>Christian Holz</td><td>MIT</td></tr><tr><td>WLAN, Tasten, Aufbau</td><td><a href="https://github.com/H0LZH0LZ/esp32-DigitalRain-Matrix">esp32-DigitalRain-Matrix</a>, <a href="https://github.com/H0LZH0LZ/esp32-mini-cpu">esp32-mini-cpu</a></td><td>MIT</td></tr><tr><td>Display</td><td><a href="https://github.com/lovyan03/LovyanGFX">LovyanGFX</a></td><td>FreeBSD, MIT</td></tr><tr><td>JSON</td><td><a href="https://arduinojson.org">ArduinoJson</a></td><td>MIT</td></tr><tr><td>Arduino</td><td><a href="https://github.com/espressif/arduino-esp32">arduino-esp32</a></td><td>LGPL 2.1</td></tr><tr><td>Installation</td><td><a href="https://github.com/esphome/esp-web-tools">ESP Web Tools</a></td><td>Apache 2.0</td></tr><tr><td>Fira Sans Condensed (Display)</td><td>Mozilla, Telefónica</td><td>SIL OFL 1.1</td></tr><tr><td>Raleway (Webseiten)</td><td>The Raleway Project Authors</td><td>SIL OFL 1.1</td></tr></table></div><p>Anregung: <a href="https://github.com/johannesmutter95/ttgo-departure-board">ttgo-departure-board</a> (GPL-3.0). Daraus ist kein Code übernommen.</p>
+</div>
+<div data-l="en">
+<p class="warn"><b>Not an official service.</b> This private project is not affiliated with MVV, MVG or S-Bahn München. It uses no logos. The information of the transport companies is authoritative; no guarantee of accuracy.</p>
+<p><b>Timetable data:</b> Münchner Verkehrs- und Tarifverbund GmbH (MVV) and Münchner Verkehrsgesellschaft mbH (MVG). For private, non-commercial use only. According to its legal notice, MVG tolerates moderate private use but not data mining. The line colours were read off the MVV network maps.</p><div class="tw"><table><tr><th>What</th><th>Source</th><th>Licence</th></tr><tr><td>Firmware, page, demo</td><td>Christian Holz</td><td>MIT</td></tr><tr><td>WLAN, buttons, structure</td><td><a href="https://github.com/H0LZH0LZ/esp32-DigitalRain-Matrix">esp32-DigitalRain-Matrix</a>, <a href="https://github.com/H0LZH0LZ/esp32-mini-cpu">esp32-mini-cpu</a></td><td>MIT</td></tr><tr><td>Display</td><td><a href="https://github.com/lovyan03/LovyanGFX">LovyanGFX</a></td><td>FreeBSD, MIT</td></tr><tr><td>JSON</td><td><a href="https://arduinojson.org">ArduinoJson</a></td><td>MIT</td></tr><tr><td>Arduino</td><td><a href="https://github.com/espressif/arduino-esp32">arduino-esp32</a></td><td>LGPL 2.1</td></tr><tr><td>Installation</td><td><a href="https://github.com/esphome/esp-web-tools">ESP Web Tools</a></td><td>Apache 2.0</td></tr><tr><td>Fira Sans Condensed (Display)</td><td>Mozilla, Telefónica</td><td>SIL OFL 1.1</td></tr><tr><td>Raleway (web pages)</td><td>The Raleway Project Authors</td><td>SIL OFL 1.1</td></tr></table></div><p>Inspiration: <a href="https://github.com/johannesmutter95/ttgo-departure-board">ttgo-departure-board</a> (GPL-3.0). No code was taken from it.</p>
+</div>
+</section></div>
+
+</main>
+<footer class="copy">© Christian Holz</footer>
+
+<script>
+const $=id=>document.getElementById(id),root=document.documentElement;
+// Seitenmenü: auf dem Handy eine Schublade (.open), auf breiten Bildschirmen fest links –
+// dort klappt ☰ es ein und aus (html.navoff, gemerkt in localStorage)
+const wideNav=matchMedia('(min-width:1100px)');
+function syncNav(){const w=wideNav.matches,on=w?!root.classList.contains('navoff'):$('nav').classList.contains('open');
+ $('menuBtn').setAttribute('aria-expanded',on);$('nav').setAttribute('aria-hidden',!on);$('menuBtn').textContent=!w&&on?'✕':'☰'}
+function menu(o){$('nav').classList.toggle('open',o);$('shade').classList.toggle('open',o);syncNav()}
+wideNav.addEventListener('change',syncNav);syncNav();
+$('menuBtn').onclick=()=>{if(wideNav.matches){const off=root.classList.toggle('navoff');try{localStorage.setItem(KEY+'navoff',off?'1':'0')}catch(x){}syncNav()}
+ else menu(!$('nav').classList.contains('open'))};
+$('shade').onclick=()=>menu(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+// Abschnitte auf-/zuklappen (Überschrift antippen); Sprünge klappen das Ziel auf
+const grps=()=>[...document.querySelectorAll('.grp')].filter(g=>g.firstElementChild.classList.contains('coll'));
+function openSec(g,o){g.classList.toggle('closed',!o);g.firstElementChild.setAttribute('aria-expanded',String(o));allLabel()}
+function allLabel(){const b=$('allBtn'),open=grps().every(g=>!g.classList.contains('closed'));b.dataset.open=open?'1':'';
+ b.innerHTML=(open?'<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5 8 8l4.5 4.5M3.5 7.5 8 3l4.5 4.5"/></svg><span class="tx"><span data-l="de">Alle einklappen</span><span data-l="en">Collapse all</span></span>'
+  :'<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5 8 8l4.5-4.5M3.5 8.5 8 13l4.5-4.5"/></svg><span class="tx"><span data-l="de">Alle aufklappen</span><span data-l="en">Expand all</span></span>');
+ b.title=root.lang==='en'?(open?'Collapse all':'Expand all'):(open?'Alle einklappen':'Alle aufklappen')}
+$('allBtn').onclick=e=>{e.stopPropagation();const o=!$('allBtn').dataset.open;grps().forEach(g=>openSec(g,o));spy()};
+document.querySelectorAll('h2.coll').forEach(h=>{h.onclick=()=>{openSec(h.parentNode,h.parentNode.classList.contains('closed'));spy()};
+ h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();h.onclick()}}});
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{const t=document.querySelector(a.getAttribute('href'));
+ if(t&&t.classList.contains('coll'))openSec(t.parentNode,true)}));
+{const t=location.hash&&document.querySelector(location.hash);if(t&&t.classList.contains('coll'))openSec(t.parentNode,true)}
+allLabel();
+// Menü: aktuellen Abschnitt markieren, Fortschrittsbalken oben
+const navA=[...document.querySelectorAll('#nav a[href^="#"]')],navT=navA.map(a=>document.querySelector(a.getAttribute('href')));
+let jumped=-1,jumpAt=0;
+navA.forEach((a,i)=>a.addEventListener('click',()=>{menu(false);jumped=i;jumpAt=Date.now();setTimeout(spy,50)}));
+function spy(){const lim=document.querySelector('h1').getBoundingClientRect().bottom+100;let k=0;navT.forEach((t,i)=>{if(t&&t.getBoundingClientRect().top<=lim)k=i});
+ const se=document.scrollingElement;if(se.scrollTop+se.clientHeight>=se.scrollHeight-2)k=navT.length-1;
+ if(jumped>=0&&Date.now()-jumpAt<800)k=jumped;
+ navA.forEach((a,i)=>a.classList.toggle('cur',i===k));
+ const max=se.scrollHeight-se.clientHeight;$('prog').style.transform='scaleX('+(max>0?Math.min(1,se.scrollTop/max):0)+')'}
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);spy();
+document.addEventListener('click',()=>setTimeout(spy,350));
+// Sprache und Darstellung (im Browser gemerkt)
+const THEME={de:['Automatisch','Hell','Dunkel'],en:['Automatic','Light','Dark']};
+function themeLabels(){[...$('sTheme').options].forEach((o,i)=>o.textContent=THEME[root.lang==='en'?'en':'de'][i])}
+$('sLang').value=root.lang;themeLabels();
+$('sLang').onchange=e=>{root.lang=e.target.value;themeLabels();allLabel();try{localStorage.setItem(KEY+'lang',root.lang)}catch(x){}};
+$('sTheme').value=root.dataset.theme||'auto';
+$('sTheme').onchange=e=>{const m=e.target.value;if(m==='auto'){delete root.dataset.theme;root.style.colorScheme=''}else{root.dataset.theme=m;root.style.colorScheme=m}
+ try{localStorage.setItem(KEY+'theme',m)}catch(x){}};
+// Firmware-Stand aus dem Manifest
+fetch('manifest.json').then(r=>r.json()).then(m=>document.querySelectorAll('.fwver').forEach(s=>s.textContent=m.version)).catch(()=>{});
+// Tafel: derselbe Zeichencode wie auf dem Board
+{const sim=new TafelSim(),cv=$('lcd');let seen=true;
+ const lang=()=>sim.set('lang',root.lang==='en'?1:0);
+ sim.ready.then(()=>{sim.net('Demo',false);sim.stops(DEMO_STOPS);lang();
+  $('bBoot').onclick=()=>sim.press('boot',false);$('bKey').onclick=()=>sim.press('key',false);
+  $('bStyle').onclick=()=>sim.set('style',1-sim.param('style')[0]);
+  $('sLang').addEventListener('change',lang);
+  if(window.IntersectionObserver)new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting}).observe(cv);
+  let last=0;requestAnimationFrame(function loop(t){if(seen&&t-last>40){last=t;drawFrame(cv,sim.frame())}requestAnimationFrame(loop)})})
+ .catch(()=>{cv.closest('.board').hidden=true})}
+// Demo in der gewählten Sprache öffnen
+{const f=()=>document.querySelectorAll('a[href^="demo/"]').forEach(a=>a.href='demo/?lang='+root.lang);f();$('sLang').addEventListener('change',f)}
+</script>
+</body>
+</html>

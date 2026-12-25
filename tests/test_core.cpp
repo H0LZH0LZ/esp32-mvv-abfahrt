@@ -101,6 +101,8 @@ static void testFind() {
   CHECK(SOURCES[0].findParse(j.c_str(), j.size(), f, 2, nullptr) == 2); SAME(f[0].id, "de:09184:2590");
   j = load("mvg_suche.json");
   CHECK(SOURCES[1].findParse(j.c_str(), j.size(), f, MAX_FOUND_STOPS, nullptr) >= 3); SAME(f[0].id, "de:09162:2");
+  j = "[{\"type\":\"STATION\",\"globalId\":\"de:09162:5\",\"place\":\"München\",\"name\":\"München, Ostbahnhof\"}]";
+  CHECK(SOURCES[1].findParse(j.c_str(), j.size(), f, MAX_FOUND_STOPS, nullptr) == 1); SAME(f[0].name, "Ostbahnhof");
   char u[400];
   SOURCES[0].findUrl(u, sizeof(u), "Gräfel&limit=9 1"); CHECK(strstr(u, "name_sf=Gr%C3%A4fel%26limit%3D9%201"));
   SOURCES[0].depUrl(u, sizeof(u), "de:09162:2", 20); CHECK(strstr(u, "/ng/") && strstr(u, "place_dm=&") && strstr(u, "name_dm=de:09162:2&"));
@@ -173,6 +175,8 @@ static void testBoard() {
   t.select(0, ms); t.render(px, now, ms + 14000); CHECK(t.current() == 0); t.render(px, now, ms + 15001); CHECK(t.current() == 1);
   t.cfg.set(P_CYCLE, 0);
 
+  // lange Ziele laufen: das Bild ändert sich, mit „kürzen“ steht es
+  t.cfg.set(P_LONG, 0);
   // Minuten zählen ohne neue Daten weiter; nach der Abfahrt rückt die Tafel nach
   t.select(1, ms); t.render(px, now, ms += 5000); t.render(px2, now, ms += 5000); CHECK(!memcmp(px, px2, sizeof(px)));
   t.render(px2, now + 60, ms += 5000); CHECK(memcmp(px, px2, sizeof(px)));

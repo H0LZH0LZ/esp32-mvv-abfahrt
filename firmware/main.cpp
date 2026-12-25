@@ -53,19 +53,16 @@ static void saveChanges(uint32_t ms) {
   stopsUnsaved = false;
 }
 
-static void buttons(uint32_t now, uint32_t ms) {
-  switch (bootButton.poll(ms)) {
-    case ButtonEvent::Short: tafel->bootShort(now, ms); break;
-    case ButtonEvent::Long:
-    case ButtonEvent::VeryLong: requestAp(); tafel->bootLong(ms); break;
-    default: break;
-  }
-  switch (keyButton.poll(ms)) {
-    case ButtonEvent::Short: tafel->keyShort(now, ms); break;
-    case ButtonEvent::Long:
-    case ButtonEvent::VeryLong: tafel->keyLong(now, ms); break;
-    default: break;
-  }
+// In jedem Durchlauf abfragen, nicht nur je Bild: Sonst ginge ein sehr kurzer Druck verloren
+static void buttons(uint32_t ms) {
+  const ButtonEvent boot = bootButton.poll(ms), key = keyButton.poll(ms);
+  if (boot == ButtonEvent::None && key == ButtonEvent::None) return;
+  Lock l;
+  const uint32_t now = utcNow();
+  if (boot == ButtonEvent::Short) tafel->bootShort(now, ms);
+  else if (boot != ButtonEvent::None) { requestAp(); tafel->bootLong(ms); }
+  if (key == ButtonEvent::Short) tafel->keyShort(now, ms);
+  else if (key != ButtonEvent::None) tafel->keyLong(now, ms);
 }
 
 void setup() {
@@ -101,13 +98,13 @@ void loop() {
   static uint32_t lastFrame = 0, frames = 0, since = 0;
   static int light = -1, flip = -1;
   const uint32_t ms = millis();
+  buttons(ms);
   if (ms - lastFrame < FRAME_MS) { delay(2); return; }
   lastFrame = ms;
   int want, turn;
   {
     Lock l;
     const uint32_t now = utcNow();
-    buttons(now, ms);
     saveChanges(ms);
     tafel->render(frame, now, ms);
     want = tafel->brightness(now, ms);

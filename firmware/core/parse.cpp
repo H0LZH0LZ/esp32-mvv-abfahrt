@@ -229,8 +229,11 @@ static int mvgFindParse(const char* json, size_t len, FoundStop* out, int max, J
     const char* id = l["globalId"] | "";
     if (n >= max || strcmp(l["type"] | "", "STATION") || !validStopId(id)) continue;
     copyText(out[n].id, sizeof(out[n].id), id);
-    copyText(out[n].name, sizeof(out[n].name), l["name"] | "");
     copyText(out[n].place, sizeof(out[n].place), l["place"] | "");
+    const char* name = l["name"] | "";
+    const size_t k = strlen(out[n].place);           // "München, Ostbahnhof" -> "Ostbahnhof"
+    if (k && !strncmp(name, out[n].place, k) && name[k] == ',' && name[k + 1] == ' ') name += k + 2;
+    copyText(out[n].name, sizeof(out[n].name), name);
     n++;
   }
   return n;

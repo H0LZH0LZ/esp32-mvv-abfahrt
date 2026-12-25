@@ -1,0 +1,54 @@
+# Testet und baut Firmware, Demo und Projektseite und veröffentlicht sie auf GitHub Pages.
+#
+# Einmalig nötig: Repo-Einstellungen -> Pages -> Source: "GitHub Actions".
+# Danach: https://h0lzh0lz.github.io/esp32-mvv-abfahrt/
+name: Bauen und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio/packages
+            ~/.platformio/platforms
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - run: pip install platformio ziglang==0.17.1
+      - name: Tests, Demo, Firmware und Projektseite
+        run: bash tools/build_web.sh site
+      - name: Eingebettete Einstellungsseite muss zum Stand in web/ passen
+        run: git diff --exit-code firmware/webpage.h
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
