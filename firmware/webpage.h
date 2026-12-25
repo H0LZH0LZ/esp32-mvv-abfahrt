@@ -1,5 +1,6 @@
 // ERZEUGT von tools/gen_pages.py, nicht von Hand ändern.
 // Quelle: web/index.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)
+// Prüfsumme des Inhalts: ee2c35d7a440563b43728d639298eedebeb24f2679e467c30eeb498f72e95ad3
 #pragma once
 #include <Arduino.h>
 

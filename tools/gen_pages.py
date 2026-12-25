@@ -10,6 +10,7 @@ Aufruf:  python3 tools/gen_pages.py                      nur firmware/webpage.h
 """
 import base64
 import gzip
+import hashlib
 import re
 import shutil
 import sys
@@ -38,9 +39,14 @@ def main():
     device = re.sub(r"<!--.*?-->\n?", "", device, flags=re.S)
     gz = gzip.compress(device.encode(), 9, mtime=0)
     font = (ROOT / "web/font.woff2").read_bytes()
-    (ROOT / "firmware/webpage.h").write_text(
-        f"// {NOTE}\n// Quelle: web/index.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)\n"
-        "#pragma once\n#include <Arduino.h>\n\n" + c_array("PAGE_GZ", gz) + c_array("FONT_WOFF2", font), encoding="utf-8")
+    # Gepackte Daten fallen je nach Python- und zlib-Version anders aus. Darum zählt die Prüfsumme des
+    # Inhalts: Ist sie gleich, bleibt die Datei unverändert (GitHub Actions prüft das).
+    tag = "// Prüfsumme des Inhalts: " + hashlib.sha256(device.encode() + font).hexdigest()
+    target = ROOT / "firmware/webpage.h"
+    if not target.exists() or tag not in target.read_text(encoding="utf-8")[:1000]:
+        target.write_text(
+            f"// {NOTE}\n// Quelle: web/index.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)\n{tag}\n"
+            "#pragma once\n#include <Arduino.h>\n\n" + c_array("PAGE_GZ", gz) + c_array("FONT_WOFF2", font), encoding="utf-8")
     print(f"Einstellungsseite: {len(device.encode())} Bytes, komprimiert {len(gz)}")
     if len(sys.argv) < 3:
         return
