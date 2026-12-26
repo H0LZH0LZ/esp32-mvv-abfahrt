@@ -30,12 +30,16 @@ Jeder Push auf `main` veröffentlicht.
   (`web/naehe.html`) und bekommt die Auswahl per Adresse zurück; ein Einmal-Kennwort im Browser verhindert untergeschobene Links.
 - **Fahrplankarte** (`web/karte.html`, Daten `web/karte-daten.json` aus `tools/make_map.py`): S-Bahn, U-Bahn, Tram und Regio nach
   Fahrplan, taggenau bis 31.03.2027, danach eine frühere Woche mit Hinweis. **Nach jedem Fahrplanwechsel neu erzeugen.** Dem MVV-Datensatz fehlen
-  die Gegenrichtung der S5 sowie RE2 und RB60. Keine fremden Kartenbilder. Gezeigt wird der **Streckenplan** (Wunsch des Nutzers); die echte Lage
-  gibt es nur noch über `?ansicht=karte`, unten führt ein Link zur Echtzeitkarte der S-Bahn (Wunsch des Nutzers: nicht oben). Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
+  die Gegenrichtung der S5 sowie RB32, 41, 42, 47, 60, 63, 67, 69, 73, 77, RE2 und RE62. Keine fremden Kartenbilder. Nur der **Streckenplan**, keine geografische Ansicht
+  (Wunsch des Nutzers, außer die Umlandpläne kämen dazu). Unten führt ein Link zur Echtzeitkarte der S-Bahn (nicht oben).
+  Die Reihenfolge der Linien im Bündel ist in den amtlichen Plänen abgemessen (`BUNDLES`), nicht selbst ausgedacht (Wunsch des Nutzers). Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
   Tarifzonen als Ringe zuschaltbar (Zone je Halt aus der MVV-Liste, dazwischen Flächen mit 45-Grad-Ecken).
   Tramhalte dürfen neben dem gleichnamigen Bahnhof liegen, je Linie eigene Ketten in `TRAM`. Züge sind halbtransparent.
   Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
   der Karte; nachgezeichnet). Linien laufen durch und haben runde Bögen, Nummernschilder überdecken sich nie (Wunsch des Nutzers).
+- **Abgleich mit allen 47 Netzplänen des MVV (26.12.2026):** vollständig sind S-Bahn, U-Bahn und Tram. Es fehlen: eigenes Layout für Regiozüge im
+  Umland, Zonen 7 bis 14, 24 ExpressBus-Linien, 15 Nachtbuslinien in München, übrige Busse (im Datensatz 843 Buslinien) und die Stadt- und
+  Landkreisnetze, Barrierefreiheit (steht nicht im GTFS, nur in den PDFs), Isar und Seen, Kennzeichnung nur zeitweise fahrender Linien.
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
   öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
 - **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber

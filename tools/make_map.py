@@ -11,6 +11,7 @@ Aufbau der Ausgabe (Zeiten in Sekunden):
   halte    [[Name, Breite, Länge], …]                      1/100000 Grad
   plan     [[x, y], …]                                      Platz im Streckenplan (tools/karte_plan.py), je Halt
   knicke   {"Tramlinie|Halt|Halt": [[x, y], …]}             Knicke im Streckenplan zwischen zwei Halten
+  buendel  [[Halt, Halt, [Linie, …]], …]                    Reihenfolge von links nach rechts, R = Regio
   tramhalte {"Tramlinie|Halt": [x, y]}                      Tramhalt neben dem Bahnhof
   zonen    [z, …]                                           Tarifzone je Halt: 0 = M, 0.5 = M/1, 1 = 1 …, null = außerhalb
   linien   [[Name, Art, Hintergrund, zweite Farbe, Schrift], …]   Art: 0 S, 1 U, 2 Tram, 4 Regio (wie Mode in model.h)
@@ -190,13 +191,24 @@ def main():
                 for l in line_ids(line):
                     knicke[f"{l}|{min(i, j)}|{max(i, j)}"] = mid if i < j else mid[::-1]
     beside = {f"{l}|{stop_ix[s]}": xy for (line, n), xy in tram.items() for s in at[n] if xy != pos[n] for l in line_ids(line)}
+    # Reihenfolge in den Bündeln, Linien als Nummer, R für Regio
+    names = {n: i for (n, m), i in line_ix.items() if m != 4}
+    bundles = []
+    for row in karte_plan.BUNDLES.strip().splitlines():
+        path, order = row.rsplit(":", 1)
+        path = [p.strip() for p in path.split(";")]
+        unknown = [p for p in path if p not in at] + [n for n in order.split() if n != "R" and n not in names]
+        assert not unknown, f"BUNDLES: unbekannt {unknown}"
+        order = [n if n == "R" else names[n] for n in order.split()]
+        for a, b in zip(path, path[1:]):
+            bundles += [[stop_ix[x], stop_ix[y], order] for x in at[a] for y in at[b]]
     lines = []
     for name, mode in line_ix:
         c = tint.get((mode, name), (BASE[mode][0], BASE[mode][0], BASE[mode][1]))
         lines.append([name, mode, *c])
     data = {"quelle": f"Münchner Verkehrs- und Tarifverbund GmbH (MVV), CC BY, GTFS-Version {feed['feed_version']}, bearbeitet",
             "version": feed["feed_version"], "von": first.isoformat(), "tage": n_days, "einseitig": oneway, "halte": [place[s] for s in stops],
-            "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke, "tramhalte": beside,
+            "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke, "tramhalte": beside, "buendel": bundles,
             "linien": lines, "ziele": list(dest_ix), "strecken": list(way_ix), "kalender": list(cal_ix), "muster": out}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     (ROOT / "web/karte-daten.json").write_text(text, encoding="utf-8")

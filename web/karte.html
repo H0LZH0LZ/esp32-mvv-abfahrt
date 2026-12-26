@@ -54,7 +54,7 @@ let en=false;try{const l=localStorage.getItem('mvv-abfahrt.lang');en=l?l==='en':
 if(/^(de|en)$/.test(q.get('lang')||''))en=q.get('lang')==='en';
 const LIVE='https://s-bahn-muenchen-live.de/?mode=schematic';
 const T=(d,e)=>en?e:d,MODES=[[1,'U-Bahn','U-Bahn'],[0,'S-Bahn','S-Bahn'],[2,'Tram','Tram'],[4,'Regio','Regional']];
-let geo=q.get('ansicht')==='karte',rings=false,on={0:true,1:true,2:true,4:true},D=null,count=0,old=false;
+let rings=false,on={0:true,1:true,2:true,4:true},D=null,count=0,old=false;
 try{Object.assign(on,JSON.parse(localStorage.getItem('mvv-abfahrt.karte')||'{}'));rings=localStorage.getItem('mvv-abfahrt.zonen')==='1'}catch(e){}
 
 // ---- Zeit: Wanduhr in München, im Zeitraffer 30-fach ----
@@ -68,8 +68,8 @@ function wall(ms){const h=Math.floor(ms/900000);if(h!==offAt){const p={};fmt.for
 const hm=s=>{s=((s%86400)+86400)%86400;return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s/60)%60).padStart(2,'0')};
 
 // ---- Fahrplan aufbereiten ----
-// Zwei Ansichten: Streckenplan (tools/karte_plan.py) und echte Lage. Beide in Metern, beim Plan sind es gedachte
-const LAT=48.137,LON=11.5755,KX=111320*Math.cos(LAT*Math.PI/180)/1e5,KY=1.1132,UNIT=700;
+// Streckenplan aus tools/karte_plan.py, ein Rasterschritt entspricht gedachten 700 m
+const UNIT=700;
 let P=[],XY=[],trips=[],tripDay=null,edges=new Map(),hubs=[];
 const key=(a,b)=>{const p=a[0]+','+a[1],q=b[0]+','+b[1];return p<q?[p+'|'+q,1]:[q+'|'+p,-1]};
 const strand=p=>p.mode===4?'R':p.line,modeOf=s=>s==='R'?4:D.linien[s][1];
@@ -79,13 +79,13 @@ function prepare(){
   return{line,mode:D.linien[line][1],dest,stops,arr,dep,way:legs,dur:arr[arr.length-1],list}})}
 // Wege der gewählten Ansicht: Punkte, Längen und je Teilstück der Schlüssel in edges
 function arrange(){
- XY=geo?D.halte.map(h=>[(h[2]-LON*1e5)*KX,(LAT*1e5-h[1])*KY]):D.plan.map(p=>[p[0]*UNIT,p[1]*UNIT]);
- const done={},spot={},at=(l,h)=>{if(geo||l==='')return XY[h];const k=l+'|'+h,t=D.tramhalte[k];return t?spot[t]||(spot[t]=[t[0]*UNIT,t[1]*UNIT]):XY[h]};
- const way=(i,l)=>done[l+'/'+i]||(done[l+'/'+i]=(()=>{const w=D.strecken[i],pts=[at(l,w[0])],len=[0],e=[null];
-  for(let k=1;k<w.length;k++){const a=w[k-1],b=w[k],m=geo?null:D.knicke[l+'|'+Math.min(a,b)+'|'+Math.max(a,b)];
-   if(m)(a<b?m:[...m].reverse()).forEach(p=>pts.push([p[0]*UNIT,p[1]*UNIT]));pts.push(at(l,b))}
+ XY=D.plan.map(p=>[p[0]*UNIT,p[1]*UNIT]);
+ const done={},spot={},at=(l,h)=>{if(l==='')return XY[h];const k=l+'|'+h,t=D.tramhalte[k];return t?spot[t]||(spot[t]=[t[0]*UNIT,t[1]*UNIT]):XY[h]};
+ const way=(i,l)=>done[l+'/'+i]||(done[l+'/'+i]=(()=>{const w=D.strecken[i],pts=[at(l,w[0])],len=[0],e=[null],of=[0];
+  for(let k=1;k<w.length;k++){const a=w[k-1],b=w[k],m=D.knicke[l+'|'+Math.min(a,b)+'|'+Math.max(a,b)];
+   if(m)(a<b?m:[...m].reverse()).forEach(p=>{pts.push([p[0]*UNIT,p[1]*UNIT]);of.push(k)});pts.push(at(l,b));of.push(k)}
   for(let k=1;k<pts.length;k++){len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));e.push(key(pts[k-1],pts[k]))}
-  return{w,at:w.map(h=>at(l,h)),pts,len,e}})());
+  return{w,at:w.map(h=>at(l,h)),pts,len,e,of}})());
  P.forEach(p=>p.legs=p.way.map(i=>way(i,p.mode===2?p.line:'')))}
 // Fahrten des Tages und die von gestern, die nach Mitternacht noch unterwegs sind
 function dayIndex(day){let i=day-Math.round(Date.parse(D.von+'T00:00:00Z')/86400000);old=i>=D.tage;
@@ -98,10 +98,47 @@ function load(day){tripDay=day;trips=[];const a=dayIndex(day-1),b=dayIndex(day);
 function net(){const n=new Map(),deg=new Map();
  trips.forEach(({p})=>{const s=strand(p);p.legs.forEach(l=>{for(let k=1;k<l.pts.length;k++){const [e]=l.e[k];let o=n.get(e);if(!o)n.set(e,o={p:l.pts[k-1],q:l.pts[k],m:new Map()});if(!o.d&&l.e[k][1]<0)[o.p,o.q]=[o.q,o.p];o.d=1;o.m.set(s,(o.m.get(s)||0)+1)}})});
  const night=x=>x!=='R'&&D.linien[x][0][0]==='N',rank=x=>x==='R'?1e6:modeOf(x)*1e4+x;
- edges=new Map();n.forEach((o,k)=>{const max=Math.max(...o.m.values());edges.set(k,{p:o.p,q:o.q,l:[...o.m.keys()].filter(x=>!night(x)&&(o.m.get(x)>=8||o.m.get(x)===max)).sort((x,y)=>rank(x)-rank(y))})});
+ edges=new Map();n.forEach((o,k)=>{const max=Math.max(...o.m.values());edges.set(k,{k,p:o.p,q:o.q,f:1,l:[...o.m.keys()].filter(x=>!night(x)&&(o.m.get(x)>=8||o.m.get(x)===max)).sort((x,y)=>rank(x)-rank(y))})});
+ arrangeLines();
  const seen=new Set();trips.forEach(({p})=>p.legs.forEach((l,li)=>{const id=p.way[li]+'|'+strand(p);if(seen.has(id))return;seen.add(id);
   l.w.forEach((h,i)=>{const xy=l.at[i],dk=h+'|'+xy,d=deg.get(dk)||{i:h,xy,m:new Set(),e:new Set()};d.m.add(p.mode);l.e.forEach((e,k)=>{if(e&&(l.pts[k]===xy||l.pts[k-1]===xy))d.e.add(e[0])});deg.set(dk,d)})}));
  hubs=[...deg.values()].map(d=>{const i=d.i;let n=0,wide=null;d.e.forEach(k=>{const e=edges.get(k);e.l.forEach(s=>n+=modeOf(s)===2?.3:1);if(!wide||e.l.length>wide.l.length)wide=e});return{i,xy:d.xy,n,m:d.m,wide}}).sort((a,b)=>b.n-a.n);dirty=true}
+
+// Übergänge: welche Linie fährt am Ende eines Teilstücks auf welchem weiter. Daraus folgen Bögen und Reihenfolge
+let joins=[];
+function arrangeLines(){
+ const J=new Map(),term=new Map();
+ trips.forEach(({p})=>{const s=strand(p);let last=null;p.legs.forEach(l=>{for(let k=1;k<l.pts.length;k++){const c=[l.e[k][0],l.e[k][1]];
+   if(last&&last[0]!==c[0]){const a=last[0]+'#'+(last[1]>0?1:0),b=c[0]+'#'+(c[1]>0?0:1),id=s+'@'+(a<b?a+'@'+b:b+'@'+a);J.set(id,(J.get(id)||0)+1)}last=c}})});
+ joins=[];J.forEach((n,id)=>{let[s,a,b]=id.split('@');s=s==='R'?s:+s;const[ka,ea]=a.split('#'),[kb,eb]=b.split('#'),e=edges.get(ka),f=edges.get(kb);
+  if(e.l.includes(s)&&f.l.includes(s))joins.push({s,e,ee:+ea,f,fe:+eb,n})});
+ // 1. Richtung: Teilstücke mit gemeinsamen Linien zeigen in dieselbe Richtung, stärkste Bündel zuerst
+ const up=new Map(),par=new Map();edges.forEach(e=>{up.set(e,e);par.set(e,0)});
+ const root=e=>{let x=e,f=0;while(up.get(x)!==x){f^=par.get(x);x=up.get(x)}return[x,f]};
+ const links=new Map();joins.forEach(j=>{const k=j.e.k+'#'+j.ee+'@'+j.f.k+'#'+j.fe,l=links.get(k)||{j,w:0,s:new Set()};l.s.add(j.s);l.w+=j.n;links.set(k,l)});
+ [...links.values()].sort((a,b)=>b.s.size-a.s.size||b.w-a.w).forEach(({j})=>{const want=j.ee===j.fe?1:0,[x,a]=root(j.e),[y,b]=root(j.f);if(x!==y){up.set(x,y);par.set(x,a^b^want)}});
+ edges.forEach(e=>{if(root(e)[1]){[e.p,e.q]=[e.q,e.p];e.f=-1}});joins.forEach(j=>{if(j.e.f<0)j.ee^=1;if(j.f.f<0)j.fe^=1});
+ // 2. Bündel: Teilstücke, auf denen genau dieselben Linien hintereinander fahren, teilen sich eine Reihenfolge
+ const sec=new Map();edges.forEach(e=>sec.set(e,e));const top=e=>{while(sec.get(e)!==e)e=sec.get(e);return e};
+ const at=new Map();joins.forEach(j=>[[j.e,j.ee,j.f,j.fe],[j.f,j.fe,j.e,j.ee]].forEach(([e,ee,f,fe])=>{const k=e.k+'#'+ee;(at.get(k)||at.set(k,[]).get(k)).push({s:j.s,f,fe,n:j.n})}));
+ at.forEach((l,k)=>{const[ek,ee]=k.split('#'),e=edges.get(ek),f=l[0].f;if(l.every(x=>x.f===f)&&l[0].fe!==+ee&&l.length===e.l.length&&f.l.length===e.l.length&&at.get(f.k+'#'+l[0].fe).every(x=>x.f===e))sec.set(top(e),top(f))});
+ const S=new Map();edges.forEach(e=>{const t=top(e);if(!S.has(t))S.set(t,{l:[...t.l],ends:[]});e.sec=S.get(t)});
+ at.forEach((l,k)=>{const[ek,ee]=k.split('#'),e=edges.get(ek);if(l.some(x=>x.f.sec!==e.sec))e.sec.ends.push({e,ee:+ee,l})});
+ // Vorgaben aus den amtlichen Plänen (BUNDLES in tools/karte_plan.py) gehen vor
+ const rule=new Map();D.buendel.forEach(([a,b,l])=>rule.set(a+'|'+b,l));S.forEach(b=>b.pin=[]);const did=new Set();
+ trips.forEach(({p})=>p.legs.forEach(l=>{for(let k=1;k<l.pts.length;k++){const a=l.w[l.of[k]-1],b=l.w[l.of[k]],id=a+'|'+b+l.e[k][0];if(did.has(id))continue;did.add(id);const e=edges.get(l.e[k][0]);
+  [[a+'|'+b,1],[b+'|'+a,-1]].forEach(([k2,d])=>{const o=rule.get(k2);if(o)e.sec.pin.push(d*l.e[k][1]*e.f>0?o:[...o].reverse())})}}));
+ // 3. Reihenfolge: Linien, die links abbiegen, liegen links. Nachbarpaare tauschen, solange es weniger Kreuzungen gibt
+ for(let round=0;round<14;round++)S.forEach(b=>{if(b.l.length<2)return;const W=new Map();
+  b.ends.forEach(({e,ee,l})=>{const ux=e.q[0]-e.p[0],uy=e.q[1]-e.p[1],n=[-uy,ux],go=ee?[ux,uy]:[-ux,-uy],to=new Map();
+   l.forEach(x=>{const o=to.get(x.s);if(!o||x.n>o.n)to.set(x.s,x)});
+   const turn=x=>{const f=x.f,d=x.fe?[f.p[0]-f.q[0],f.p[1]-f.q[1]]:[f.q[0]-f.p[0],f.q[1]-f.p[1]];return Math.atan2(n[0]*d[0]+n[1]*d[1],go[0]*d[0]+go[1]*d[1])};
+   b.l.forEach((s,i)=>b.l.forEach((t,k)=>{if(i>=k)return;const a=to.get(s),c=to.get(t);if(!a||!c)return;let v;
+    if(a.f===c.f){v=Math.sign(a.f.sec.l.indexOf(t)-a.f.sec.l.indexOf(s))*(a.fe!==ee?1:-1)}else v=Math.sign(turn(c)-turn(a));     // +1: s vor t
+    W.set(s+'|'+t,(W.get(s+'|'+t)||0)+v);W.set(t+'|'+s,(W.get(t+'|'+s)||0)-v)}))});
+  b.pin.forEach(o=>o.forEach((s,i)=>o.slice(i+1).forEach(t=>{W.set(s+'|'+t,(W.get(s+'|'+t)||0)+1000);W.set(t+'|'+s,(W.get(t+'|'+s)||0)-1000)})));
+  for(let k=0;k<b.l.length*b.l.length;k++){let done=true;for(let i=1;i<b.l.length;i++)if((W.get(b.l[i-1]+'|'+b.l[i])||0)<0){[b.l[i-1],b.l[i]]=[b.l[i],b.l[i-1]];done=false}if(done)break}});
+ edges.forEach(e=>e.l=e.sec.l)}
 
 // ---- Tarifzonen: Flächen zwischen den Halten geschätzt. Halte mit zwei Zonen (M/1) liegen genau auf der Grenze ----
 let zones=null;
@@ -133,8 +170,7 @@ function makeZones(){
     // gleiche Richtung hintereinander zusammenfassen
     q=q.filter((p,i)=>{const a=q[(i+q.length-1)%q.length],b=q[(i+1)%q.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e3});
     const w=wrong(k,q)*100+q.length;if(w<bw){bw=w;best=q}}}return best};
- const paths=R.map((_,k)=>{const P=new Path2D();if(geo){const m=i=>{const a=pt(k,i),b=pt(k,i+1);return[(a[0]+b[0])/2,(a[1]+b[1])/2]};P.moveTo(...m(N-1));for(let i=0;i<N;i++)P.quadraticCurveTo(...pt(k,i),...m(i))}
-  else{const q=octi(k),n=q.length,mid=[(q[n-1][0]+q[0][0])/2,(q[n-1][1]+q[0][1])/2];P.moveTo(...mid);q.forEach((p,i)=>{const a=q[(i+n-1)%n],b=q[(i+1)%n];P.arcTo(...p,...b,Math.min(1500,Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(b[0]-p[0],b[1]-p[1]))/2/T8*.45))})}
+ const paths=R.map((_,k)=>{const P=new Path2D();{const q=octi(k),n=q.length,mid=[(q[n-1][0]+q[0][0])/2,(q[n-1][1]+q[0][1])/2];P.moveTo(...mid);q.forEach((p,i)=>{const a=q[(i+n-1)%n],b=q[(i+1)%n];P.arcTo(...p,...b,Math.min(1500,Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(b[0]-p[0],b[1]-p[1]))/2/T8*.45))})}
   P.closePath();return P});
  const tags=[];[Math.round(N*.31),Math.round(N*.94),Math.round(N*.69)].forEach((i,n)=>R.forEach((q,k)=>{if(!k&&n)return;const r=k?(q[i]+R[k-1][i])/2:q[i]*.82,a=i/N*2*Math.PI;tags.push([c0[0]+Math.cos(a)*r,c0[1]+Math.sin(a)*r,k])}));
  zones={paths,tags}}
@@ -142,9 +178,9 @@ const ZC={l:['#ffffff','#f7f3cd','#f2d3d0','#ddeaf7','#d2ddc7','#feebd3','#d3daf
 
 // ---- Ansicht ----
 let W=0,H=0,dpr=1,scale=.03,cx=0,cy=0,dirty=true,base=document.createElement('canvas');
-const detail=()=>scale*(geo?1:1.5);                                 // im Plan ist mehr Platz, darum früher Einzelheiten
+const detail=()=>scale*1.5;                                 // im Plan ist mehr Platz, darum früher Einzelheiten
 const sx=x=>(x-cx)*scale+W/2,sy=y=>(y-cy)*scale+H/2;
-function home(){scale=Math.min(W,H)/(geo?17000:25500);cx=0;cy=geo?0:-UNIT;dirty=true}
+function home(){scale=Math.min(W,H)/25500;cx=0;cy=-UNIT;dirty=true}
 function size(){const r=cv.getBoundingClientRect(),first=!W;W=r.width;H=r.height;dpr=Math.min(3,devicePixelRatio||1);[cv,base].forEach(c=>{c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)});if(first)home();dirty=true}
 function zoom(f,x=W/2,y=H/2){const s=Math.max(.0015,Math.min(1.2,scale*f)),k=1/scale-1/s;cx+=(x-W/2)*k;cy+=(y-H/2)*k;scale=s;dirty=true}
 const css=n=>getComputedStyle(doc).getPropertyValue(n).trim();
@@ -159,33 +195,31 @@ function shift(e,s){if(!e)return 0;const l=beside(e),i=l.indexOf(s);return i<0?0
 function drawBase(){const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.fillStyle=C.bg;b.fillRect(0,0,W,H);b.lineCap='round';
  if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=6;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k];b.fill(zones.paths[k])}b.restore()}
  const w=lw(),big=C.dark?.95:.9;
- // Jede Linie in einem Zug: Stücke am Knick mit einem Bogen verbinden, auch wenn sie im Bündel den Platz wechselt
- const ends=new Map(),segs=[];                                       // Linie|Punkt -> Enden der Stücke dort
+ // Jede Linie in einem Zug: Teilstücke dort verbinden, wo wirklich Züge weiterfahren, mit einem Bogen ohne Ecken
+ const segs=[],seg=new Map(),arcs=[],R=Math.max(5,Math.min(30,detail()*420));
  edges.forEach(e=>{const x1=sx(e.p[0]),y1=sy(e.p[1]),x2=sx(e.q[0]),y2=sy(e.q[1]);
-  if(Math.max(x1,x2)<-60||Math.min(x1,x2)>W+60||Math.max(y1,y2)<-60||Math.min(y1,y2)>H+60)return;
+  if(Math.max(x1,x2)<-90||Math.min(x1,x2)>W+90||Math.max(y1,y2)<-90||Math.min(y1,y2)>H+90)return;
   const len=Math.hypot(x2-x1,y2-y1);if(len<.01)return;const ux=(x2-x1)/len,uy=(y2-y1)/len;
-  beside(e).forEach(s=>{const o=shift(e,s),g={s,len,a:[x1-uy*o,y1+ux*o],b:[x2-uy*o,y2+ux*o],ux,uy,ta:0,tb:0};segs.push(g);
-   [[e.p,0],[e.q,1]].forEach(([p,end])=>{const k=s+'|'+p[0]+','+p[1];(ends.get(k)||ends.set(k,[]).get(k)).push([g,end])})})});
- const arcs=[],R=Math.max(5,Math.min(26,detail()*420));
- ends.forEach(l=>{if(l.length!==2)return;const[[g,ge],[h,he]]=l,p=ge?g.b:g.a,q=he?h.b:h.a;
-  // Richtungen zum Knick hin
-  const gx=ge?g.ux:-g.ux,gy=ge?g.uy:-g.uy,hx=he?h.ux:-h.ux,hy=he?h.uy:-h.uy,cross=gx*hy-gy*hx;
-  const straight=Math.abs(cross)<.05,tg=Math.min(straight?R*.6:R,g.len*.48),th=Math.min(straight?R*.6:R,h.len*.48),t=Math.min(tg,th);
-  if(straight&&Math.hypot(p[0]-q[0],p[1]-q[1])<.3)return;
-  let m;if(!straight){const k=((q[0]-p[0])*hy-(q[1]-p[1])*hx)/cross;m=[p[0]+gx*k,p[1]+gy*k];if(Math.hypot(m[0]-p[0],m[1]-p[1])>R*2)m=[(p[0]+q[0])/2,(p[1]+q[1])/2]}
-  if(ge)g.tb=t;else g.ta=t;if(he)h.tb=t;else h.ta=t;
-  arcs.push({s:g.s,p:[p[0]-gx*t,p[1]-gy*t],q:[q[0]-hx*t,q[1]-hy*t],m,c:[p[0],p[1],q[0],q[1]]})});
+  beside(e).forEach(s=>{const o=shift(e,s),g={s,len,a:[x1-uy*o,y1+ux*o],b:[x2-uy*o,y2+ux*o],ux,uy,ta:0,tb:0};segs.push(g);seg.set(s+'@'+e.k,g)})});
+ const J=joins.map(j=>{const g=seg.get(j.s+'@'+j.e.k),h=seg.get(j.s+'@'+j.f.k);if(!g||!h)return null;const ge=j.ee,he=j.fe,p=ge?g.b:g.a,q=he?h.b:h.a;
+   // Fahrtrichtung zum Übergang hin; je stärker Knick oder Versatz, desto früher beginnt der Bogen
+   const G=ge?[g.ux,g.uy]:[-g.ux,-g.uy],K=he?[h.ux,h.uy]:[-h.ux,-h.uy],cos=-(G[0]*K[0]+G[1]*K[1]),jump=Math.hypot(p[0]-q[0],p[1]-q[1]);
+   if(cos<-.2)return null;const bend=cos>.998?0:R;if(!bend&&jump<.3)return null;
+   return{g,h,ge,he,p,q,G,K,cos,want:Math.max(bend,Math.min(R*2.2,jump*1.6))}}).filter(Boolean);
+ J.forEach(j=>{const a=Math.min(j.want,j.g.len*.48),b=Math.min(j.want,j.h.len*.48);j.g[j.ge?'tb':'ta']=Math.max(j.g[j.ge?'tb':'ta'],a);j.h[j.he?'tb':'ta']=Math.max(j.h[j.he?'tb':'ta'],b)});
+ J.forEach(j=>{const ta=j.g[j.ge?'tb':'ta'],tb=j.h[j.he?'tb':'ta'],P=[j.p[0]-j.G[0]*ta,j.p[1]-j.G[1]*ta],Q=[j.q[0]-j.K[0]*tb,j.q[1]-j.K[1]*tb],d=Math.hypot(P[0]-Q[0],P[1]-Q[1]),k=d*(.36+.12*Math.max(0,1-j.cos));
+  arcs.push({s:j.g.s,p:P,q:Q,c:[P[0]+j.G[0]*k,P[1]+j.G[1]*k,Q[0]+j.K[0]*k,Q[1]+j.K[1]*k]})});
  const by=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[[],[]]).get(g.s))[0].push(g)});arcs.forEach(a=>by.get(a.s)[1].push(a));
  [...by].sort((a,c)=>(modeOf(a[0])===2?0:1)-(modeOf(c[0])===2?0:1)).forEach(([s,[gs,as]])=>{const tram=modeOf(s)===2;b.beginPath();
   gs.forEach(g=>{b.moveTo(g.a[0]+g.ux*g.ta,g.a[1]+g.uy*g.ta);b.lineTo(g.b[0]-g.ux*g.tb,g.b[1]-g.uy*g.tb)});
-  as.forEach(a=>{b.moveTo(...a.p);if(a.m)b.quadraticCurveTo(...a.m,...a.q);else b.bezierCurveTo(...a.c,...a.q)});
+  as.forEach(a=>{b.moveTo(...a.p);b.bezierCurveTo(...a.c,...a.q)});
   b.strokeStyle=stroke(s);b.globalAlpha=tram?.62:big;b.lineWidth=tram?w*.8:w;b.stroke()});
  b.globalAlpha=1;
  // Halte und Namen, wichtige zuerst, ohne Überlappung
  if(rings){b.textAlign='center';b.textBaseline='middle';b.font='700 15px Raleway,system-ui,sans-serif';const set=[];zones.tags.forEach(([x,y,z])=>{const X=sx(x),Y=sy(y);if(set.some(t=>Math.hypot(t[0]-X,t[1]-Y)<34))return;set.push([X,Y]);b.beginPath();b.arc(X,Y,14,0,7);b.fillStyle=ZT[z];b.fill();b.lineWidth=1.5;b.strokeStyle='#fff';b.stroke();b.fillStyle='#fff';b.fillText(zname(z),X,Y+1)});b.textAlign='left'}
  const boxes=[],named=new Set(),vis=hubs.filter(h=>[...h.m].some(m=>on[m]));
  // Tramhalt und Bahnhof desselben Namens mit einem Steg verbinden
- if(detail()>=.045){const first=new Map();b.strokeStyle=C.mute;b.lineWidth=2;vis.forEach(h=>{const f=first.get(h.i);if(!f){first.set(h.i,h);return}b.beginPath();b.moveTo(sx(f.xy[0]),sy(f.xy[1]));b.lineTo(sx(h.xy[0]),sy(h.xy[1]));b.stroke()})}
+ if(detail()>=.045){const first=new Map();b.strokeStyle=C.mute;b.lineWidth=1.5;b.globalAlpha=.4;vis.forEach(h=>{const f=first.get(h.i);if(!f){first.set(h.i,h);return}b.beginPath();b.moveTo(sx(f.xy[0]),sy(f.xy[1]));b.lineTo(sx(h.xy[0]),sy(h.xy[1]));b.stroke()});b.globalAlpha=1}
  vis.forEach(h=>{const tram=h.m.size===1&&h.m.has(2);if(tram&&detail()<.045)return;const x=sx(h.xy[0]),y=sy(h.xy[1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
   const r=Math.max(1.6,Math.min(6,detail()*(tram?40:70)));
   // Halt quer über alle Linien des breitesten Bündels
@@ -210,7 +244,7 @@ function place(tr,sec){const p=tr.p,t=sec-tr.s;if(t<0||t>p.dur)return null;let i
  let f=t<=p.dep[i]?0:(t-p.dep[i])/Math.max(1,p.arr[i+1]-p.dep[i]);f=Math.min(1,f);f=.4*f+.6*f*f*(3-2*f);   // sanft anfahren und bremsen
  const{pts,len,e}=p.legs[i],L=len[len.length-1]*f;let k=1;while(k<pts.length-1&&len[k]<L)k++;
  const a=pts[k-1],b=pts[k],s=len[k]-len[k-1]||1,u=Math.max(0,Math.min(1,(L-len[k-1])/s)),dx=(b[0]-a[0])/s,dy=(b[1]-a[1])/s;
- const o=shift(edges.get(e[k][0]),strand(p))*e[k][1];
+ const ed=edges.get(e[k][0]),o=shift(ed,strand(p))*e[k][1]*(ed?ed.f:1);
  return{x:sx(a[0]+(b[0]-a[0])*u)-dy*o,y:sy(a[1]+(b[1]-a[1])*u)+dx*o,dx,dy,next:t<p.dep[i]&&i?i:i+1}}
 // Fläche halb durchsichtig, damit Halte und Namen darunter lesbar bleiben; die Nummer bleibt kräftig
 function badge(c,x,y,l,w,h,fs,solid){c.globalAlpha=solid||!fs?1:.62;const r=l[1]===0?h/2:l[1]===1?0:3;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r);c.fillStyle='#'+l[2];c.fill();
@@ -288,11 +322,11 @@ const SIGN={0:`<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true
  1:box(44,'#0065ae',`<path ${pen} d="M13.8 8.5V24.6a8.2 8.2 0 0 0 16.4 0V8.5"/>`),2:box(60,'#d82020',word(30,21,'Tram')),4:box(44,'#36387d',word(22,31,'R'))};
 MODES.forEach(([m])=>{const b=el('button',{type:'button',className:'sign',innerHTML:SIGN[m]});
  b.onclick=()=>{on[m]=!on[m];try{localStorage.setItem('mvv-abfahrt.karte',JSON.stringify(on))}catch(e){}if(sel&&!on[sel.p.mode])close();dirty=true;activeAt=-1;texts()};$('modes').append(b)});
-{const z=el('button',{type:'button',id:'zoneBtn'});z.onclick=()=>{rings=!rings;try{localStorage.setItem('mvv-abfahrt.zonen',rings?'1':'0')}catch(e){}dirty=true;texts()};$('modes').append(z)}
+{const z=el('button',{type:'button',id:'zoneBtn'});z.onclick=()=>{rings=!rings;try{localStorage.setItem('mvv-abfahrt.zonen',rings?'1':'0')}catch(e){}dirty=true;texts()};$('modes').append(z);}
 
 // ---- Texte, Sprache, Darstellung ----
 // Bekannte Lücken im Datensatz des MVV nennen
-const gap=()=>D&&D.einseitig.length?T(' In den Daten des MVV fehlen die Gegenrichtung der '+D.einseitig.join(', ')+' und einzelne Regionalzüge.',' The MVV data lacks the return direction of '+D.einseitig.join(', ')+' and some regional trains.'):'';
+const gap=()=>D&&D.einseitig.length?T(' In den Daten des MVV fehlen die Gegenrichtung der '+D.einseitig.join(', ')+' und zwölf Regionallinien, darunter RE2, RB60 und RB67.',' The MVV data lacks the return direction of '+D.einseitig.join(', ')+' and twelve regional lines, among them RE2, RB60 and RB67.'):'';
 function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München','Munich timetable map');$('t').textContent=T('Fahrplankarte','Timetable map');
  $('langBtn').textContent=en?'DE':'EN';$('langBtn').setAttribute('aria-label',en?'Deutsch':'English');$('themeBtn').setAttribute('aria-label',T('Hell oder dunkel','Light or dark'));
  $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.','<b>Old timetable:</b> the data has expired, an earlier week is shown.')

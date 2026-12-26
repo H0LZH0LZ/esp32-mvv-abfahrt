@@ -43,7 +43,7 @@ Max-Weber-Platz 3.2 -2; . 4 -2; Ostbahnhof 6 0; . 7 1; . 8 2; Innsbrucker Ring 1
 TRAM = """
 20 29: Hauptbahnhof (U, Tram) -4.7 0; Hauptbahnhof Nord -4.7 -1.2
 20 21 29: Hauptbahnhof Nord -4.7 -1.2; Karlstraße -5.2 -1.7; Stiglmaierplatz -5.7 -2.2; Sandstraße; Hochschule München (Lothstr.) -7.4 -3.9; Leonrodplatz -8.45 -4.95; Heideckstraße; Olympiapark West; Borstei -10 -6.5; Westfriedhof -10.5 -7
-29: Sandstraße -6.55 -3.05; Hochschule München -7.1 -3.6
+29: Sandstraße -6.55 -3.05; Hochschule München -7.4 -3.9
 21: Borstei -10 -6.5; Stadtwerke München -10 -7.1; . -10 -7.2; . -10.2 -7.4; . -10.3 -7.4; . -10.5 -7.2; Westfriedhof -10.5 -7
 20 29: Westfriedhof -10.5 -7; . -10.9 -7.4; Hanauer Straße -10.9 -7.8; . -10.9 -8.2; Wintrichring -11.5 -8.8; . -11.9 -9.2; Hugo-Troendle-Straße -12.6 -9.2; Pelkovenstraße -13.3 -9.2; . -13.6 -9.2; . -14 -9.6; Moosach -14 -10
 16 17 20: Karlsplatz (Stachus) -2.9 1.2; . -4.3 1.2; . -4.7 0.8; Hauptbahnhof (U, Tram) -4.7 0
@@ -66,7 +66,7 @@ TRAM = """
 12 27: Kurfürstenplatz -2 -7.6; . -2.4 -8; Hohenzollernplatz -4 -8; Nordbad -5 -8
 12: Nordbad -5 -8; . -5.4 -8; Barbarastraße -6.4 -7; Infanteriestraße -7.4 -6; Leonrodplatz -8.45 -4.95; Fasaneriestraße -8.95 -4.45; . -9.2 -4.2; Albrechtstraße -9.7 -4.2; Rotkreuzplatz -10.5 -4.2; . -10.8 -4.2; . -11.1 -4.5; Volkartstraße -11.1 -5.1; . -11.1 -5.7; . -11.4 -6; Neuhausen -11.6 -6; Renatastraße; Hubertusstraße; Romanplatz -13 -6
 27: Nordbad -5 -8; . -5.4 -8; . -5.625 -8.225; Herzogstraße -5.625 -8.6; Ackermannstraße; Gartenstraße; Petuelring -5.625 -10
-12: Scheidplatz -2 -10; . -2 -10.1; . -1.6 -10.5; Kölner Platz -1.1 -10.5; . -0.4 -10.5; . 0 -10.9; Parzivalplatz 0 -11.2
+12: Scheidplatz -2 -10; . -1.5 -10.5; Kölner Platz -1.1 -10.5; . -0.4 -10.5; . 0 -10.9; Parzivalplatz 0 -11.2
 23: Münchner Freiheit 0 -8; Potsdamer Straße 0 -9.6; . 0 -10.9; Parzivalplatz 0 -11.2
 12 23: Parzivalplatz 0 -11.2; Schwabinger Tor; Am Münchner Tor; Anni-Albers-Straße; Domagkstraße; Schwabing Nord 0 -16.2
 21: Karlsplatz (Stachus) -2.9 -1; . -3.3 -1; . -4.3 -1; . -4.5 -1; Hauptbahnhof Nord -4.7 -1.2
@@ -84,6 +84,42 @@ TRAM = """
 19: Grillparzerstraße 6 -1; . 7.2 0.2; Haidenauplatz 7.2 0.9
 27: Fraunhoferstraße 0 4; . 1 5; Eduard-Schmid-Straße 1.8 5
 25: Max-Weber-Platz 3.2 -1; Max-Weber-Platz (Johannispl.) 3.8 -1; . 4.2 -1; . 4.7 -0.5; Wörthstraße 4.7 -0.4; . 4.7 0.5; Rosenheimer Platz 4.7 0.9; Regerplatz; Carl-Amery-Platz 4.7 3.6; . 4.7 4.8; Ostfriedhof 4.5 5; Silberhornstraße 3.5 6; Tegernseer Landstraße; Wettersteinplatz 2 7.5; Kurzstraße; Südtiroler Straße; Tiroler Platz; Authariplatz; Theodolindenplatz; Klinikum Harlaching; Menterschwaige; Großhesseloher Brücke; Schilcherweg; Grünwald, Bavariafilmplatz; Grünwald, Robert-Koch-Straße; Grünwald, Parkplatz; Grünwald, Ludwig-Thoma-Straße; Grünwald, Derbolfinger Pl. -7.5 17
+"""
+
+
+# Reihenfolge der Linien im Bündel, abgemessen in den amtlichen Netzplänen 2027 des MVV (Schnellbahn und Tram).
+# "Halt; Halt; …: Linien" von links nach rechts, in Richtung der genannten Halte gesehen. R = Regionalzug.
+# Was hier nicht steht, ordnet die Karte selbst so, dass sich möglichst wenig kreuzt
+BUNDLES = """
+Pasing; Laim; Hirschgarten; Donnersbergerbrücke; Hackerbrücke; München Hbf; Karlsplatz (Stachus); Marienplatz; Isartor; Rosenheimer Platz; Ostbahnhof; Leuchtenbergring; Berg am Laim: S1 S2 S3 S4 S5 S6 S8 R S7
+Laim; Obermenzing: S2 S1
+Laim; Moosach: S2 S1
+Pasing; Westkreuz: R S6 S8 S5
+Westkreuz; Neuaubing; Freiham; Harthaus; Germering, Germering-Unterpfaffenhofen; Geisenbrunn; Gilching-Argelsried; Neugilching; Weßling: S8 S5
+Ostbahnhof; St.-Martin-Straße; Giesing; Fasangarten: R S5 S3
+Berg am Laim; Trudering; Gronsdorf; Haar; Vaterstetten; Baldham; Zorneding: S4 S6 R
+Heimeranplatz; Harras; Mittersendling; Siemenswerke; Solln; Großhesselohe, Isartalbahnhof; Pullach; Höllriegelskreuth: S7 S20
+Münchner Freiheit; Giselastraße; Universität; Odeonsplatz; Marienplatz; Sendlinger Tor; Goetheplatz; Poccistraße; Implerstraße: U6 U3
+Westendstraße; Heimeranplatz; Schwanthalerhöhe; Theresienwiese; Hauptbahnhof (U, Tram); Karlsplatz (Stachus); Odeonsplatz; Lehel; Max-Weber-Platz: U4 U5
+Hauptbahnhof (U, Tram); Sendlinger Tor; Fraunhoferstraße; Kolumbusplatz: U2 U1
+Karlsplatz (Stachus); Ottostraße; Karolinenplatz; Pinakotheken; Schellingstraße; Nordendstraße; Elisabethplatz; Kurfürstenplatz: 27 28
+Kurfürstenplatz; Clemensstraße; Karl-Theodor-Straße; Scheidplatz: 28 12
+Nordbad; Hohenzollernplatz; Kurfürstenplatz: 12 27
+Parzivalplatz; Schwabinger Tor; Am Münchner Tor; Anni-Albers-Straße; Domagkstraße; Schwabing Nord: 12 23
+Borstei; Olympiapark West; Heideckstraße; Leonrodplatz; Hochschule München (Lothstr.); Sandstraße; Stiglmaierplatz; Karlstraße; Hauptbahnhof Nord: 21 20
+Romanplatz; Kriemhildenstraße; Steubenplatz; Briefzentrum; Burghausener Straße; Donnersbergerstraße; Marsstraße; Deroystraße; Hackerbrücke; Hopfenstraße; Hauptbahnhof Nord: 16 17
+Hauptbahnhof Nord; Hauptbahnhof (U, Tram): 20 19 16 17
+Hauptbahnhof (U, Tram); Karlsplatz (Stachus): 20 16 17 18
+Karlsplatz (Stachus); Sendlinger Tor: 16 17 18 28 27
+Sendlinger Tor; Müllerstraße: 16 17 18
+Müllerstraße; Reichenbachplatz; Isartor: 16 17
+Herkomerplatz; Effnerplatz; Arabellastraße; Arabellapark/Klinikum Bogenh.; Cosimabad; Schlösselgarten; Prinz-Eugen-Park; Taimerhofstraße; Regina-Ullmann-Straße; Fritz-Meyer-Weg; St. Emmeram: 16 17
+Lautensackstraße; Am Lokschuppen; Barthstraße; Trappentreustraße; Schrenkstraße; Holzapfelstraße; Hermann-Lingg-Straße; Holzkirchner Bahnhof; Hauptbahnhof Süd: 19 18
+Pasing; Rathaus Pasing; Offenbachstraße; Am Knie; Westbad; Lohensteinstraße; Willibaldplatz; Agnes-Bernauer-Platz; Fürstenrieder Straße: 19 14
+Gondrellplatz; Senftenauerstraße; Ammerseestraße: 14 18
+Hauptbahnhof Nord; Karlsplatz (Stachus): 21 19 20
+Karlsplatz (Stachus); Lenbachplatz; Marienplatz (Theatinerstraße); Nationaltheater; Kammerspiele; Maxmonument; Maximilianeum; Max-Weber-Platz: 21 19
+Max-Weber-Platz; Max-Weber-Platz (Johannispl.); Wörthstraße: 19 25
 """
 
 
