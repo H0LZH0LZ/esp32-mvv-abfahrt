@@ -120,37 +120,42 @@ ISAR = [(44, -38.5), (8, -38.5), (5.5, -36), (5.5, -9.9), (2.6, -7), (2.6, 3.4),
 # Tram: gleiche Regeln, vorn die Linien, für die die Kette gilt. Ein Tramhalt darf neben dem gleichnamigen Bahnhof liegen
 # und je Linie woanders (Karlsplatz oben und unten). Liegen zwei Linien auf demselben Weg, brauchen sie dieselben Knicke
 TRAM = """
-20 29: Hauptbahnhof (U, Tram) -4.7 0; . -4.7 -0.6; Hauptbahnhof Nord -4.7 -1.2
-20 21 29: Hauptbahnhof Nord -4.7 -1.2; Karlstraße -5.2 -1.7; Stiglmaierplatz -5.7 -2.2; Sandstraße; Hochschule München (Lothstr.) -7.4 -3.9; Leonrodplatz -8.45 -4.95; Heideckstraße; Olympiapark West; Borstei -10 -6.5; Westfriedhof -10.5 -7
+20 29: Hauptbahnhof (U, Tram) -5 0; . -5 -0.6; . -5 -0.9; Hauptbahnhof Nord -5 -1.3
+20 21 29: Hauptbahnhof Nord -5 -1.3; . -5 -1.5; Karlstraße -5.35 -1.85; Stiglmaierplatz -5.7 -2.2; Sandstraße; Hochschule München (Lothstr.) -7.4 -3.9; Leonrodplatz -8.45 -4.95; Heideckstraße; Olympiapark West; Borstei -10 -6.5; Westfriedhof -10.5 -7
 21: Borstei -10 -6.5; Stadtwerke München -10 -7.1; . -10 -7.2; . -10.2 -7.4; . -10.3 -7.4; . -10.5 -7.2; Westfriedhof -10.5 -7
 20 29: Westfriedhof -10.5 -7; . -10.9 -7.4; Hanauer Straße -10.9 -7.8; . -10.9 -8.2; Wintrichring -11.5 -8.8; . -11.9 -9.2; Hugo-Troendle-Straße -12.6 -9.2; Pelkovenstraße -13.3 -9.2; . -13.6 -9.2; . -14 -9.6; Moosach -14 -10
-16 17 20: Karlsplatz (Stachus) -2.9 1.2; . -4.3 1.2; . -4.7 0.8; Hauptbahnhof (U, Tram) -4.7 0
-16 17: Hauptbahnhof (U, Tram) -4.7 0; . -4.7 -0.6; Hauptbahnhof Nord -4.7 -1.2; Hopfenstraße -5.6 -1.2; Hackerbrücke -6.4 -1.2; Deroystraße; Marsstraße; Donnersbergerstraße -8.4 -1.2; . -8.6 -1.2; Burghausener Straße -9.2 -1.8; Briefzentrum; Steubenplatz; Kriemhildenstraße -12.2 -4.8; . -13 -5.6; Romanplatz -13 -6
+20: Karlsplatz (Stachus) -2.6 1.2; . -4.6 1.2; . -5 0.8; Hauptbahnhof (U, Tram) -5 0
+16 17: Karlsplatz (Stachus) -2 1.5; . -2.3 1.2; . -2.6 1.2; . -4.6 1.2; . -5 0.8; Hauptbahnhof (U, Tram) -5 0
+16 17: Hauptbahnhof (U, Tram) -5 0; . -5 -0.6; . -5 -0.9; . -5.3 -1.2; Hauptbahnhof Nord -5.5 -1.2; Hopfenstraße -6.1 -1.2; Hackerbrücke -6.7 -1.2; Deroystraße; Marsstraße; Donnersbergerstraße -8.4 -1.2; . -8.6 -1.2; Burghausener Straße -9.2 -1.8; Briefzentrum; Steubenplatz; Kriemhildenstraße -12.2 -4.8; . -13 -5.6; Romanplatz -13 -6
 17: Romanplatz -13 -6; Schloss Nymphenburg -13 -6.7; Dall'Armistraße -13 -7.4; . -13 -7.9; . -13.4 -8.3; Maria-Ward-Straße -13.6 -8.3; Botanischer Garten; Amalienburgstraße -14.8 -8.3
-18: Karlsplatz (Stachus) -2.9 1.2; . -4.3 1.2; . -5.1 1.2; Hauptbahnhof Süd -5.4 1.2
-19 29: Hauptbahnhof (U, Tram) -4.7 0; . -4.7 0.8; . -5.1 1.2; Hauptbahnhof Süd -5.4 1.2
-18 19 29: Hauptbahnhof Süd -5.4 1.2; Holzkirchner Bahnhof; Hermann-Lingg-Straße; Holzapfelstraße; Schrenkstraße; Trappentreustraße; Barthstraße; Am Lokschuppen; Lautensackstraße -10.6 1.2
+18: Karlsplatz (Stachus) -2 1.5; . -2.3 1.2; . -2.6 1.2; . -4.6 1.2; . -5.4 1.2; Hauptbahnhof Süd -5.7 1.2
+19 29: Hauptbahnhof (U, Tram) -5 0; . -5 0.8; . -5.4 1.2; Hauptbahnhof Süd -5.7 1.2
+18 19 29: Hauptbahnhof Süd -5.7 1.2; Holzkirchner Bahnhof; Hermann-Lingg-Straße; Holzapfelstraße; Schrenkstraße; Trappentreustraße; Barthstraße; Am Lokschuppen; Lautensackstraße -10.6 1.2
 19 29: Lautensackstraße -10.6 1.2; Agnes-Bernauer-Straße; Fürstenrieder Straße -12.4 1.2
 14 19 29: Fürstenrieder Straße -12.4 1.2; Agnes-Bernauer-Platz; Willibaldplatz; Lohensteinstraße; Westbad; Am Knie; Offenbachstraße -15.6 1.2; . -15.8 1.2; . -16 1; Rathaus Pasing -16 0.7; Pasing -16 0
 18: Lautensackstraße -10.6 1.2; Siglstraße; Hans-Thonauer-Straße; Westendstraße -10.6 4; Fachnerstraße; Säulingstraße -10.6 5.6; . -10.6 6; . -11 6.4; Stegener Weg -11.6 6.4; Ammerseestraße -12.9 6.4
 14: Fürstenrieder Straße -12.4 1.2; Laimer Platz -12.4 4; Aindorferstraße -12.4 5.1; . -12.4 5.9; Ammerseestraße -12.9 6.4
 14 18: Ammerseestraße -12.9 6.4; Senftenauerstraße; Gondrellplatz -14.9 6.4
-16 17 18: Karlsplatz (Stachus) -2.9 1.2; . -2.4 1.2; . -2 1.6; Sendlinger Tor -2 2; Müllerstraße -1 3
-27 28: Karlsplatz (Stachus) -2 0; . -2 1.6; Sendlinger Tor -2 2
+16 17 18: Karlsplatz (Stachus) -2 1.5; Sendlinger Tor -2 2; Müllerstraße -1 3
+27 28: Karlsplatz (Stachus) -2 1.5; Sendlinger Tor -2 2
 16 17: Müllerstraße -1 3; . 0 3; Reichenbachplatz 1.1 1.9; . 2 1; Isartor 2 0.9
 18: Müllerstraße -1 3; Fraunhoferstraße 0 4; . 1 5; Eduard-Schmid-Straße 1.8 5; Mariahilfplatz 3.1 5; Ostfriedhof 4.5 5; St.-Martins-Platz 5.8 5; . 6.5 5; Werinherstraße 7 5.5; . 7.4 5.9; Giesing 7.4 6.4; Chiemgaustraße 7.4 7.5; Schwanseestraße 7.4 8.6
-27 28: Karlsplatz (Stachus) -2 0; Ottostraße -2 -1.7; Karolinenplatz; Pinakotheken; Schellingstraße; Nordendstraße; Elisabethplatz; Kurfürstenplatz -2 -7.6
-12 28: Kurfürstenplatz -2 -7.6; . -2 -8; Clemensstraße -2 -8.5; Karl-Theodor-Straße -2 -9.3; Scheidplatz -2 -10
-12 27: Kurfürstenplatz -2 -7.6; . -2.4 -8; Hohenzollernplatz -4 -8; Nordbad -5 -8
+27 28: Karlsplatz (Stachus) -2 1.5; Ottostraße -2 -1.7; Karolinenplatz; Pinakotheken; Schellingstraße; Nordendstraße; Elisabethplatz; Kurfürstenplatz -2 -7.6
+28: Kurfürstenplatz -2 -7.6; . -2 -7.8; . -2 -8.2; Clemensstraße -2 -8.5
+12: Kurfürstenplatz -2.6 -8; . -2.2 -8; . -2 -8.2; Clemensstraße -2 -8.5
+12 28: Clemensstraße -2 -8.5; Karl-Theodor-Straße -2 -9.3; Scheidplatz -2 -10
+27: Kurfürstenplatz -2 -7.6; . -2 -7.8; . -2.2 -8; . -2.6 -8; Hohenzollernplatz -4 -8
+12: Kurfürstenplatz -2.6 -8; Hohenzollernplatz -4 -8
+12 27: Hohenzollernplatz -4 -8; Nordbad -5 -8
 12: Nordbad -5 -8; . -5.4 -8; Barbarastraße -6.4 -7; Infanteriestraße -7.4 -6; Leonrodplatz -8.45 -4.95; Fasaneriestraße -8.95 -4.45; . -9.2 -4.2; Albrechtstraße -9.7 -4.2; Rotkreuzplatz -10.5 -4.2; . -10.8 -4.2; . -11.1 -4.5; Volkartstraße -11.1 -5.1; . -11.1 -5.7; . -11.4 -6; Neuhausen -11.6 -6; Renatastraße; Hubertusstraße; Romanplatz -13 -6
 27: Nordbad -5 -8; . -5.4 -8; . -5.625 -8.225; Herzogstraße -5.625 -8.6; Ackermannstraße; Gartenstraße; Petuelring -5.625 -10
 12: Scheidplatz -2 -10; . -1.5 -10.5; Kölner Platz -1.1 -10.5; . -0.4 -10.5; . 0 -10.9; Parzivalplatz 0 -11.2
 23: Münchner Freiheit 0 -8; Potsdamer Straße 0 -9.6; . 0 -10.9; Parzivalplatz 0 -11.2
 12 23: Parzivalplatz 0 -11.2; Schwabinger Tor; Am Münchner Tor; Anni-Albers-Straße; Domagkstraße; Schwabing Nord 0 -16.2
-21: Karlsplatz (Stachus) -2.9 -1; . -3.3 -1; . -4.3 -1; . -4.5 -1; Hauptbahnhof Nord -4.7 -1.2
-20 29: Karlsplatz (Stachus) -2.9 1.2; . -2.9 -0.6; . -3.3 -1; . -4.3 -1; . -4.5 -1; Hauptbahnhof Nord -4.7 -1.2
-19: Karlsplatz (Stachus) -2.9 -1; . -3.3 -1; . -4.3 -1; . -4.7 -0.6; Hauptbahnhof (U, Tram) -4.7 0
-19 21: Karlsplatz (Stachus) -2.9 -1; Lenbachplatz -1.2 -1; Marienplatz (Theatinerstraße) -0.4 -1; Nationaltheater; Kammerspiele; Maxmonument 2 -1; Maximilianeum 2.6 -1; Max-Weber-Platz 3.2 -1
+21: Karlsplatz (Stachus) -2.6 -1; . -4.6 -1; . -4.7 -1; Hauptbahnhof Nord -5 -1.3
+20 29: Karlsplatz (Stachus) -2.6 1.2; . -2.4 1; . -2.4 -0.8; . -2.6 -1; . -4.6 -1; . -4.7 -1; Hauptbahnhof Nord -5 -1.3
+19: Karlsplatz (Stachus) -2.6 -1; . -4.6 -1; . -5 -0.6; Hauptbahnhof (U, Tram) -5 0
+19 21: Karlsplatz (Stachus) -2.6 -1; Lenbachplatz -1.2 -1; Marienplatz (Theatinerstraße) -0.4 -1; Nationaltheater; Kammerspiele; Maxmonument 2 -1; Maximilianeum 2.6 -1; Max-Weber-Platz 3.2 -1
 21: Max-Weber-Platz 3.2 -1; . 3.8 -1; . 4.2 -1; Flurstraße 5 -1; Grillparzerstraße; Einsteinstraße; Vogelweideplatz; Riedenburger Straße 9 -1; . 10.4 -1; . 11 -0.4; Berg am Laim 11 0
 16: Isartor 2 0.9; Mariannenplatz 2 -0.55; Maxmonument 2 -1; Lehel 2 -2; Nationalmuseum/Haus der Kunst; Paradiesstraße; Tivolistraße 2 -5; . 2 -6; . 2.4 -6.4; Mauerkircherstraße 2.8 -6.4; Herkomerplatz 3.8 -6.4
 16 17: Herkomerplatz 3.8 -6.4; Effnerplatz 4.6 -6.4; Arabellastraße; Arabellapark/Klinikum Bogenh. 6 -6.4; Cosimabad 6.9 -6.4; . 7.1 -6.4; . 7.5 -6.8; Schlösselgarten 7.5 -7.4; Prinz-Eugen-Park; Taimerhofstraße; Regina-Ullmann-Straße; Fritz-Meyer-Weg; St. Emmeram 7.5 -12
@@ -190,6 +195,7 @@ Romanplatz; Kriemhildenstraße; Steubenplatz; Briefzentrum; Burghausener Straße
 Hauptbahnhof Nord; Hauptbahnhof (U, Tram): 20 19 29 16 17
 Hauptbahnhof (U, Tram); Hauptbahnhof Süd: 20 19 29 16 17
 Hauptbahnhof (U, Tram); Karlsplatz (Stachus): 20 16 17 18
+Hauptbahnhof Süd; Karlsplatz (Stachus): 20 16 17 18
 Karlsplatz (Stachus); Sendlinger Tor: 16 17 18 28 27
 Sendlinger Tor; Müllerstraße: 16 17 18
 Müllerstraße; Reichenbachplatz; Isartor: 16 17

@@ -86,10 +86,11 @@ const UNIT=700;
 let P=[],XY=[],trips=[],tripDay=null,edges=new Map(),hubs=[];
 const key=(a,b)=>{const p=a[0]+','+a[1],q=b[0]+','+b[1];return p<q?[p+'|'+q,1]:[q+'|'+p,-1]};
 // Regionalzüge: je Strich des amtlichen Plans einzeln, nur neben der S-Bahn (shared) zusammen als R
-let shared=new Set();
+// Wo 27 und 28 gemeinsam fahren, sind sie wie im Tramplan ein Strich
+let shared=new Set(),with27=new Map();
 // Busse und Nachtlinien: ein gemeinsamer Strich je Art, gleichfarbige nebeneinander wären nicht zu unterscheiden
 const GROUP={3:'B',5:'X',6:'N',7:'T',8:'L'},MODE={R:4,B:3,X:5,N:6,T:7,L:8},nightTram=l=>D.linien[l][1]===2&&D.linien[l][0][0]==='N';
-const strand=(p,e)=>p.mode===4?shared.has(e)?'R':D.strich[p.line]??p.line:GROUP[p.mode]||(nightTram(p.line)?'T':p.line),modeOf=s=>MODE[s]??D.linien[s][1];
+const strand=(p,e)=>p.mode===4?shared.has(e)?'R':D.strich[p.line]??p.line:GROUP[p.mode]||(nightTram(p.line)?'T':p.mode===2&&D.linien[p.line][0]==='28'?with27.get(e)??p.line:p.line),modeOf=s=>MODE[s]??D.linien[s][1];
 function prepare(){
  P=D.muster.map(([line,dest,stops,f,starts])=>{const dep=[0],arr=[0],legs=[];let t=0;for(let i=0;i<f.length;i+=3){t+=f[i];arr.push(t);t+=f[i+1];dep.push(t);legs.push(f[i+2])}
   const list=Object.entries(starts).map(([c,s])=>{let x=0;return[D.kalender[c],s.map(v=>x+=v)]});
@@ -118,6 +119,7 @@ function load(day){tripDay=day;trips=[];const a=dayIndex(day-1),b=dayIndex(day);
 // Netz des Tages: je Teilstück die Linien, die dort regelmäßig fahren. Sie liegen nebeneinander
 let part=new Set();
 function net(){const n=new Map(),deg=new Map();
+ with27=new Map();used.forEach(({p})=>{if(p.mode===2&&D.linien[p.line][0]==='27')p.legs.forEach(l=>l.e.forEach(e=>e&&with27.set(e[0],p.line)))});
  shared=new Set();if(!solo())used.forEach(({p})=>{if(p.mode===0)p.legs.forEach(l=>l.e.forEach(e=>e&&shared.add(e[0])))});
  used.forEach(({p,n:c,h})=>{p.legs.forEach(l=>{for(let k=1;k<l.pts.length;k++){const [e]=l.e[k],s=strand(p,e);let o=n.get(e);if(!o)n.set(e,o={p:l.pts[k-1],q:l.pts[k],m:new Map(),h:new Map(),n:new Map()});if(!o.d&&l.e[k][1]<0)[o.p,o.q]=[o.q,o.p];o.d=1;o.m.set(s,(o.m.get(s)||0)+c);const hs=o.h.get(s)||new Set();h.forEach(x=>hs.add(x));o.h.set(s,hs);(o.n.get(s)||o.n.set(s,new Set()).get(s)).add(p.line)}})});
  const rank=x=>modeOf(x)*1e4+(MODE[x]?9e3:x);
@@ -128,9 +130,9 @@ function net(){const n=new Map(),deg=new Map();
  const hrs=new Map();n.forEach(o=>o.h.forEach((v,s)=>{const x=hrs.get(s)||new Set();v.forEach(i=>x.add(i));hrs.set(s,x)}));part=new Set([...hrs].filter(([s,v])=>v.size<12&&modeOf(s)<3).map(([s])=>s));
  arrangeLines();
  const seen=new Set();used.forEach(({p})=>p.legs.forEach((l,li)=>{const id=p.way[li]+'|'+strand(p)+(isBus(p.mode)?'B':'');if(seen.has(id))return;seen.add(id);
-  l.w.forEach((h,i)=>{const xy=l.at[i],dk=h+'|'+xy,d=deg.get(dk)||{i:h,xy,m:new Set(),e:new Set()};if(i===0||i===l.w.length-1)d.m.add(modeOf(strand(p)));l.e.forEach((e,k)=>{if(e&&(l.pts[k]===xy||l.pts[k-1]===xy))d.e.add(e[0])});deg.set(dk,d)})}));
- ohne.forEach(o=>o.h.forEach(h=>{const k=h+'|'+XY[h];if(!deg.has(k))deg.set(k,{i:h,xy:XY[h],m:new Set([4]),e:new Set(),no:o.l.join(', ')})}));
- hubs=[...deg.values()].map(d=>{const i=d.i;let n=0;d.e.forEach(k=>edges.get(k).all.forEach(s=>n+=modeOf(s)===2?.3:modeOf(s)===4?.5:modeOf(s)===3||modeOf(s)>4?.05:1));return{i,xy:d.xy,n:n||1,m:d.m,e:[...d.e],no:d.no}}).sort((a,b)=>b.n-a.n);dirty=true}
+  l.w.forEach((h,i)=>{const xy=l.at[i],dk=h+'|'+xy,d=deg.get(dk)||{i:h,xy,m:new Set(),e:new Set(),s:new Set()};if(i===0||i===l.w.length-1)d.m.add(modeOf(strand(p)));l.e.forEach((e,k)=>{if(e&&(l.pts[k]===xy||l.pts[k-1]===xy)){d.e.add(e[0]);if(i===0||i===l.w.length-1)d.s.add(strand(p,e[0]))}});deg.set(dk,d)})}));
+ ohne.forEach(o=>o.h.forEach(h=>{const k=h+'|'+XY[h];if(!deg.has(k))deg.set(k,{i:h,xy:XY[h],m:new Set([4]),e:new Set(),s:new Set(),no:o.l.join(', ')})}));
+ hubs=[...deg.values()].map(d=>{const i=d.i;let n=0;d.e.forEach(k=>edges.get(k).all.forEach(s=>n+=modeOf(s)===2?.3:modeOf(s)===4?.5:modeOf(s)===3||modeOf(s)>4?.05:1));return{i,xy:d.xy,n:n||1,m:d.m,e:[...d.e],s:d.s,no:d.no}}).sort((a,b)=>b.n-a.n);dirty=true}
 
 // Übergänge: welche Linie fährt am Ende eines Teilstücks auf welchem weiter. Daraus folgen Bögen und Reihenfolge
 let joins=[];
@@ -233,7 +235,9 @@ function lanes(){laneKey=JSON.stringify(on);const S=new Map();
  edges.forEach(e=>{const b=e.sec;let o=S.get(b);if(!o){S.set(b,o={b,l:beside(e),w:0,to:new Map()});b.lane=null}o.w+=Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])*o.l.length});
  joins.forEach(j=>{const a=S.get(j.e.sec),c=S.get(j.f.sec);if(a===c||j.ee===j.fe||!on[modeOf(j.s)])return;
   const ax=j.e.q[0]-j.e.p[0],ay=j.e.q[1]-j.e.p[1],cx=j.f.q[0]-j.f.p[0],cy=j.f.q[1]-j.f.p[1];
-  if((ax*cx+ay*cy)/(Math.hypot(ax,ay)*Math.hypot(cx,cy))<.995)return;          // nur geradeaus, im Bogen darf neu verteilt werden
+  const cos=(ax*cx+ay*cy)/(Math.hypot(ax,ay)*Math.hypot(cx,cy));
+  // im Bogen darf neu verteilt werden; nur ein kurzes Stück einer einzelnen Tram (Schleife der 20) behält auch dort seine Spur
+  if(cos<.995){const short=o=>o.l.length===1&&modeOf(o.l[0])===2&&o.w<3*UNIT;if(cos>.7){if(short(a))a.to.set(c,1);if(short(c))c.to.set(a,1)}return}
   a.to.set(c,(a.to.get(c)||0)+1);c.to.set(a,(c.to.get(a)||0)+1)});
  const rest=new Set([...S.values()].filter(o=>o.l.length)),mid=o=>{o.b.lane=new Map(o.l.map((s,i)=>[s,i-(o.l.length-1)/2]));rest.delete(o)};
  while(rest.size){let best=null,from=null,n=0;
@@ -258,8 +262,9 @@ function water(b){const X=v=>sx(v*UNIT),Y=v=>sy(v*UNIT),u=UNIT*scale;b.save();b.
  if(u>13)[[5.5,-20],[5.5,-13.5],[-7.95,30],[-3.2,9.2]].forEach(([x,y],i)=>{b.save();b.translate(X(x),Y(y));b.rotate(i===3?-Math.PI/4:-Math.PI/2);b.fillText('Isar',0,0);b.restore()});
  b.restore()}
 // Breite eines Halts quer zum breitesten Bündel, in Spuren
-function span(h){let e=null;h.e.forEach(k=>{const x=edges.get(k);if(!e||beside(x).length>beside(e).length)e=x});if(!e||!e.sec.lane||!e.sec.lane.size)return{lo:0,hi:0,n:0,nx:0,ny:0};
- const L=Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])||1,v=[...e.sec.lane.values()];return{lo:Math.min(...v),hi:Math.max(...v),n:v.length,nx:-(e.q[1]-e.p[1])/L,ny:(e.q[0]-e.p[0])/L}}
+function span(h){let e=null,l=[];h.e.forEach(k=>{const x=edges.get(k),n=beside(x).filter(s=>h.s.has(s));if(!e||n.length>l.length){e=x;l=n}});if(!e||!e.sec.lane||!e.sec.lane.size)return{lo:0,hi:0,n:0,nx:0,ny:0};
+ // nur über die Linien, die hier halten, durchfahrende bleiben frei
+ if(!l.length)l=[...e.sec.lane.keys()];const L=Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])||1,v=l.map(s=>e.sec.lane.get(s)||0);return{lo:Math.min(...v),hi:Math.max(...v),n:v.length,nx:-(e.q[1]-e.p[1])/L,ny:(e.q[0]-e.p[0])/L}}
 // Ohne Fahrzeuge: feste Liniennummern an den Strecken. Je Linie zuerst an den Enden, dann in Abständen; nie übereinander
 function labels(b,segs,boxes){b.textAlign='center';b.textBaseline='middle';const by=new Map(),h=15,step=300,ends=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[]).get(g.s)).push(g)});
  joins.forEach(j=>[[j.e,j.ee],[j.f,j.fe]].forEach(([e,k])=>ends.set(j.s+'@'+e.k+'#'+k,1)));
@@ -308,7 +313,8 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  const boxes=[],named=new Set();
  // Tramhalt und Bahnhof desselben Namens mit einem Steg verbinden
  if(detail()>=.045){const first=new Map();b.strokeStyle=C.mute;b.lineWidth=1.5;b.globalAlpha=.4;vis.forEach(h=>{const f=first.get(h.i);if(!f){first.set(h.i,h);return}b.beginPath();b.moveTo(sx(f.xy[0]),sy(f.xy[1]));b.lineTo(sx(h.xy[0]),sy(h.xy[1]));b.stroke()});b.globalAlpha=1}
- vis.forEach(h=>{const rk=rank(h),tram=rk>0;if(detail()<dotAt[rk])return;const x=sx(h.xy[0]),y=sy(h.xy[1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
+ const dots=new Set();                                        // Hbf und Hauptbahnhof (U) liegen übereinander: ein Punkt genügt
+ vis.forEach(h=>{const rk=rank(h),tram=rk>0;if(detail()<dotAt[rk]||dots.has(h.xy+''))return;dots.add(h.xy+'');const x=sx(h.xy[0]),y=sy(h.xy[1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
   const r=Math.max(1.6,Math.min(6,detail()*[70,40,26,60][rk]));
   // Halt quer über alle Linien des breitesten Bündels
   const v=span(h),k=r*.3,A=v.n>1?v.lo*(w+.6)+k:v.lo*(w+.6),B=v.n>1?v.hi*(w+.6)-k:A;
