@@ -32,7 +32,9 @@ Jeder Push auf `main` veröffentlicht.
   Fahrplan, taggenau bis 31.03.2027, danach eine frühere Woche mit Hinweis. **Nach jedem Fahrplanwechsel neu erzeugen.** Dem MVV-Datensatz fehlen
   die Gegenrichtung der S5 sowie RE2 und RB60. Keine fremden Kartenbilder. Standard ist der **Streckenplan** (Wunsch des Nutzers), umschaltbar auf
   die echte Lage. Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
-  Reihenfolge der Knöpfe: U-Bahn, S-Bahn, Tram, Regio (Wunsch des Nutzers).
+  Tarifzonen als Ringe zuschaltbar (Zone je Halt aus der MVV-Liste, Flächen dazwischen geschätzt).
+  Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
+  der Karte; nachgezeichnet). Linien laufen durch und haben runde Bögen, Nummernschilder überdecken sich nie (Wunsch des Nutzers).
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
   öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
 - **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber

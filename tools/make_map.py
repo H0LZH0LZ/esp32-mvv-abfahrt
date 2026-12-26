@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Erzeugt web/karte-daten.json für die Fahrplankarte: S-Bahn, U-Bahn, Tram und Regionalzug aus den offenen Daten des MVV.
 
-    python3 tools/make_map.py gesamt_gtfs.zip
+    python3 tools/make_map.py gesamt_gtfs.zip Haltestellen_Tarifzonen.csv
 
-Die Datei steht unter https://www.mvv-muenchen.de/service-hilfe/mvv-content-fuer-entwickler
+Beide Dateien stehen unter https://www.mvv-muenchen.de/service-hilfe/mvv-content-fuer-entwickler
 (CC BY, Münchner Verkehrs- und Tarifverbund GmbH (MVV)). Nach einem Fahrplanwechsel neu erzeugen.
 
 Aufbau der Ausgabe (Zeiten in Sekunden):
   einseitig  Linien, bei denen die Gegenrichtung in den Daten fehlt
   halte    [[Name, Breite, Länge], …]                      1/100000 Grad
   plan     [[x, y], …]                                      Platz im Streckenplan (tools/karte_plan.py), je Halt
-  knicke   {"Halt|Halt": [[x, y], …]}                       Knicke im Streckenplan zwischen zwei Halten
+  knicke   {"Tram 0/1|Halt|Halt": [[x, y], …]}              Knicke im Streckenplan zwischen zwei Halten
+  zonen    [z, …]                                           Tarifzone je Halt: 0 = M, 0.5 = M/1, 1 = 1 …, null = außerhalb
   linien   [[Name, Art, Hintergrund, zweite Farbe, Schrift], …]   Art: 0 S, 1 U, 2 Tram, 4 Regio (wie Mode in model.h)
   strecken [[Halt, …], …]                                  Weg zwischen zwei Halten, samt durchfahrener Stationen
   muster   [[Linie, Ziel, [Halt, …], [Fahrzeit, Standzeit, Strecke, …], {Kalender: [Startzeiten, je Differenz zur vorigen]}], …]
@@ -82,8 +83,13 @@ def main():
             trips[r["trip_id"]] = (routes[r["route_id"]], " ".join(r["trip_headsign"].split()), "".join(cal[r["service_id"]]))
     parent, place = {}, {}
     for r in rows("stops.txt"):
-        parent[r["stop_id"]] = r["parent_station"] or r["stop_id"]
-        place.setdefault(r["stop_id"], (re.sub(r" Gleis \d+$", "", r["stop_name"]), round(float(r["stop_lat"]) * 1e5), round(float(r["stop_lon"]) * 1e5)))
+        # Manchen Bahnsteigen fehlt der Verweis auf ihren Halt, dessen Kennung steckt in den ersten drei Teilen
+        parent[r["stop_id"]] = r["parent_station"] or ":".join(r["stop_id"].split(":")[:3])
+        place.setdefault(parent[r["stop_id"]], None)
+        info = (re.sub(r" Gleis \d+$", "", r["stop_name"]), round(float(r["stop_lat"]) * 1e5), round(float(r["stop_lon"]) * 1e5))
+        place[r["stop_id"]] = info
+        if not place[parent[r["stop_id"]]]:
+            place[parent[r["stop_id"]]] = info
 
     times = collections.defaultdict(list)
     reader = csv.reader(io.TextIOWrapper(z.open("stop_times.txt"), "utf-8-sig"))
@@ -154,29 +160,36 @@ def main():
     # Lücke in den Daten: S-, U- oder Trambahn, die nur in einer Richtung fährt (Dezember 2026: S5)
     oneway = sorted(n for (n, m), d in both.items() if m < 4 and len(d) < 2)
     stops = list(stop_ix)
+    zone = {}
+    with open(sys.argv[2], encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f, delimiter=";"):
+            v = [0 if x == "M" else int(x) for x in r["Tarifzone TSR"].split("/") if x == "M" or x.isdigit()]
+            if v:
+                zone[r["Globale ID"]] = sum(v) / len(v)
+    print("S/U ohne Tarifzone:", sorted({place[x][0] for t, l in times.items() if trips[t][0][1] < 2 for *_, x in l if x not in zone}))
     geo = {s: ((place[s][2] / 1e5 - 11.57763) * 74290, (48.13641 - place[s][1] / 1e5) * 111320) for s in stops}
     pos, bends = karte_plan.layout()
     at = collections.defaultdict(list)                     # Name -> Halte. Gleichnamige gibt es auch anderswo
-    used = {x for t, l in times.items() if trips[t][0][1] < 2 for *_, x in l}
+    used = {x for t, l in times.items() if trips[t][0][1] < 3 for *_, x in l}
     for s in used | {s for s in stops if place[s][0] in ("Marzling", "Langenbach", "Moosburg", "Hebertshausen", "Röhrmoos")}:
         at[place[s][0]].append(s)
     missing = sorted(set(at) - set(pos)), sorted(set(pos) - set(at) - {"Marzling", "Langenbach", "Moosburg"})
-    print("S/U ohne Platz im Plan:", missing[0], "· im Plan, aber ohne Halt:", missing[1])
+    print("S/U/Tram ohne Platz im Plan:", missing[0], "· im Plan, aber ohne Halt:", missing[1])
     fixed = {s: pos[n] for n, l in at.items() if n in pos for s in l}
     plan = karte_plan.place_rest(geo, fixed)
     knicke = {}
-    for (a, b), mid in bends.items():
+    for (tram, a, b), mid in bends.items():
         for x in at[a]:
             for y in at[b]:
                 i, j = stop_ix[x], stop_ix[y]
-                knicke[f"{min(i, j)}|{max(i, j)}"] = mid if i < j else mid[::-1]
+                knicke[f"{int(tram)}|{min(i, j)}|{max(i, j)}"] = mid if i < j else mid[::-1]
     lines = []
     for name, mode in line_ix:
         c = tint.get((mode, name), (BASE[mode][0], BASE[mode][0], BASE[mode][1]))
         lines.append([name, mode, *c])
     data = {"quelle": f"Münchner Verkehrs- und Tarifverbund GmbH (MVV), CC BY, GTFS-Version {feed['feed_version']}, bearbeitet",
             "version": feed["feed_version"], "von": first.isoformat(), "tage": n_days, "einseitig": oneway, "halte": [place[s] for s in stops],
-            "plan": [plan[s] for s in stops], "knicke": knicke,
+            "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke,
             "linien": lines, "ziele": list(dest_ix), "strecken": list(way_ix), "kalender": list(cal_ix), "muster": out}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     (ROOT / "web/karte-daten.json").write_text(text, encoding="utf-8")
