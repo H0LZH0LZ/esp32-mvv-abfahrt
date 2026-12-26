@@ -9,7 +9,7 @@ import math
 CHAINS = """
 Pasing -16 0; Laim -12 0; Hirschgarten; Donnersbergerbrücke -8 0; Hackerbrücke; München Hbf -4 0; Karlsplatz (Stachus) -2 0; Marienplatz 0 0; Isartor 2 0; Rosenheimer Platz 4 0; Ostbahnhof 6 0; Leuchtenbergring 8.5 0; Berg am Laim 11 0
 Laim -12 0; . -15.5 -3.5; . -15.5 -8.5; Moosach -14 -10; Fasanerie; Feldmoching -14 -18; Oberschleißheim -14 -22; Unterschleißheim; Lohhof; Eching; . -6 -30; Neufahrn -4 -30; Flughafen, Besucherpark 13 -30; Flughafen München 17 -30
-Neufahrn -4 -30; Pulling -2 -32; Freising 0 -34; Marzling; Langenbach; Moosburg 6 -40
+Neufahrn -4 -30; Pulling -2 -32; Freising 0 -34; Marzling; Langenbach; Moosburg 6 -40; Bruckberg; Gündlkofen; Landshut Hbf 15 -40
 Laim -12 0; . -15.5 -3.5; Obermenzing -16 -4; . -18 -6; Untermenzing -18 -7; Allach -18 -10; Karlsfeld -18 -14; Dachau Bahnhof -18 -18; Hebertshausen; Röhrmoos; Vierkirchen-Esterhofen; Petershausen -18 -32
 Dachau Bahnhof -18 -18; Dachau Stadt; Bachern; Schwabhausen; Niederroth; Markt Indersdorf; Arnbach; Erdweg; Kleinberghofen; Altomünster -36 -36
 Pasing -16 0; . -17 -1; Langwied -19 -3; Lochhausen; Gröbenzell; Olching; Esting; Gernlinden; Maisach; Malching; Mammendorf -35 -19
@@ -36,6 +36,56 @@ Implerstraße -7 7; Harras -9 9; Partnachplatz; Westpark; Holzapfelkreuth; Hader
 Münchner Freiheit 0 -8; Dietlindenstraße 1 -9; . 2 -10; Nordfriedhof 2 -12; Alte Heide; Studentenstadt; Freimann; Kieferngarten; Fröttmaning; Garching-Hochbrück; Garching; Garching, Forschungszentrum 2 -28
 Laimer Platz -12.4 4; Friedenheimer Straße; Westendstraße -10.6 4; Heimeranplatz -9 4; . -8 4; Schwanthalerhöhe -7.5 3.5; Theresienwiese -6 2; Hauptbahnhof (U, Tram) -4 0; Karlsplatz (Stachus) -2 0; Odeonsplatz 0 -2; Lehel 2 -2; Max-Weber-Platz 3.2 -2; . 4 -2; Prinzregentenplatz 5.2 -3.2; . 6 -4; Böhmerwaldplatz 6 -4.4; Richard-Strauss-Straße; Arabellapark 6 -5.8
 Max-Weber-Platz 3.2 -2; . 4 -2; Ostbahnhof 6 0; . 7 1; . 8 2; Innsbrucker Ring 12 6; Michaelibad 14 8; Quiddestraße; Neuperlach Zentrum; Therese-Giehse-Allee; Neuperlach Süd 14 16
+"""
+
+# Regionalzüge im Umland und darüber hinaus. Weit entfernte Halte liegen dichter
+REGIO = """
+Petershausen -18 -32; Paindorf; Reichertshausen (Ilm); Pfaffenhofen (Ilm); Rohrbach (Ilm); Baar-Ebenhausen; Ingolstadt Hbf -18 -39; Ingolstadt Nord -18 -40; Ingolstadt Audi; Gaimersheim; Eitensheim; Tauberfeld; Adelschlag; Eichstätt Bahnhof; Dollnstein; Solnhofen; Pappenheim; Treuchtlingen -18 -52; Weißenburg (Bay); Ellingen (Bay); Pleinfeld; Mühlstetten; Georgensgmünd; Unterheckenhofen; Roth; Schwabach; Nürnberg Hbf -18 -64
+Ingolstadt Nord -18 -40; . -16 -42; Kinding (Altmühltal) -16 -48; Allersberg (Rothsee) -16 -56; . -16 -62; Nürnberg Hbf -18 -64
+Landshut Hbf 15 -40; . 16 -40; . 18 -42; Ergoldsbach 18 -43; Neufahrn (Niederbay); Eggmühl; Hagelstadt; Köfering; Obertraubling; Regensburg-Burgweinting; Regensburg Hbf 18 -55; Regenstauf; Maxhütte-Haidhof; Schwandorf 18 -60; Schwarzenfeld (Oberpf); Nabburg; Weiden (Oberpf); Altenstadt (Waldnaab); Wiesau (Oberpf); Marktredwitz; Hof Hbf 18 -72
+Regensburg Hbf 18 -55; . 16 -57; Regensburg-Prüfening 14 -57; Etterzhausen; Undorf; Beratzhausen; Parsberg; Neumarkt (Oberpf); . -11 -57; Nürnberg Hbf -18 -64
+Schwandorf 18 -60; . 20 -62; Roding 22 -62; Cham (Oberpf); Furth im Wald; Furth im Wald (Gr); Domazlice; Holysov; Plzen Jizni predmest; Plzen hl.n.; Praha-Smichov; Praha hl.n.; Praha-Holesovice 42 -62
+Landshut Hbf 15 -40; . 20 -40; Wörth (Isar) 23 -40; Dingolfing; Landau (Isar); Wallersdorf; Plattling; Osterhofen (Niederbay); Vilshofen (Niederbay); . 62 -40; . 70 -32; Passau Hbf 70 -27
+Landshut Hbf 15 -40; . 15 -39; . 17 -37; Landshut Süd 19 -37; Geisenhausen; Vilsbiburg; Aich (Niederbay); . 38 -37; . 52 -23; Egglkofen 52 -20; Neumarkt-St. Veit 52 -15; Rohrbach (Oberbay) 52 -10.5; Mühldorf 52 -6
+Markt Schwaben 32 -6; Hörlkofen; Walpertskirchen; Thann-Matzbach; Dorfen; Schwindegg; Ampfing; Mühldorf 52 -6; Töging (Inn); Neuötting; Marktl; Julbach; Simbach (Inn) 64 -6
+Neumarkt-St. Veit 52 -15; . 54 -17; Massing 56 -17; Eggenfelden; Eggenfelden Mitte; Hebertsfelden; Pfarrkirchen; Anzenkirchen; Bad Birnbach; Bayerbach; Karpfham; Pocking; Ruhstorf; Sulzbach (Inn); Engertsham; Bad Höhenstadt; Fürstenzell; . 69 -17; . 70 -18; Neukirchen (Inn) 70 -20; Neustift (b Passau); Passau Hbf 70 -27
+Mühldorf 52 -6; . 50 -4; . 50 -3; Waldkraiburg 50 -2; Jettenbach; Gars (Inn) Bahnhof; Soyen; Wasserburg (Inn) Bahnhof 50 13; Ramerberg; Rott (Inn) Bahnhof; Schechen; Rosenheim-Hochschule; Rosenheim 50 30
+Mühldorf 52 -6; . 56 -2; Tüßling 58 -2; Garching a.d.Alz; Kirchweidach; Tittmoning-Wiesmühl; Fridolfing; . 74 -2; . 78 2; Kirchanschöring 78 6; Laufen (Oberbay); Freilassing 78 30
+Ebersberg 42 21; . 43 21; . 46 18; Steinhöring 46 17; Tulling; Forsting; Edling 46 12; . 46 11; . 47 10; . 48 11; Wasserburg (Inn) Bahnhof 50 13
+Grafing-Bahnhof 36 21; . 36.5 21.5; Aßling 38 23; Ostermünchen; Großkarolinenfeld 43 28; . 45 30; Rosenheim 50 30; Raubling; Brannenburg; Flintsbach; Oberaudorf; Kiefersfelden; Kufstein 65 45
+Kreuzstraße 14 38; . 16 40; Westerham 18 40; Feldolling; Bruckmühl; Heufeldmühle; Hinrichssegen; Heufeld; Bad Aibling; Bad Aibling Kurpark; Kolbermoor; . 40 40; Rosenheim-Aicherpark 46 34; Rosenheim 50 30
+Rosenheim 50 30; Bad Endorf 54 30; Prien am Chiemsee 58 30; Bernau am Chiemsee; Übersee; Bergen (Oberbay); Traunstein; Teisendorf; Freilassing 78 30; Salzburg, Liefering; Salzburg, Taxham Europark; Salzburg, Aiglhof; Salzburg, Mülln-Altstadt; Salzburg Hbf 84 30
+Prien am Chiemsee 58 30; . 59 31; . 59 32; Urschalling 59 33; Vachendorf; Umrathshausen Ort; Aschau im Chiemgau 59 42
+Holzkirchen 8 34; Warngau; Schaftlach 8 41; Moosrain; Finsterwald; Gmund; Tegernsee 8 55
+Schaftlach 8 41; . 5 44; Reichersbeuern 4 44; Bad Tölz 0 44; . -1 44; . -3 46; Gaißach -3 48; Obergries; Lenggries -3 55
+Holzkirchen 8 34; . 10 36; Darching 13 39; Miesbach; Agatharied; Hausham; Schliersee 23 49; . 25 51; Fischhausen-Neuhaus 27 51; Fischbachau; Geitau; Osterhofen (Oberbay); Bayrischzell 39 51
+Tutzing -25 37; . -22 40; Bernried -21 40; Seeshaupt -18 40; . -17 40; . -15 42; Iffeldorf -15 44; Penzberg; Bichl; Benediktbeuern; Kochel -15 56
+Tutzing -25 37; Weilheim -25 42; Huglfing; Uffing am Staffelsee; Murnau -25 52; Ohlstadt; Eschenlohe; Oberau; Farchant; Garmisch-Partenkirchen -25 65; . -25 66; . -24 67; Klais -20 67; Mittenwald -14 67
+Geltendorf -43 20; . -43 21; . -45 23; Kaufering -48 23; . -52 23; . -54 25; Buchloe -56 25; . -57 25; . -59 27; Kaufbeuren -59 30; Biessenhofen -59 33; Ebenhofen; Marktoberdorf Nord; Marktoberdorf; Marktoberdorf Schule; Leuterschach; Lengenwang; Seeg; Weizern-Hopferau; Füssen -59 56
+Biessenhofen -59 33; . -61 35; Günzach -65 35; Kempten (Allgäu) Hbf -70 35; Martinszell (Allgäu); Immenstadt -76 35; Oberstaufen; Röthenbach (Allgäu); Heimenkirch; Hergatz -84 35; Lindau-Insel -88 35; Lindau-Reutin -90 35
+Immenstadt -76 35; . -78 37; Blaichach (Allgäu) -78 38; Sonthofen; Altstädten (Allgäu); Fischen; Langenwang (Schwab); Oberstdorf -78 47
+Buchloe -56 25; Türkheim -61 25; Rammingen (Bay); Mindelheim; Stetten (Schwab); Sontheim (Schwab); Memmingen -72 25; Tannheim (Württ); Marstetten-Aitrach; Aichstetten; Leutkirch; Kißlegg; Wangen (Allgäu) -81 25; . -82 25; . -84 27; Hergatz -84 35
+Mammendorf -35 -19; Haspelmoor -37 -21; Althegnenberg -39 -23; . -41 -25; Mering -44 -25; Mering-St. Afra; Kissing; Augsburg-Hochzoll; Augsburg Haunstetterstraße; Augsburg Hbf -54 -25; Augsburg-Oberhausen -56 -25; Neusäß -59 -25; Westheim (Schwab); Diedorf (Schwab); Gessertshausen; Kutzenhausen; Dinkelscherben; Freihalden; Jettingen; Burgau (Schwab); Mindelaltheim; Offingen; Günzburg; Leipheim; Nersingen; Neu-Ulm; Ulm Hbf -84 -25
+Augsburg-Oberhausen -56 -25; . -57 -26; Gersthofen -57 -27; Gablingen; Langweid (Lech); Herbertshofen; Meitingen; Westendorf; Nordendorf; Mertingen Bahnhof; Bäumenheim; Donauwörth -57 -39; . -57 -47; . -52 -52; Otting-Weilheim -40 -52; Treuchtlingen -18 -52
+Donauwörth -57 -39; . -58 -40; Wörnitzstein -60 -40; Ebermergen; Harburg (Schwab); Hoppingen; Möttingen; Nördlingen; Pflaumloch; Trochtelfingen (b Bopfingen); Bopfingen; Aufhausen (Württ); Lauchheim; Westhausen; Goldshöfe; Hofen (b Aalen); Wasseralfingen; Aalen Hbf -84 -40
+Treuchtlingen -18 -52; . -21 -55; Gunzenhausen -23 -55; Muhr am See; Triesdorf; Ansbach; Oberdachstetten; Burgbernheim-Wildbad; Steinach (bei Rothenburg ob der Tauber); Uffenheim; Marktbreit; Ochsenfurt; Goßmannsdorf; Winterhausen; Würzburg-Heidingsfeld Ost; Würzburg Süd; Würzburg Hbf -51 -55
+"""
+
+# Strecken aus den amtlichen Plänen, für die der offene Datensatz keine Fahrten enthält. Die Karte zeichnet sie
+# gestrichelt und ohne Züge. "Linien: Kette"
+OHNE_FAHRTEN = """
+RB67: Mering -44 -25; . -46 -23; Schmiechen -46 -12; Egling; Walleshausen; . -46 17; Geltendorf -43 20; . -43 21; . -41 23; St. Ottilien -41 24; Schondorf am Ammersee; Utting; Riederau; St. Alban; Dießen; Raisting -41 40; . -41 41; . -40 42; Weilheim -25 42
+RB67: Weilheim -25 42; . -27 44; Peißenberg Nord -29 44; Peißenberg; Hohenpeißenberg; Peiting Ost; Peiting Nord; Schongau -47 44
+RB69: Augsburg Hbf -54 -25; . -48 -19; Klosterlechfeld -48 2; Kaufering -48 23; Landsberg (Lech) Schule -48 26.5; Landsberg (Lech) -48 30
+RB71 RB77: Augsburg Hbf -54 -25; . -56 -23; Schwabmünchen -56 1; Buchloe -56 25
+RB73: Kempten (Allgäu) Hbf -70 35; . -72 37; Nesselwang -72 47; Pfronten-Weißbach; Pfronten-Ried; Pfronten-Steinach -72 56
+RB60 RE62: Garmisch-Partenkirchen -25 65; . -25 66; . -26 67; Garmisch-Partenkirchen Hausberg -29 67; Untergrainau; Griesen (Oberbay) -38 67; Lermoos -46 67
+RB63: Murnau -25 52; . -26 53; Murnau Ort -28 53; Seeleiten-Berggeist; Grafenaschau; Bad Kohlgrub; Bad Kohlgrub Kurhaus; Saulgrub; . -43 53; . -44 54; Altenau (Bay) -44 56; Unterammergau; Oberammergau -44 62
+"""
+
+# Tarifzonen, die im Plan "Zonen M bis 14" (Dezember 2026) stehen, in der offenen Haltestellenliste aber fehlen oder älter sind
+ZONEN = """
+Türkheim 9; Buchloe 8; Kaufbeuren 10; Biessenhofen 11; Ebenhofen 11; Marktoberdorf Nord 11; Marktoberdorf 11; Marktoberdorf Schule 11; Leuterschach 11; Lengenwang 12; Seeg 12; Weizern-Hopferau 13; Füssen 13; Günzach 12; Nesselwang 13; Pfronten-Weißbach 14; Pfronten-Ried 14; Pfronten-Steinach 14; Schwabmünchen 8
 """
 
 # Tram: gleiche Regeln, vorn die Linien, für die die Kette gilt. Ein Tramhalt darf neben dem gleichnamigen Bahnhof liegen
@@ -157,20 +207,27 @@ def spread(chain, pos, line=""):
 
 
 def layout():
-    """Stationen {Name: (x, y)}, Knicke {(Linie oder "", Name, Name): [(x, y), …]} und Tramhalte {(Linie, Name): (x, y)}"""
+    """Stationen {Name: (x, y)}, Knicke {(Linie oder "", Name, Name): [(x, y), …]}, Tramhalte {(Linie, Name): (x, y)}
+    und Strecken ohne Fahrten [([Linie, …], [Name, …])]"""
     pos, bends, tram = {}, {}, {}
-    for chain in CHAINS.strip().splitlines():
+    for chain in (CHAINS.strip() + "\n" + REGIO.strip()).splitlines():
         bends.update({("", a, b): m for (a, b), m in spread(chain, pos).items()})
     per_line = {}
     for row in TRAM.strip().splitlines():
         lines, chain = row.split(":", 1)
         for line in lines.split():
             bends.update({(line, a, b): m for (a, b), m in spread(chain, per_line.setdefault(line, {}), line).items()})
+    static = []
+    for row in OHNE_FAHRTEN.strip().splitlines():
+        lines, chain = row.split(":", 1)
+        bends.update({("", a, b): m for (a, b), m in spread(chain, pos).items()})
+        names = [n for n in (" ".join(x for x in part.split() if not x.replace("-", "").replace(".", "").isdigit()) for part in chain.split(";")) if n and n != "."]
+        static.append((lines.split(), names))
     for line, p in per_line.items():
         for n, xy in p.items():
             tram[line, n] = xy
             pos.setdefault(n, xy)
-    return pos, bends, tram
+    return pos, bends, tram, static
 
 
 def place_rest(geo, pos):
@@ -190,3 +247,72 @@ def place_rest(geo, pos):
         x, y = (sum(a * (p[c] + (g[c] - k[c]) * zoom) for a, (_, k, p) in zip(w, near)) / sum(w) for c in (0, 1))
         out[n] = (round(x, 2), round(y, 2))
     return out
+
+
+def elbow(a, b):
+    """Die zwei Wege von a nach b mit einem Knick: erst schräg, dann gerade, und umgekehrt"""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    m = min(abs(dx), abs(dy))
+    if m < 0.02 or abs(abs(dx) - abs(dy)) < 0.02:
+        return [[a, b]]
+    sx, sy = math.copysign(m, dx), math.copysign(m, dy)
+    return [[a, (round(a[0] + sx, 3), round(a[1] + sy, 3)), b], [a, (round(b[0] - sx, 3), round(b[1] - sy, 3)), b]]
+
+
+def to_path(p, path):
+    best = 1e9
+    for a, b in zip(path, path[1:]):
+        n = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
+        t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / n)) if n else 0
+        best = min(best, math.dist(p, (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)))
+    return best
+
+
+def buses(runs, warp, pos):
+    """Busse: Zwischen Halten, die schon einen Platz haben (Bahnhöfe, Tram, andere Buslinien), läuft die Linie mit
+    höchstens einem Knick, die übrigen Halte verteilen sich gleichmäßig darauf. Weicht der Bus davon zu weit ab, wird der
+    entfernteste Halt zum Zwischenziel. runs: Haltefolgen, wichtigste zuerst; warp: ungefähre Lage; pos wird ergänzt"""
+    bends = {}
+
+    def lay(stops):
+        a, b, free = pos[stops[0]], pos[stops[-1]], stops[1:-1]
+        ways = elbow(a, b)
+        path = min(ways, key=lambda w: sum(to_path(warp[s], w) for s in free))
+        if free:
+            far = max(free, key=lambda s: to_path(warp[s], path))
+            if to_path(warp[far], path) > 1.6 or math.dist(a, b) < 0.22 * (len(free) + 1):
+                if math.dist(a, b) < 0.22 * (len(free) + 1):
+                    far = max(free, key=lambda s: math.dist(warp[s], a) + math.dist(warp[s], b))
+                pos[far] = tuple(round(c * 2) / 2 for c in warp[far])
+                k = stops.index(far)
+                lay(stops[:k + 1])
+                lay(stops[k:])
+                return
+        at = [0]
+        for p, q in zip(path, path[1:]):
+            at.append(at[-1] + math.dist(p, q))
+        spots = [0]
+        for i, s in enumerate(free):
+            d = at[-1] * (i + 1) / (len(free) + 1)
+            k = max(m for m in range(len(at) - 1) if at[m] <= d)
+            f = (d - at[k]) / ((at[k + 1] - at[k]) or 1)
+            pos[s] = tuple(round(path[k][c] + (path[k + 1][c] - path[k][c]) * f, 3) for c in (0, 1))
+            spots.append(d)
+        spots.append(at[-1])
+        if len(path) == 3:
+            for (x, dx), (y, dy) in zip(zip(stops, spots), zip(stops[1:], spots[1:])):
+                if dx + 1e-6 < at[1] < dy - 1e-6 and (y, x) not in bends:
+                    bends.setdefault((x, y), [path[1]])
+
+    for run in runs:
+        for end in (run[0], run[-1]):
+            pos.setdefault(end, tuple(round(c * 2) / 2 for c in warp[end]))
+        i = 0
+        while i < len(run) - 1:
+            j = i + 1
+            while run[j] not in pos:
+                j += 1
+            if j > i + 1 or ((run[i], run[j]) not in bends and (run[j], run[i]) not in bends):
+                lay(run[i:j + 1])
+            i = j
+    return bends

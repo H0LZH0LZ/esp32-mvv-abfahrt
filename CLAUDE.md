@@ -37,9 +37,13 @@ Jeder Push auf `main` veröffentlicht.
   Tramhalte dürfen neben dem gleichnamigen Bahnhof liegen, je Linie eigene Ketten in `TRAM`. Züge sind halbtransparent.
   Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
   der Karte; nachgezeichnet). Linien laufen durch und haben runde Bögen, Nummernschilder überdecken sich nie (Wunsch des Nutzers).
-- **Abgleich mit allen 47 Netzplänen des MVV (26.12.2026):** vollständig sind S-Bahn, U-Bahn und Tram. Es fehlen: eigenes Layout für Regiozüge im
-  Umland, Zonen 7 bis 14, 24 ExpressBus-Linien, 15 Nachtbuslinien in München, übrige Busse (im Datensatz 843 Buslinien) und die Stadt- und
-  Landkreisnetze, Barrierefreiheit (steht nicht im GTFS, nur in den PDFs), Isar und Seen, Kennzeichnung nur zeitweise fahrender Linien.
+- **Start der Karte ist Zone M** (Wunsch des Nutzers), Rest über Zoom. Zusätzliche Ebenen, anfangs aus: Bus (50 bis 199, nur München), X (ExpressBus), N
+  (Nachtbus). Ihre Halte verteilt `buses()` in `karte_plan.py` selbst zwischen den festen Halten. Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
+  Tarifzonen M bis 14; was der Haltestellenliste fehlt, steht in `ZONEN` (aus dem Plan M bis 14). `OHNE_FAHRTEN`: Strecken, die im GTFS fehlen, gestrichelt
+  ohne Züge. Gestrichelt sind auch S-, U-Bahnen und Trams, die unter zwölf Stunden am Tag fahren. Isar und Seen (`ISAR`, `LAKES`) sind selbst entworfen.
+- **Barrierefreiheit zurückgestellt: vor der Umsetzung den Nutzer fragen.** Idee: nur beim Antippen eines Halts zeigen. Steht nicht im GTFS, nur in den PDFs.
+- **Abgleich mit allen 47 Netzplänen des MVV (26.12.2026):** es fehlen noch Barrierefreiheit, Schul- und Verstärkerbusse (E), die Regionalbusse und
+  die Stadt- und Landkreisnetze.
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
   öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
 - **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber

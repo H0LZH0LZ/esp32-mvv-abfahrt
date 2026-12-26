@@ -8,7 +8,7 @@ Private project, **not an official service** of MVV or MVG. All pictures show ma
 
 ![Departure board with sample data](docs/readme/tafel.gif)
 
-**[Project page with browser installation](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=en)** · **[Timetable map](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/karte/?lang=en)**
+**[Project page with browser installation](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=en)** · **[Timetable map](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/karte/?lang=en)** (all trains, Munich buses, express and night buses by timetable)
 
 > **Status:** the firmware has been checked on a PC but not yet tested on the board.
 
