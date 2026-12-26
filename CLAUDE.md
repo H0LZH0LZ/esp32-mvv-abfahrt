@@ -32,7 +32,8 @@ Jeder Push auf `main` veröffentlicht.
   Fahrplan, taggenau bis 31.03.2027, danach eine frühere Woche mit Hinweis. **Nach jedem Fahrplanwechsel neu erzeugen.** Dem MVV-Datensatz fehlen
   die Gegenrichtung der S5 sowie RB32, 41, 42, 47, 60, 63, 67, 69, 73, 77 und RE62. Keine fremden Kartenbilder. Nur der **Streckenplan**, keine geografische Ansicht
   (Wunsch des Nutzers, außer die Umlandpläne kämen dazu). Unten führt ein Link zur Echtzeitkarte der S-Bahn (nicht oben).
-  Linien laufen gerade: Jede behält auf gerader Strecke ihre Spur (`lanes` in `karte.html`). Die Reihenfolge der Linien im Bündel ist in den amtlichen Plänen abgemessen (`BUNDLES`), nicht selbst ausgedacht (Wunsch des Nutzers). Alle Tramlinien am 26.12.2026 mit dem Tramplan verglichen; nur die 29 (ab 25.01.2027) steht dort nicht und liegt neben der 19. Die Innenstadt ist im Aufbau an den Tramplan angelehnt (Hauptbahnhof, Karlsplatz, Kurfürstenplatz), 27 und 28 sind gemeinsam ein Strich. Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
+  Linien laufen gerade: Jede behält auf gerader Strecke ihre Spur (`lanes` in `karte.html`). Die Reihenfolge der Linien im Bündel ist in den amtlichen Plänen abgemessen (`BUNDLES`), nicht selbst ausgedacht (Wunsch des Nutzers). Alle Tramlinien am 26.12.2026 mit dem Tramplan verglichen; nur die 29 (ab 25.01.2027) steht dort nicht und liegt neben der 19. Die Innenstadt ist im Aufbau an den Tramplan angelehnt (Hauptbahnhof, Karlsplatz, Kurfürstenplatz), 27 und 28 sind gemeinsam ein Strich.
+  U- und S-Bahn am 26.12.2026 mit dem Plan M bis 5 verglichen: U7 und U8 zweifarbig gestreift, Strich der S8 gelb (nur das Schild ist schwarz). Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
   Tarifzonen als Ringe zuschaltbar (Zone je Halt aus der MVV-Liste, dazwischen Flächen mit 45-Grad-Ecken).
   Tramhalte dürfen neben dem gleichnamigen Bahnhof liegen, je Linie eigene Ketten in `TRAM`. Züge sind halbtransparent.
   Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
@@ -47,7 +48,7 @@ Jeder Push auf `main` veröffentlicht.
   die Fahrzeuge aus, dann stehen feste Liniennummern an den Strecken (`labels`). Farben, gemeinsame Striche und Reihenfolge der Regionalzüge stammen aus dem
   amtlichen Plan M bis 14 (`REGIO_FARBEN`, `REGIO_BUNDLES`). Der Zug nach Hof heißt im Datensatz RE23, im Plan RE2.  Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
   Tarifzonen M bis 14; was der Haltestellenliste fehlt, steht in `ZONEN` (aus dem Plan M bis 14). `OHNE_FAHRTEN`: Strecken, die im GTFS fehlen, gestrichelt
-  ohne Züge. Gestrichelt sind auch S-, U-Bahnen und Trams, die unter zwölf Stunden am Tag fahren. Isar und Seen (`ISAR`, `LAKES`) sind selbst entworfen.
+  ohne Züge. Gestrichelt sind auch Abschnitte von S-, U-Bahnen und Trams, die unter zwölf Stunden am Tag befahren werden (`dashed`). Isar und Seen (`ISAR`, `LAKES`) sind selbst entworfen.
 - **Barrierefreiheit zurückgestellt: vor der Umsetzung den Nutzer fragen.** Idee: nur beim Antippen eines Halts zeigen. Steht nicht im GTFS, nur in den PDFs.
 - **Abgleich mit allen 47 Netzplänen des MVV (26.12.2026):** es fehlen noch Barrierefreiheit, Verstärker (E), Rufbusse (AST, FLEX) und die
   Ortsnetze der Stadtbusse im Umland.

@@ -28,7 +28,7 @@ Kreuzstraße 14 38; . 10 34; Holzkirchen 8 34
 Olympia-Einkaufszentrum -10.5 -10; Georg-Brauchle-Ring -10.5 -8.5; Westfriedhof -10.5 -7; Gern -10.5 -5.6; Rotkreuzplatz -10.5 -4.2; . -10.5 -3.2; . -9.5 -2.2; Maillingerstraße -7.8 -2.2; Stiglmaierplatz -5.7 -2.2; . -5 -2.2; . -4 -1.2; Hauptbahnhof (U, Tram) -4 0
 Hauptbahnhof (U, Tram) -4 0; Sendlinger Tor -2 2; . -1 3; Fraunhoferstraße 0 4; . 1 5; Kolumbusplatz 2 6; Candidplatz; Wettersteinplatz 2 7.5; St.-Quirin-Platz; Mangfallplatz 2 11.5
 Kolumbusplatz 2 6; Silberhornstraße 3.5 6; Untersbergstraße 5.7 6; Giesing 8 6; Karl-Preis-Platz 10 6; Innsbrucker Ring 12 6; Josephsburg 14 4; . 15 3; Kreillerstraße 16 3; Trudering 18 3; Moosfeld 19.7 1.3; Messestadt West 21.4 -0.4; Messestadt Ost 23.1 -2.1
-Hauptbahnhof (U, Tram) -4 0; Königsplatz; Theresienstraße; Josephsplatz; Hohenzollernplatz; Scheidplatz -4 -10; Milbertshofen; Frankfurter Ring; Am Hart -4 -15; . -4 -16; Harthof -6 -18; Dülferstraße; Hasenbergl; Feldmoching -14 -18
+Hauptbahnhof (U, Tram) -4 0; . -4 -1.2; Königsplatz -4 -1.7; Theresienstraße; Josephsplatz; Hohenzollernplatz; Scheidplatz -4 -10; Milbertshofen; Frankfurter Ring; Am Hart -4 -15; . -4 -16; Harthof -6 -18; Dülferstraße; Hasenbergl; Feldmoching -14 -18
 Scheidplatz -4 -10; Petuelring; Olympiazentrum; Oberwiesenfeld; Olympia-Einkaufszentrum -10.5 -10; Moosacher St.-Martins-Platz; Moosach -14 -10
 Scheidplatz -4 -10; . -2 -10; Bonner Platz -1 -9; Münchner Freiheit 0 -8; Giselastraße; Universität; Odeonsplatz 0 -2; Marienplatz 0 0; Sendlinger Tor -2 2; Goetheplatz; Poccistraße; Implerstraße -7 7
 Implerstraße -7 7; Brudermühlstraße -7 9; Thalkirchen (Tierpark) -7 11; Obersendling -8 12; . -12 16; Aidenbachstraße -13 16; Machtlfinger Straße; Forstenrieder Allee; Basler Straße; Fürstenried West -21 16
@@ -40,6 +40,7 @@ Max-Weber-Platz 3.2 -2; . 4 -2; Ostbahnhof 6 0; . 7 1; . 8 2; Innsbrucker Ring 1
 
 # Regionalzüge im Umland und darüber hinaus. Weit entfernte Halte liegen dichter
 REGIO = """
+Freising 0 -34; . 4 -30; Flughafen, Besucherpark 13 -30
 Petershausen -18 -32; Paindorf; Reichertshausen (Ilm); Pfaffenhofen (Ilm); Rohrbach (Ilm); Baar-Ebenhausen; Ingolstadt Hbf -18 -39; Ingolstadt Nord -18 -40; Ingolstadt Audi; Gaimersheim; Eitensheim; Tauberfeld; Adelschlag; Eichstätt Bahnhof; Dollnstein; Solnhofen; Pappenheim; Treuchtlingen -18 -52; Weißenburg (Bay); Ellingen (Bay); Pleinfeld; Mühlstetten; Georgensgmünd; Unterheckenhofen; Roth; Schwabach; Nürnberg Hbf -18 -64
 Ingolstadt Nord -18 -40; . -16 -42; Kinding (Altmühltal) -16 -48; Allersberg (Rothsee) -16 -56; . -16 -62; Nürnberg Hbf -18 -64
 Landshut Hbf 15 -40; . 16 -40; . 18 -42; Ergoldsbach 18 -43; Neufahrn (Niederbay); Eggmühl; Hagelstadt; Köfering; Obertraubling; Regensburg-Burgweinting; Regensburg Hbf 18 -55; Regenstauf; Maxhütte-Haidhof; Schwandorf 18 -60; Schwarzenfeld (Oberpf); Nabburg; Weiden (Oberpf); Altenstadt (Waldnaab); Wiesau (Oberpf); Marktredwitz; Hof Hbf 18 -72
@@ -185,7 +186,13 @@ Berg am Laim; Trudering; Gronsdorf; Haar; Vaterstetten; Baldham; Zorneding: S4 S
 Heimeranplatz; Harras; Mittersendling; Siemenswerke; Solln; Großhesselohe, Isartalbahnhof; Pullach; Höllriegelskreuth: S7 S20
 Münchner Freiheit; Giselastraße; Universität; Odeonsplatz; Marienplatz; Sendlinger Tor; Goetheplatz; Poccistraße; Implerstraße: U6 U3
 Westendstraße; Heimeranplatz; Schwanthalerhöhe; Theresienwiese; Hauptbahnhof (U, Tram); Karlsplatz (Stachus); Odeonsplatz; Lehel; Max-Weber-Platz: U4 U5
-Hauptbahnhof (U, Tram); Sendlinger Tor; Fraunhoferstraße; Kolumbusplatz: U2 U1
+Hauptbahnhof (U, Tram); Sendlinger Tor; Fraunhoferstraße; Kolumbusplatz: U2 U8 U1 U7
+Olympia-Einkaufszentrum; Georg-Brauchle-Ring; Westfriedhof; Gern; Rotkreuzplatz; Maillingerstraße; Stiglmaierplatz; Hauptbahnhof (U, Tram): U2 U8 U1 U7
+Olympiazentrum; Petuelring; Scheidplatz: U3 U8
+Scheidplatz; Hohenzollernplatz; Josephsplatz; Theresienstraße; Königsplatz; Hauptbahnhof (U, Tram): U2 U8 U1 U7
+Kolumbusplatz; Silberhornstraße; Untersbergstraße; Giesing; Karl-Preis-Platz; Innsbrucker Ring: U2 U8
+Innsbrucker Ring; Michaelibad; Quiddestraße; Neuperlach Zentrum: U5 U8
+Flughafen, Besucherpark; Flughafen München: S1 S8
 Karlsplatz (Stachus); Ottostraße; Karolinenplatz; Pinakotheken; Schellingstraße; Nordendstraße; Elisabethplatz; Kurfürstenplatz: 27 28
 Kurfürstenplatz; Clemensstraße; Karl-Theodor-Straße; Scheidplatz: 28 12
 Nordbad; Hohenzollernplatz; Kurfürstenplatz: 12 27
