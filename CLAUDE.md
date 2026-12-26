@@ -26,6 +26,8 @@ Jeder Push auf `main` veröffentlicht.
   mit den Bedingungen ist nicht mehr abrufbar. Sobald TRIAS offen ist: als dritte Zeile in `SOURCES` (`parse.cpp`) ergänzen.
 - Echtzeit in der Demo geht nicht: Die Server erlauben keine Abfragen von fremden Seiten (CORS). Haltestellen, Linien und Takte
   der Demo kommen aus den offenen MVV-Daten (`web/haltestellen.json`, erzeugt mit `tools/make_demo_stops.py`, nach Fahrplanwechsel erneuern).
+- **In meiner Nähe:** Browser geben den Standort nur https-Seiten. Das Gerät (http) führt darum über `naehe/` auf der Projektseite
+  (`web/naehe.html`) und bekommt die Auswahl per Adresse zurück; ein Einmal-Kennwort im Browser verhindert untergeschobene Links.
 - Zwei Ansichten, **Dunkelblau** und **Schwarz**, keine hellen (Wunsch des Nutzers). Je Spalte immer eine feste Schriftgröße,
   lange Ziele laufen durch (Wunsch des Nutzers).
 - Linienfarben aus den Netzplänen 2027 des MVV. U7 und U8 diagonal geteilt (links unten nach rechts oben), S8 ohne Rahmen.

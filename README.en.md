@@ -17,6 +17,7 @@ Private project, **not an official service** of MVV or MVG. All pictures show ma
 - Up to eight stops, switched by button or automatically
 - Four or five departures: line in its colour, destination, platform, minutes or time
 - Delays in red, cancelled trips crossed out and labelled
+- Search for stops by name or near you
 - Filters for mode, line and direction
 - Walking time per stop: out-of-reach departures are dimmed or hidden
 - If something fails, the last data keeps counting down and its age is shown at the top
@@ -98,7 +99,7 @@ You only need the [LILYGO T-Display-S3](https://github.com/Xinyuan-LilyGO/T-Disp
 
 **Structure:** display, requests and web interface run in separate tasks and do not hold each other up. The core (drawing, evaluation, operation) knows no hardware. The same code runs on the board, in the PC tests and as WebAssembly on the project page.
 
-**Privacy:** only the stop ID or your search term is sent, to MVV or MVG. The time comes from the time servers of PTB, pool.ntp.org or Google.
+**Privacy:** only the stop ID or your search term is sent, to MVV or MVG. The time comes from the time servers of PTB, pool.ntp.org or Google. With “Near me”, your location stays in the browser.
 
 ## Troubleshooting
 
@@ -150,7 +151,7 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Contains or uses:
 | Display font | Fira Sans Condensed | SIL OFL 1.1 |
 | Web page font | Raleway | SIL OFL 1.1 |
 | Timetable data | MVV GmbH, MVG mbH | rights with the providers |
-| Stops and lines of the demo | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS version 20261222, retrieved on 26 December 2026, modified | CC BY |
+| Stops and lines for the demo and “Near me” | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS version 20261222, retrieved on 26 December 2026, modified | CC BY |
 | Line colours | MVV network maps, tram 29: [Traewelling/line-colors](https://github.com/Traewelling/line-colors) | |
 
 Inspiration: [ttgo-departure-board](https://github.com/johannesmutter95/ttgo-departure-board) (GPL-3.0), no code taken from it.

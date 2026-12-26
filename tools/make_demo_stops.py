@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Erzeugt web/haltestellen.json für die Demo: alle MVV-Haltestellen mit Linien, Zielen und ungefährem Takt.
+"""Erzeugt web/haltestellen.json für Demo und Projektseite: alle MVV-Haltestellen mit Lage, Linien, Zielen und
+ungefährem Takt. Auch „In meiner Nähe“ benutzt die Datei.
 
     python3 tools/make_demo_stops.py gesamt_gtfs.zip MVV_Haltestellen_Report.csv
 
@@ -68,12 +69,13 @@ def main():
     places = {}
     with open(sys.argv[2], encoding="utf-8-sig") as f:
         for r in csv.DictReader(f, delimiter=";"):
-            places[r["Globale ID"]] = (r["Name ohne Ort"], r["Ort"])
+            geo = [round(float(r[k].replace(",", ".")) * 1e5) if r[k] else None for k in ("WGS84 X", "WGS84 Y")]
+            places[r["Globale ID"]] = (r["Name ohne Ort"], r["Ort"], geo)
     line_ix, dest_ix, stops = {}, {}, []
     for sid, c in count.items():
         if sid not in places:              # außerhalb des Verbundgebiets
             continue
-        name, place = places[sid]
+        name, place, geo = places[sid]
         svc = []
         for (line, mode, dest), n in c.most_common(PER_STOP):
             every = min(TAKTE, key=lambda x: abs(x - 1080 / n))        # 18 Stunden Betrieb
@@ -81,7 +83,7 @@ def main():
                 continue
             svc += [line_ix.setdefault((line, mode), len(line_ix)), dest_ix.setdefault(dest, len(dest_ix)), every,
                     plats[sid, (line, mode, dest)].most_common(1)[0][0]]
-        stops.append([sid, name, place, svc])
+        stops.append([sid, name, place, svc, *geo])       # Breite, Länge in 1/100000 Grad
     stops.sort(key=lambda s: (s[1], s[2]))
     out = {"quelle": f"Münchner Verkehrs- und Tarifverbund GmbH (MVV), CC BY, GTFS-Version {feed['feed_version']}, abgerufen am "
                      f"{datetime.date.today():%d.%m.%Y}, bearbeitet", "linien": list(line_ix), "ziele": list(dest_ix), "halte": stops}

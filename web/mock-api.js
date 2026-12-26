@@ -33,6 +33,7 @@
     out.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
     return out.slice(0, 12).map(function (o) { var h = d.halte[o[2]]; return { id: h[0], name: h[1], place: h[2] }; });
   }
+  window.NEAR = function () { return data().then(function (d) { return haltestellenInDerNaehe(d, 10); }); };
   function services(id) {
     return data().then(function (d) {
       var h = d.halte.filter(function (x) { return x[0] === id; })[0], l = [];

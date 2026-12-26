@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--
+  „In meiner Nähe“ für das Gerät. Browser geben den Standort nur an https-Seiten heraus, die Seite des Boards
+  läuft im Heimnetz aber über http. Darum führt der Knopf dort kurz hierher und mit der Auswahl wieder zurück:
+    naehe/?geraet=<Adresse des Boards>&t=<Kennwort des Aufrufs>&lang=de
+    -> http://<Adresse>/?add=<Kennung>&name=<Name>&t=<Kennwort>
+  tools/gen_pages.py setzt Gestaltung und naehe.js ein.
+-->
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>MVV-Abfahrtstafel – In meiner Nähe</title>
+<link rel="icon" href="data:,">
+<script>try{const t=localStorage.getItem("mvv-abfahrt.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+/*CSS*/
+main{margin:0 auto!important}h1{padding-left:16px}footer{margin-left:0!important}
+.list li.tap{padding:8px 12px}.list li small{margin:0}.list .bars{color:var(--fg);font-weight:600}
+</style></head><body>
+<h1><span id="t"></span></h1>
+<main>
+<p id="info" role="status"></p>
+<ul class="list" id="l"></ul>
+<button type="button" id="again" hidden></button>
+<button type="button" class="sec" id="back"></button>
+<small id="priv"></small>
+</main>
+<script>/*NAEHE*/</script>
+<script>
+const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),en=q.get('lang')==='en',T=(d,e)=>en?e:d;
+document.documentElement.lang=en?'en':'de';
+// Nur zurück ins Heimnetz: Name mit .local oder private IPv4-Adresse, sonst nirgendwohin
+const host=q.get('geraet')||'',ok=/^[a-z0-9-]{1,40}\.local$/i.test(host)||/^(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2}$/.test(host);
+document.title=T('MVV-Abfahrtstafel – In meiner Nähe','MVV departure board – near me');
+$('t').textContent=T('In meiner Nähe','Near me');$('again').textContent=T('Noch einmal versuchen','Try again');
+$('back').textContent=T('Zurück zur Tafel','Back to the board');$('back').hidden=!ok;$('back').onclick=()=>{location.href='http://'+host+'/?lang='+(en?'en':'de')};
+$('priv').textContent=T('Dein Standort bleibt in diesem Browser. Entfernungen sind Luftlinie. Haltestellen: MVV, CC BY.','Your location stays in this browser. Distances are as the crow flies. Stops: MVV, CC BY.');
+let data=null;
+async function go(){$('again').hidden=true;$('l').replaceChildren();$('info').textContent=T('Standort wird bestimmt …','Finding your location …');
+ try{if(!data){const r=await fetch('../demo/haltestellen.json');if(!r.ok)throw 0;data=await r.json()}
+  const s=await haltestellenInDerNaehe(data,12);
+  if(!s.length){$('info').textContent=T('Im Umkreis von 20 km gibt es keine Haltestelle des MVV.','There is no MVV stop within 20 km.');return}
+  $('info').textContent=ok?T('Tippe auf deine Haltestelle, dann geht es zurück zur Tafel.','Tap your stop to return to the board.'):T('Diese Haltestellen liegen am nächsten.','These stops are closest.');
+  s.forEach(x=>{const li=document.createElement('li'),a=document.createElement('span'),m=document.createElement('small'),d=document.createElement('span');
+   a.textContent=x.name;m.textContent=x.place+(x.lines?' · '+x.lines:'');a.append(m);d.className='bars';d.textContent=entfernung(x.meter,en);li.append(a,d);
+   if(ok){li.className='tap';li.tabIndex=0;li.setAttribute('role','button');
+    const pick=()=>{location.href='http://'+host+'/?'+new URLSearchParams({add:x.id,name:x.name,t:q.get('t')||'',lang:en?'en':'de'})};
+    li.onclick=pick;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}}
+   $('l').append(li)})
+ }catch(e){$('info').textContent=naeheFehler(e,en);$('again').hidden=false}}
+$('again').onclick=go;go();
+</script></body></html>

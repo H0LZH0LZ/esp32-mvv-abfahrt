@@ -17,6 +17,7 @@ Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zei
 - Bis zu acht Haltestellen, Wechsel per Taste oder automatisch
 - Vier oder fünf Abfahrten: Linie in ihrer Farbe, Ziel, Gleis, Minuten oder Uhrzeit
 - Verspätung in Rot, Ausfall durchgestrichen und beschriftet
+- Haltestellen nach Namen oder in deiner Nähe suchen
 - Filter nach Verkehrsmittel, Linie und Richtung
 - Fußweg je Haltestelle: Unerreichbares wird dunkel oder verschwindet
 - Bei einer Störung zählen die letzten Daten weiter, ihr Alter steht oben
@@ -98,7 +99,7 @@ Gebraucht wird nur das [LILYGO T-Display-S3](https://github.com/Xinyuan-LilyGO/T
 
 **Aufbau:** Anzeigen, Abfragen und Weboberfläche laufen in getrennten Tasks und halten sich nicht auf. Der Kern (Zeichnen, Auswertung, Bedienung) kennt keine Hardware. Derselbe Code läuft auf dem Board, in den Tests am PC und als WebAssembly auf der Projektseite.
 
-**Datenschutz:** Übertragen wird nur die Kennung der Haltestelle oder dein Suchbegriff, an MVV oder MVG. Die Uhrzeit kommt von Zeitservern der PTB, von pool.ntp.org oder Google.
+**Datenschutz:** Übertragen wird nur die Kennung der Haltestelle oder dein Suchbegriff, an MVV oder MVG. Die Uhrzeit kommt von Zeitservern der PTB, von pool.ntp.org oder Google. Bei „In meiner Nähe“ bleibt dein Standort im Browser.
 
 ## Fehlersuche
 
@@ -150,7 +151,7 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Darin enthalten oder verwendet
 | Schrift Display | Fira Sans Condensed | SIL OFL 1.1 |
 | Schrift Webseiten | Raleway | SIL OFL 1.1 |
 | Fahrplandaten | MVV GmbH, MVG mbH | Rechte bei den Anbietern |
-| Haltestellen und Linien der Demo | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS-Version 20261222, abgerufen am 26.12.2026, bearbeitet | CC BY |
+| Haltestellen und Linien für Demo und „In meiner Nähe“ | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS-Version 20261222, abgerufen am 26.12.2026, bearbeitet | CC BY |
 | Linienfarben | Netzpläne des MVV, Tram 29: [Traewelling/line-colors](https://github.com/Traewelling/line-colors) | |
 
 Anregung: [ttgo-departure-board](https://github.com/johannesmutter95/ttgo-departure-board) (GPL-3.0), ohne übernommenen Code.

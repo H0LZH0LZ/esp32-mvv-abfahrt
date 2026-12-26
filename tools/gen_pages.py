@@ -3,6 +3,7 @@
 
   firmware/webpage.h     Einstellungsseite des Geräts (gzip) und Schrift
   <site>/demo/           dieselbe Einstellungsseite mit simuliertem Gerät
+  <site>/naehe/          „In meiner Nähe“: Zwischenseite für das Gerät
   <site>/sim.js          Tafel als WebAssembly für die Projektseite
 
 Aufruf:  python3 tools/gen_pages.py                      nur firmware/webpage.h
@@ -54,10 +55,14 @@ def main():
     full, site = f"/* {NOTE} */\nwindow.TAFEL_WASM='{wasm}';\n{sim}", Path(sys.argv[2])
     (site / "demo").mkdir(parents=True, exist_ok=True)
     (site / "sim.js").write_text(full, encoding="utf-8")
-    demo = page.replace("/*SIM*/", full).replace("/*MOCK*/", read("web/mock-api.js")).replace("<!--DEMO-->", DEMO)
+    demo = page.replace("/*SIM*/", full).replace("/*MOCK*/", read("web/naehe.js") + read("web/mock-api.js")).replace("<!--DEMO-->", DEMO)
     demo = demo.replace("<title>MVV-Abfahrtstafel</title>", "<title>MVV-Abfahrtstafel – Demo</title>")
     (site / "demo/index.html").write_text(demo, encoding="utf-8")
     shutil.copy(ROOT / "web/font.woff2", site / "demo/font.woff2")
+    css = page[page.index("<style>") + 7:page.index("</style>")].replace("url(font.woff2)", "url(../demo/font.woff2)")
+    (site / "naehe").mkdir(exist_ok=True)
+    (site / "naehe/index.html").write_text(
+        read("web/naehe.html").replace("/*CSS*/", css).replace("/*NAEHE*/", read("web/naehe.js")), encoding="utf-8")
     shutil.copy(ROOT / "web/haltestellen.json", site / "demo/haltestellen.json")
 
 

@@ -191,6 +191,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <ul><li>Bis zu acht Haltestellen, Wechsel per Taste oder automatisch</li>
 <li>Vier oder fünf Abfahrten mit Linie in ihrer Farbe, Ziel, Gleis und Minuten oder Uhrzeit</li>
 <li>Verspätung in Rot, Ausfall durchgestrichen und mit „Ausfall“ gekennzeichnet</li>
+<li>Haltestellen nach Namen oder in deiner Nähe suchen</li>
 <li>Filter nach Verkehrsmittel, Linie und Richtung</li>
 <li>Fußweg: Abfahrten, die du nicht mehr erreichst, werden dunkel oder verschwinden</li>
 <li>Fällt das WLAN oder der Server aus, zählen die letzten Daten weiter; ihr Alter steht oben</li>
@@ -202,6 +203,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <ul><li>Up to eight stops, switched by button or automatically</li>
 <li>Four or five departures with the line in its colour, destination, platform and minutes or time</li>
 <li>Delays in red, cancelled trips crossed out and marked “Cancelled”</li>
+<li>Search for stops by name or near you</li>
 <li>Filters for mode, line and direction</li>
 <li>Walking time: departures you can no longer reach are dimmed or hidden</li>
 <li>If the Wi-Fi or the server fails, the last data keeps counting down and its age is shown at the top</li>
@@ -309,23 +311,23 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <p><b>Daten:</b> Das Board fragt die Fahrplanauskunft des MVV (EFA) ab, je Haltestelle höchstens alle 30 Sekunden. Nach Fehlern wartet es länger, bei dunklem Display fragt es gar nicht. Es prüft das Zertifikat des Servers. Zwischen den Abfragen rechnet es die Minuten selbst weiter.</p>
 <p><b>Reserve:</b> Auf der Einstellungsseite lässt sich auf die Schnittstelle der MVG umschalten. Für beide Schnittstellen gibt es keine Zusage, dass sie bleiben, wie sie sind.</p>
 <p><b>Aufbau:</b> Anzeigen, Abfragen und Weboberfläche laufen in getrennten Tasks und halten sich nicht auf. Der Kern (Zeichnen, Auswertung, Bedienung) kennt keine Hardware. Derselbe Code läuft auf dem Board, in den Tests am PC und als WebAssembly auf dieser Seite.</p>
-<p><b>Datenschutz:</b> Übertragen wird nur die Kennung der Haltestelle oder dein Suchbegriff, an MVV oder MVG. Die Uhrzeit kommt von Zeitservern der PTB, von pool.ntp.org oder Google.</p>
+<p><b>Datenschutz:</b> Übertragen wird nur die Kennung der Haltestelle oder dein Suchbegriff, an MVV oder MVG. Die Uhrzeit kommt von Zeitservern der PTB, von pool.ntp.org oder Google. Bei „In meiner Nähe“ bleibt dein Standort im Browser.</p>
 </div>
 <div data-l="en">
 <p><b>Data:</b> the board queries the MVV journey planner (EFA), at most every 30 seconds per stop. After errors it waits longer, and with a dark display it does not ask at all. It verifies the server certificate. Between requests it keeps counting the minutes itself.</p>
 <p><b>Fallback:</b> the settings page can switch to the MVG interface. Neither interface comes with a promise that it will stay as it is.</p>
 <p><b>Structure:</b> display, requests and web interface run in separate tasks and do not hold each other up. The core (drawing, evaluation, operation) knows no hardware. The same code runs on the board, in the PC tests and as WebAssembly on this page.</p>
-<p><b>Privacy:</b> only the stop ID or your search term is sent, to MVV or MVG. The time comes from the time servers of PTB, pool.ntp.org or Google.</p>
+<p><b>Privacy:</b> only the stop ID or your search term is sent, to MVV or MVG. The time comes from the time servers of PTB, pool.ntp.org or Google. With “Near me”, your location stays in the browser.</p>
 </div>
 </section></div>
 
 <div class="grp"><h2 id="fehlersuche" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">6</span><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></h2>
 <section class="doc">
 <div data-l="de">
-<div class="tw"><table><tr><th>Was du siehst</th><th>Was hilft</th></tr><tr><td>Kein Anschluss im Browser, Installation bricht ab</td><td><kbd>BOOT</kbd> halten, Board neu einstecken, <kbd>BOOT</kbd> loslassen, noch einmal versuchen. Anderes USB-Kabel probieren.</td></tr><tr><td>„Kein WLAN“</td><td>Der ESP32 kann nur 2,4 GHz. <kbd>BOOT</kbd> lang drücken und im Setup-WLAN Name und Passwort prüfen.</td></tr><tr><td><code>mvv-abfahrt.local</code> öffnet sich nicht</td><td><kbd>BOOT</kbd> lang drücken, das Display zeigt die IP-Adresse. Diese im Browser eingeben.</td></tr><tr><td>„Keine Daten“</td><td>Meist eine Störung beim Server. Das Protokoll auf der Einstellungsseite nennt den Grund. Dauert es länger, die Datenquelle umschalten.</td></tr><tr><td>„Gerade keine Abfahrten“</td><td>Filter der Haltestelle prüfen, nachts fährt oft wirklich nichts.</td></tr><tr><td>Die Zeiten weichen vom Aushang ab</td><td>Es zählt die Echtzeit. Ohne Echtzeitdaten steht die geplante Zeit da.</td></tr></table></div>
+<div class="tw"><table><tr><th>Was du siehst</th><th>Was hilft</th></tr><tr><td>Kein Anschluss im Browser, Installation bricht ab</td><td><kbd>BOOT</kbd> halten, Board neu einstecken, <kbd>BOOT</kbd> loslassen, noch einmal versuchen. Anderes USB-Kabel probieren.</td></tr><tr><td>„Kein WLAN“</td><td>Der ESP32 kann nur 2,4 GHz. <kbd>BOOT</kbd> lang drücken und im Setup-WLAN Name und Passwort prüfen.</td></tr><tr><td><code>mvv-abfahrt.local</code> öffnet sich nicht</td><td><kbd>BOOT</kbd> lang drücken, das Display zeigt die IP-Adresse. Diese im Browser eingeben.</td></tr><tr><td>„In meiner Nähe“ findet nichts</td><td>Der Knopf öffnet kurz diese Projektseite, weil Browser den Standort nur verschlüsselten Seiten geben. Standort am Handy einschalten und erlauben. Das Handy muss im selben WLAN sein wie das Board.</td></tr><tr><td>„Keine Daten“</td><td>Meist eine Störung beim Server. Das Protokoll auf der Einstellungsseite nennt den Grund. Dauert es länger, die Datenquelle umschalten.</td></tr><tr><td>„Gerade keine Abfahrten“</td><td>Filter der Haltestelle prüfen, nachts fährt oft wirklich nichts.</td></tr><tr><td>Die Zeiten weichen vom Aushang ab</td><td>Es zählt die Echtzeit. Ohne Echtzeitdaten steht die geplante Zeit da.</td></tr></table></div>
 </div>
 <div data-l="en">
-<div class="tw"><table><tr><th>What you see</th><th>What helps</th></tr><tr><td>No port in the browser, installation fails</td><td>Hold <kbd>BOOT</kbd>, plug the board in again, release <kbd>BOOT</kbd> and try once more. Try another USB cable.</td></tr><tr><td>“No Wi-Fi”</td><td>The ESP32 only supports 2.4 GHz. Long-press <kbd>BOOT</kbd> and check name and password in the setup Wi-Fi.</td></tr><tr><td><code>mvv-abfahrt.local</code> does not open</td><td>Long-press <kbd>BOOT</kbd>, the display shows the IP address. Enter it in the browser.</td></tr><tr><td>“No data”</td><td>Usually a problem on the server. The log on the settings page gives the reason. If it lasts, switch the data source.</td></tr><tr><td>“No departures right now”</td><td>Check the filters of the stop; at night there is often really nothing running.</td></tr><tr><td>Times differ from the printed timetable</td><td>Real-time data counts. Without it, the planned time is shown.</td></tr></table></div>
+<div class="tw"><table><tr><th>What you see</th><th>What helps</th></tr><tr><td>No port in the browser, installation fails</td><td>Hold <kbd>BOOT</kbd>, plug the board in again, release <kbd>BOOT</kbd> and try once more. Try another USB cable.</td></tr><tr><td>“No Wi-Fi”</td><td>The ESP32 only supports 2.4 GHz. Long-press <kbd>BOOT</kbd> and check name and password in the setup Wi-Fi.</td></tr><tr><td><code>mvv-abfahrt.local</code> does not open</td><td>Long-press <kbd>BOOT</kbd>, the display shows the IP address. Enter it in the browser.</td></tr><tr><td>“Near me” finds nothing</td><td>The button briefly opens this project site, because browsers only give the location to encrypted pages. Turn on location on your phone and allow it. The phone must be in the same Wi-Fi as the board.</td></tr><tr><td>“No data”</td><td>Usually a problem on the server. The log on the settings page gives the reason. If it lasts, switch the data source.</td></tr><tr><td>“No departures right now”</td><td>Check the filters of the stop; at night there is often really nothing running.</td></tr><tr><td>Times differ from the printed timetable</td><td>Real-time data counts. Without it, the planned time is shown.</td></tr></table></div>
 </div>
 </section></div>
 

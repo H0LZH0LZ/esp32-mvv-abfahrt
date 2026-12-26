@@ -118,6 +118,7 @@ h2.coll[aria-expanded=false]+*{display:none}
 .demo{margin:12px 0 0;padding:10px 12px;border-left:3px solid var(--acc);border-radius:var(--rad);background:var(--card);font-size:14px}
 main{max-width:720px}
 /* Haltestellen */
+button.near{margin-top:8px}
 .stop{margin-top:10px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2)}
 .stop .top{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px}.stop .top b{flex:1;min-width:0;overflow-wrap:anywhere}
 .stop .top b small{margin:0;font-size:13px;font-weight:400}
@@ -125,7 +126,7 @@ main{max-width:720px}
 .stop .top button:disabled{opacity:.25;cursor:default}
 .stop .edit{padding:0 12px 14px;border-top:1px solid var(--line)}
 .modes{display:flex;flex-wrap:wrap;gap:0 18px}.modes .chk{margin-top:0}
-.list li.tap small{display:inline;margin:0 0 0 6px;font-size:14px}
+#found li{padding:6px 12px}#found small{margin:0;font-size:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 input[type=time]{width:100%;min-height:44px;padding:8px 12px;font-size:17px;border:1px solid var(--line);border-bottom-color:var(--mute);border-radius:var(--rad);background:var(--card2)}
 #log{max-height:300px;overflow:auto;margin:14px 0 0;padding:10px;background:var(--card2);border:1px solid var(--line);border-radius:var(--rad);font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -153,6 +154,7 @@ input[type=time]{width:100%;min-height:44px;padding:8px 12px;font-size:17px;bord
 <label for="q" data-i="q">Haltestelle suchen</label>
 <div class="inl"><input type="text" id="q" maxlength="50" minlength="2" required autocorrect="off" spellcheck="false" placeholder="z. B. Marienplatz" data-p="q_p"><button type="submit" id="findBtn" data-i="find">Suchen</button></div>
 </form>
+<button type="button" class="sec near" id="nearBtn" data-i="near">In meiner Nähe</button>
 <ul class="list" id="found"></ul>
 <label data-i="saved">Gespeichert</label>
 <div id="stopList"></div>
@@ -238,7 +240,7 @@ input[type=time]{width:100%;min-height:44px;padding:8px 12px;font-size:17px;bord
 <script>
 // Texte: Deutsch steht im HTML, Englisch kommt aus EN (Schlüssel = data-i).
 const EN={title:'MVV departure board',appear:'Appearance',secs:'Sections',help:'Help',proj:'Project page ↗',stops:'Stops',disp:'Display',lightsec:'Brightness and night',wifi:'Wi-Fi',logsec:'Log',reset:'Reset',
-k_boot:'short: stop · long: Wi-Fi',k_key:'short: filter · long: dark',q:'Search for a stop',q_p:'e.g. Marienplatz',find:'Search',saved:'Saved',h_stops:'Up to 8 stops. BOOT moves on to the next one.',
+k_boot:'short: stop · long: Wi-Fi',k_key:'short: filter · long: dark',q:'Search for a stop',q_p:'e.g. Marienplatz',find:'Search',near:'Near me',saved:'Saved',h_stops:'Up to 8 stops. BOOT moves on to the next one.',
 cycle:'Switch automatically',h_cycle:'How long each stop stays on the display.',unreach:'Out of reach on foot',unreach0:'Dim',unreach1:'Hide',h_unreach:'Applies if a walking time is set for the stop.',
 style:'Look',style0:'Dark blue',style1:'Black',h_style:'Dark blue: one line per departure. Black: line number as a colour block, time and platform below.',rows:'Font size',rows4:'Large, 4 departures',rows5:'Small, 5 departures',
 clock:'Show departures as',clock0:'Minutes',clock1:'Time',long:'Long destinations',long0:'Shorten',long1:'Scroll',source:'Data source',source0:'MVV',source1:'MVG',h_source:'MVV is the normal source. MVG is a fallback and has no regional trains.',
@@ -373,19 +375,35 @@ function edit(s,i){const e=el('div',{className:'edit'});
  const r=el('input',{type:'range',id:'e_walk',min:0,max:30,value:s.walk}),v=el('span',{className:'val'}),lab=()=>{v.textContent=+r.value?r.value+' min':T('aus','off');r.setAttribute('aria-valuetext',v.textContent)};lab();
  r.addEventListener('input',lab);r.addEventListener('change',()=>{s.walk=+r.value;saveStops()});
  e.append(el('label',{htmlFor:'e_walk',textContent:T('Fußweg zur Haltestelle','Walking time to the stop')}),el('div',{className:'rng'},r,v),el('small',{textContent:T('Kennung: ','ID: ')+s.id}));return e}
-$('f_find').addEventListener('submit',async e=>{e.preventDefault();const u=$('found'),b=$('findBtn'),q=$('q').value.trim();if(q.length<2)return;b.disabled=true;u.replaceChildren(li(T('Suche läuft …','Searching …'),'msg'));
+async function addStop(id,name){
+ if(stops.some(x=>x.id===id)){note(true,T('Schon gespeichert','Already saved'));return true}
+ if(stops.length>=8){note(false,T('Liste voll (8 Haltestellen)','List full (8 stops)'));return false}
+ stops.push({id,name:cut(name,47),modes:31,lines:'',dirs:'',walk:0});openStop=-1;if(await saveStops())return true;stops.pop();return false}
+const say=t=>$('found').replaceChildren(li(t,'msg'));
+function results(l){const u=$('found');u.replaceChildren();if(!l.length){say(T('Nichts gefunden','Nothing found'));return}
+ l.forEach(s=>{const have=stops.some(x=>x.id===s.id),x=li(s.name,have?'msg':'tap');x.firstChild.append(el('small',{textContent:s.place+(s.lines?' · '+s.lines:'')}));
+  x.append(el('span',{className:'bars',textContent:have?T('gespeichert','saved'):s.meter?entfernung(s.meter,lang==='en'):'＋'}));
+  if(!have){x.tabIndex=0;x.setAttribute('role','button');const add=async()=>{if(await addStop(s.id,s.name)){u.replaceChildren();$('q').value=''}};
+   x.addEventListener('click',add);x.addEventListener('keydown',k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();add()}})}u.append(x)})}
+$('f_find').addEventListener('submit',async e=>{e.preventDefault();const b=$('findBtn'),q=$('q').value.trim();if(q.length<2)return;b.disabled=true;say(T('Suche läuft …','Searching …'));
  try{let r=await (await fetch('/api/find?q='+encodeURIComponent(q))).json();
   for(let i=0;i<50&&r.running;i++){await new Promise(f=>setTimeout(f,700));r=await (await fetch('/api/find?poll=1')).json()}
-  u.replaceChildren();
-  if(r.running||r.failed)u.append(li(T('Suche fehlgeschlagen. Ist das Board mit dem Internet verbunden?','Search failed. Is the board connected to the internet?'),'msg'));
-  else if(!r.stops.length)u.append(li(T('Nichts gefunden','Nothing found'),'msg'));
-  else r.stops.forEach(s=>{const have=stops.some(x=>x.id===s.id),x=li(s.name,have?'msg':'tap');x.firstChild.append(el('small',{textContent:s.place}));
-   if(have)x.append(el('span',{className:'bars',textContent:T('gespeichert','saved')}));
-   else{x.tabIndex=0;x.setAttribute('role','button');x.append(el('span',{className:'bars',textContent:'＋'}));
-    const add=async()=>{if(stops.length>=8){note(false,T('Liste voll (8 Haltestellen)','List full (8 stops)'));return}
-     stops.push({id:s.id,name:cut(s.name,47),modes:31,lines:'',dirs:'',walk:0});openStop=-1;if(await saveStops()){u.replaceChildren();$('q').value=''}else stops.pop()};
-    x.addEventListener('click',add);x.addEventListener('keydown',k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();add()}})}u.append(x)})
- }catch(x){u.replaceChildren();noAnswer()}b.disabled=false});
+  if(r.running||r.failed)say(T('Suche fehlgeschlagen. Ist das Board mit dem Internet verbunden?','Search failed. Is the board connected to the internet?'));else results(r.stops)
+ }catch(x){$('found').replaceChildren();noAnswer()}b.disabled=false});
+// In meiner Nähe: Den Standort gibt der Browser nur https-Seiten. Das Gerät führt darum kurz zur Projektseite
+// (web/naehe.html) und bekommt die gewählte Haltestelle in der Adresse zurück. Die Demo läuft selbst über https.
+$('nearBtn').addEventListener('click',async()=>{
+ if(window.NEAR){const b=$('nearBtn');b.disabled=true;say(T('Standort wird bestimmt …','Finding your location …'));
+  try{const l=await window.NEAR();if(l.length)results(l);else say(T('Im Umkreis von 20 km gibt es keine Haltestelle des MVV.','There is no MVV stop within 20 km.'))}catch(e){say(naeheFehler(e,lang==='en'))}b.disabled=false;return}
+ if(st&&!st.online){say(T('Dafür müssen Board und Handy im Heimnetz sein. Speichere zuerst unter „WLAN“ dein Netz.','Board and phone must be in your home network for this. Save your network under “Wi-Fi” first.'));return}
+ const t=Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('mvv-abfahrt.near',t)}catch(e){}
+ location.href='https://h0lzh0lz.github.io/esp32-mvv-abfahrt/naehe/?'+new URLSearchParams({geraet:location.hostname,t,lang})});
+async function fromNear(){const p=new URLSearchParams(location.search),id=p.get('add');if(!id)return;
+ let t='';try{t=localStorage.getItem('mvv-abfahrt.near');localStorage.removeItem('mvv-abfahrt.near')}catch(e){}
+ history.replaceState(null,'',location.pathname);
+ if(!t||t!==p.get('t')||!/^[\w:-]{3,31}$/.test(id)||!p.get('name'))return;   // nur annehmen, was diese Seite selbst angestoßen hat
+ for(let i=0;i<5;i++)try{const s=await (await fetch('/api/stops')).json();gotStops(s);await addStop(id,p.get('name'));return}catch(e){await new Promise(f=>setTimeout(f,1000))}
+ noAnswer()}
 // ---- WLAN ----
 const MSG={ok:['Gespeichert ✓','Saved ✓'],invalid:['Name 1–32 Zeichen, Passwort leer oder 8–63 Zeichen','Name 1–32 characters, password empty or 8–63 characters'],
  full:['Liste voll (8 Netze), bitte erst eins löschen','List full (8 networks), please delete one first'],notfound:['Nicht gefunden','Not found']};
@@ -432,5 +450,5 @@ async function loadStatus(){clearTimeout(stT);
   if(openStop<0)loadStops()}catch(e){}
  clearTimeout(stT);stT=setTimeout(loadStatus,document.hidden?20000:5000)}
 fetch('/api/time',{method:'POST',body:new URLSearchParams({t:Date.now()})}).catch(()=>{});
-setLang(lang,true);load();loadStops();loadStatus();live();spy();
+setLang(lang,true);load();loadStops();fromNear();loadStatus();live();spy();
 </script></body></html>
