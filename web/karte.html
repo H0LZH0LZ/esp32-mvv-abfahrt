@@ -216,7 +216,7 @@ let W=0,H=0,dpr=1,scale=.03,cx=0,cy=0,dirty=true,base=document.createElement('ca
 const detail=()=>scale*1.5;                                 // im Plan ist mehr Platz, darum früher Einzelheiten
 const sx=x=>(x-cx)*scale+W/2,sy=y=>(y-cy)*scale+H/2;
 // Start: Zone M füllt das Bild, bei den Regionalzügen das MVV-Gebiet
-function home(){const[l,o,r,u]=(solo()?[-60,-44,60,68]:[-21,-18,20,21]).map(v=>v*UNIT);scale=Math.min(W/(r-l),H/(u-o));cx=(l+r)/2;cy=(o+u)/2;dirty=true}
+function home(){const[l,o,r,u]=(solo()?[-60,-40,60,68]:[-21,-18,20,21]).map(v=>v*UNIT);scale=Math.min(W/(r-l),H/(u-o));cx=(l+r)/2;cy=(o+u)/2;dirty=true}
 function size(){const r=cv.getBoundingClientRect(),first=!W;W=r.width;H=r.height;dpr=Math.min(3,devicePixelRatio||1);[cv,base].forEach(c=>{c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)});if(first)home();dirty=true}
 function zoom(f,x=W/2,y=H/2){const s=Math.max(.0015,Math.min(1.2,scale*f)),k=1/scale-1/s;cx+=(x-W/2)*k;cy+=(y-H/2)*k;scale=s;dirty=true}
 const css=n=>getComputedStyle(doc).getPropertyValue(n).trim();
@@ -226,7 +226,7 @@ let C={};function colors(){C={bg:css('--bg'),fg:css('--fg'),mute:css('--mute'),c
 const BUS=[3,5,6,8],isBus=m=>BUS.includes(m),busC={3:['#2f7d8c','#4fa9b8'],5:['#2b8a7d','#45b5a5'],6:['#33468c','#8496e6'],8:['#8a70b3','#a58ccb'],7:['#d82020','#f05050']};
 const mix=(c,k)=>'#'+[0,2,4].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+255*k).toString(16).padStart(2,'0')).join(''),luma=c=>[.3,.59,.11].reduce((a,f,i)=>a+f*parseInt(c.slice(i*2,i*2+2),16),0);
 function stroke(s){if(s==='R')return C.regio;if(MODE[s])return busC[MODE[s]][C.dark?1:0];const l=D.linien[s];if(l[1]===4&&C.dark&&luma(l[2])<95)return mix(l[2],.38);if(l[2]==='FFFFFF')return'#'+l[4];if(l[2]==='000000')return'#f0aa00';return'#'+l[2]}
-const lw=()=>Math.max(1.4,Math.min(5,detail()*55))*(solo()?.8:1);
+const lw=()=>Math.max(1.6,Math.min(6.5,detail()*75))*(solo()?.8:1);
 // Spuren: Jede Linie behält auf gerader Strecke ihren seitlichen Platz, auch wenn neben ihr eine dazukommt oder abzweigt.
 // Das längste Bündel liegt mittig auf dem Weg, die anstoßenden richten sich nach ihm. Nur eingeschaltete Linien zählen
 const beside=e=>e.l.filter(s=>on[modeOf(s)]);
@@ -253,14 +253,14 @@ function lanes(){laneKey=JSON.stringify(on);const S=new Map();
   best.b.lane=new Map(best.l.map((s,i)=>[s,L[i]]));rest.delete(best)}}
 const rank=h=>[0,1,4,9].some(m=>h.m.has(m)&&(on[m]||!solo()&&m<2&&under(m)))?0:h.m.has(2)&&on[2]?1:town(h)?3:2,dotAt=[0,.045,.07,.018],town=h=>D.halte[h.i][1]===1;
 // Isar und Seen, selbst entworfen und nur zur Orientierung: Fluss als Weg, Seen als [links, oben, rechts, unten, Name]
-const ISAR=[[44,-38.5],[8,-38.5],[5.5,-36],[5.5,-9.9],[2.6,-7],[2.6,3.4],[-7.95,13.95],[-7.95,41],[-5,44],[-5,57]];
-const LAKES=[[-40.4,21.5,-37.4,38.5,'Ammersee'],[-23.6,29,-19.6,38.5,'Starnberger See'],[-31.5,46.5,-27.5,50.5,'Staffelsee'],[-20.5,55,-16.5,58.5,'Kochelsee'],[4,50.5,7,56,'Tegernsee'],[19,50.5,22.5,53.5,'Schliersee'],[60.5,21.5,68.5,28.5,'Chiemsee'],[-56,48,-52.5,56,'Forggensee']];
+const ISAR=[[44,-25.5],[10,-25.5],[8.5,-24],[8.5,-21],[5.5,-18],[5.5,-9.9],[2.6,-7],[2.6,3.4],[-7.95,13.95],[-7.95,41],[-5,44],[-5,57]];
+const LAKES=[[-40.2,20,-37.2,38.5,'Ammersee'],[-18.2,25.5,-14.4,37.5,'Starnberger See'],[-26,46.5,-22,50.5,'Staffelsee'],[-16,55,-12,58.5,'Kochelsee'],[4,50.5,7,56,'Tegernsee'],[19,50.5,22.5,53.5,'Schliersee'],[60.5,21.5,68.5,28.5,'Chiemsee'],[-56,48,-52.5,56,'Forggensee']];
 function water(b){const X=v=>sx(v*UNIT),Y=v=>sy(v*UNIT),u=UNIT*scale;b.save();b.strokeStyle=b.fillStyle=C.dark?'#1b3350':'#c3d9ef';b.lineCap=b.lineJoin='round';b.lineWidth=Math.max(3,Math.min(22,.5*u));
  b.beginPath();ISAR.forEach((p,i)=>i&&i<ISAR.length-1?b.arcTo(X(p[0]),Y(p[1]),X(ISAR[i+1][0]),Y(ISAR[i+1][1]),1.2*u):i?b.lineTo(X(p[0]),Y(p[1])):b.moveTo(X(p[0]),Y(p[1])));b.stroke();
  LAKES.forEach(([l,o,r,m])=>{b.beginPath();b.roundRect(X(l),Y(o),(r-l)*u,(m-o)*u,1.3*u);b.fill()});
  b.fillStyle=C.dark?'#7fa6cf':'#35618f';b.font='italic 600 12px Raleway,system-ui,sans-serif';b.textAlign='center';b.textBaseline='middle';
  if(u>7)LAKES.forEach(([l,o,r,m,n])=>{const x=X((l+r)/2),y=Y((o+m)/2),tall=(r-l)*u<b.measureText(n).width+8;b.save();b.translate(x,y);if(tall)b.rotate(-Math.PI/2);if(!tall||(m-o)*u>b.measureText(n).width)b.fillText(n,0,0);b.restore()});
- if(u>13)[[5.5,-20],[5.5,-13.5],[-7.95,30],[-3.2,9.2]].forEach(([x,y],i)=>{b.save();b.translate(X(x),Y(y));b.rotate(i===3?-Math.PI/4:-Math.PI/2);b.fillText('Isar',0,0);b.restore()});
+ if(u>13)[[5.5,-16.5],[5.5,-12.5],[-7.95,30],[-3.2,9.2]].forEach(([x,y],i)=>{b.save();b.translate(X(x),Y(y));b.rotate(i===3?-Math.PI/4:-Math.PI/2);b.fillText('Isar',0,0);b.restore()});
  b.restore()}
 // Breite eines Halts quer zum breitesten Bündel, in Spuren
 function span(h){let e=null,l=[];h.e.forEach(k=>{const x=edges.get(k),n=beside(x).filter(s=>h.s.has(s));if(!e||n.length>l.length){e=x;l=n}});if(!e||!e.sec.lane||!e.sec.lane.size)return{lo:0,hi:0,n:0,nx:0,ny:0};
