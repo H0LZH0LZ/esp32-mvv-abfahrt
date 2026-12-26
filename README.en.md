@@ -6,7 +6,7 @@ Departure board for Munich public transport (MVV) on the **LILYGO T-Display-S3**
 
 Private project, **not an official service** of MVV or MVG. All pictures show made-up sample data.
 
-![Departure board with sample data](docs/img/tafel.gif)
+![Departure board with sample data](docs/readme/tafel.gif)
 
 **[Project page with browser installation](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=en)**
 
@@ -25,8 +25,8 @@ Private project, **not an official service** of MVV or MVG. All pictures show ma
 
 | Dark blue | Black |
 |---|---|
-| ![](docs/img/blau.png) | ![](docs/img/schwarz.png) |
-| ![](docs/img/fussweg.png) | ![](docs/img/schwarz-5.png) |
+| ![](docs/readme/blau.png) | ![](docs/readme/schwarz.png) |
+| ![](docs/readme/fussweg.png) | ![](docs/readme/schwarz-5.png) |
 
 ## Installation
 

@@ -6,7 +6,7 @@ Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem **LILYGO T-Displa
 
 Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zeigen erfundene Beispieldaten.
 
-![Abfahrtstafel mit Beispieldaten](docs/img/tafel.gif)
+![Abfahrtstafel mit Beispieldaten](docs/readme/tafel.gif)
 
 **[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de)**
 
@@ -25,8 +25,8 @@ Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zei
 
 | Dunkelblau | Schwarz |
 |---|---|
-| ![](docs/img/blau.png) | ![](docs/img/schwarz.png) |
-| ![](docs/img/fussweg.png) | ![](docs/img/schwarz-5.png) |
+| ![](docs/readme/blau.png) | ![](docs/readme/schwarz.png) |
+| ![](docs/readme/fussweg.png) | ![](docs/readme/schwarz-5.png) |
 
 ## Installation
 
