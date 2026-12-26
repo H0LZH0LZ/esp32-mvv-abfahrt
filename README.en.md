@@ -1,21 +1,16 @@
-# ESP32 MVV Departure Board
+# MVV Departure Board
 
 🇩🇪 [Deutsch](README.md) · 🇬🇧 **English**
 
 Departure board for Munich public transport (MVV) on the **LILYGO T-Display-S3**: S-Bahn, U-Bahn, tram, bus and regional trains at your stop, with live delays and cancellations.
 
-![Departure board with sample data](docs/img/tafel.gif)
-
 Private project, **not an official service** of MVV or MVG. All pictures show made-up sample data.
 
-> **Status:** version 1.0.0 has been checked on a PC but not yet confirmed on the board.
+![Departure board with sample data](docs/img/tafel.gif)
 
 **[Project page with browser installation](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=en)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=en)**
 
-| Dark blue | Black |
-|---|---|
-| ![](docs/img/blau.png) | ![](docs/img/schwarz.png) |
-| ![](docs/img/fussweg.png) | ![](docs/img/schwarz-5.png) |
+> **Status:** version 1.0.0 has been checked on a PC but not yet tested on the board.
 
 ## Features
 
@@ -27,7 +22,12 @@ Private project, **not an official service** of MVV or MVG. All pictures show ma
 - If something fails, the last data keeps counting down and its age is shown at the top
 - Night switch-off, German and English
 
-## Installing and setting up
+| Dark blue | Black |
+|---|---|
+| ![](docs/img/blau.png) | ![](docs/img/schwarz.png) |
+| ![](docs/img/fussweg.png) | ![](docs/img/schwarz-5.png) |
+
+## Installation
 
 1. Open the [project page](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=en#installation) in Chrome or Edge on a PC, connect the board, “Install firmware”.
 2. On your phone, join the Wi-Fi **MVV-Abfahrt** and save your home network on the page that opens (`http://192.168.4.1`).
@@ -35,12 +35,16 @@ Private project, **not an official service** of MVV or MVG. All pictures show ma
 
 When updating, leave the erase box **unticked** to keep your settings.
 
-## Buttons
+## Operation
 
 | Button | short | long |
 |---|---|---|
 | BOOT | next stop | Wi-Fi info, open the setup Wi-Fi |
 | KEY | filter: all, S-Bahn, U-Bahn, tram, bus, train | display dark |
+
+## Data
+
+The board queries the MVV journey planner (EFA), at most every 30 seconds per stop, and can be switched to the MVG interface. Neither is promised as a public interface, so both may change. Please use it privately and non-commercially only. The official TRIAS interface announced by MVV was not open yet in December 2026.
 
 ## Building it yourself
 
@@ -53,11 +57,7 @@ bash tools/build_web.sh      # everything, result in site/
 
 GitHub Actions builds firmware, demo and project page on every push to `main`. The core in `firmware/core/` knows no hardware and runs unchanged on the board, in the tests and in the browser.
 
-## Data
-
-The board queries the MVV journey planner (EFA), at most every 30 seconds per stop, and can be switched to the MVG interface. Neither is promised as a public interface, so both may change. Please use it privately and non-commercially only. The official TRIAS interface announced by MVV was not open yet in December 2026.
-
-## Origin and licences
+## Origin and licenses
 
 MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Contains or uses:
 

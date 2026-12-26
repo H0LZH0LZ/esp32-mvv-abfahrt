@@ -1,23 +1,18 @@
-# ESP32 MVV-Abfahrtstafel
+# MVV-Abfahrtstafel
 
 🇩🇪 **Deutsch** · 🇬🇧 [English](README.en.md)
 
 Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem **LILYGO T-Display-S3**: S-Bahn, U-Bahn, Tram, Bus und Regionalzug deiner Haltestelle, mit Verspätungen und Ausfällen in Echtzeit.
 
-![Abfahrtstafel mit Beispieldaten](docs/img/tafel.gif)
-
 Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zeigen erfundene Beispieldaten.
 
-> **Stand:** Version 1.0.0 ist am PC geprüft, aber noch nicht auf dem Board bestätigt.
+![Abfahrtstafel mit Beispieldaten](docs/img/tafel.gif)
 
-**[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/)**
+**[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de)**
 
-| Dunkelblau | Schwarz |
-|---|---|
-| ![](docs/img/blau.png) | ![](docs/img/schwarz.png) |
-| ![](docs/img/fussweg.png) | ![](docs/img/schwarz-5.png) |
+> **Stand:** Version 1.0.0 ist am PC geprüft, aber noch nicht am Board getestet.
 
-## Was sie kann
+## Funktionen
 
 - Bis zu acht Haltestellen, Wechsel per Taste oder automatisch
 - Vier oder fünf Abfahrten: Linie in ihrer Farbe, Ziel, Gleis, Minuten oder Uhrzeit
@@ -27,7 +22,12 @@ Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zei
 - Bei einer Störung zählen die letzten Daten weiter, ihr Alter steht oben
 - Nachtabschaltung, Deutsch und Englisch
 
-## Installieren und einrichten
+| Dunkelblau | Schwarz |
+|---|---|
+| ![](docs/img/blau.png) | ![](docs/img/schwarz.png) |
+| ![](docs/img/fussweg.png) | ![](docs/img/schwarz-5.png) |
+
+## Installation
 
 1. [Projektseite](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/#installation) in Chrome oder Edge am PC öffnen, Board anschließen, „Firmware installieren“.
 2. Mit dem Handy das WLAN **MVV-Abfahrt** wählen und auf der Seite, die sich öffnet (`http://192.168.4.1`), dein Heimnetz speichern.
@@ -35,12 +35,16 @@ Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zei
 
 Bei einem Update das Löschen **nicht** ankreuzen, dann bleiben die Einstellungen erhalten.
 
-## Tasten
+## Bedienung
 
 | Taste | kurz | lang |
 |---|---|---|
 | BOOT | nächste Haltestelle | WLAN-Info, Setup-WLAN öffnen |
 | KEY | Filter: alle, S-Bahn, U-Bahn, Tram, Bus, Zug | Display dunkel |
+
+## Daten
+
+Die Tafel fragt die Fahrplanauskunft des MVV (EFA) ab, je Haltestelle höchstens alle 30 Sekunden, umschaltbar auf die Schnittstelle der MVG. Beide sind nicht als öffentliche Schnittstelle zugesagt und können sich ändern. Bitte nur privat und nicht kommerziell nutzen. Die angekündigte offizielle TRIAS-Schnittstelle des MVV war im Dezember 2026 noch nicht offen.
 
 ## Selbst bauen
 
@@ -52,10 +56,6 @@ bash tools/build_web.sh      # alles, Ergebnis in site/
 ```
 
 Nach jedem Push auf `main` baut GitHub Actions Firmware, Demo und Projektseite. Der Kern in `firmware/core/` kennt keine Hardware und läuft unverändert auf dem Board, in den Tests und im Browser.
-
-## Daten
-
-Die Tafel fragt die Fahrplanauskunft des MVV (EFA) ab, je Haltestelle höchstens alle 30 Sekunden, umschaltbar auf die Schnittstelle der MVG. Beide sind nicht als öffentliche Schnittstelle zugesagt und können sich ändern. Bitte nur privat und nicht kommerziell nutzen. Die angekündigte offizielle TRIAS-Schnittstelle des MVV war im Dezember 2026 noch nicht offen.
 
 ## Herkunft und Lizenzen
 
