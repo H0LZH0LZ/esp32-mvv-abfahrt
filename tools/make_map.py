@@ -322,7 +322,7 @@ def main():
     knicke = {}
     # Tram je Linie, Nachtlinien fahren wie die Taglinie. Schlüssel: "" für S, U und Regio, sonst Nummer der Linie
     def line_ids(name):
-        return [""] if not name else [i for (n, m), i in line_ix.items() if m == 2 and n.lstrip("N") == name]
+        return [""] if not name else [i for (n, m), i in line_ix.items() if m == 2 and n.lstrip("N") == name or m == 1 and n == name]
     for (line, a, b), mid in bends.items():
         for x in at[a]:
             for y in at[b]:

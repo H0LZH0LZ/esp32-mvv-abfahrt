@@ -102,12 +102,12 @@ function arrange(){
  XY=D.plan.map(p=>[p[0]*UNIT,p[1]*UNIT]);
  const done={},spot={},at=(l,h)=>{if(l==='')return XY[h];const k=l+'|'+h,t=D.tramhalte[k];return t?spot[t]||(spot[t]=[t[0]*UNIT,t[1]*UNIT]):XY[h]};
  const way=(i,l)=>done[l+'/'+i]||(done[l+'/'+i]=(()=>{const w=D.strecken[i],pts=[at(l,w[0])],len=[0],e=[null],of=[0];
-  for(let k=1;k<w.length;k++){const a=w[k-1],b=w[k],m=D.knicke[l+'|'+Math.min(a,b)+'|'+Math.max(a,b)];
+  for(let k=1;k<w.length;k++){const a=w[k-1],b=w[k],ab=Math.min(a,b)+'|'+Math.max(a,b),m=D.knicke[l+'|'+ab]||(l!==''&&l!=='B'&&D.linien[l][1]===1?D.knicke['|'+ab]:null);
    if(m)(a<b?m:[...m].reverse()).forEach(p=>{pts.push([p[0]*UNIT,p[1]*UNIT]);of.push(k)});pts.push(at(l,b));of.push(k)}
   for(let k=1;k<pts.length;k++){len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));e.push(key(pts[k-1],pts[k]))}
   return{w,at:w.map(h=>at(l,h)),pts,len,e,of}})());
  ohne=D.ohne.map(([l,h])=>{const pts=[XY[h[0]]];for(let k=1;k<h.length;k++){const a=h[k-1],b=h[k],m=D.knicke['|'+Math.min(a,b)+'|'+Math.max(a,b)];if(m)(a<b?m:[...m].reverse()).forEach(p=>pts.push([p[0]*UNIT,p[1]*UNIT]));pts.push(XY[b])}return{l,h,pts}});
- P.forEach(p=>p.legs=p.way.map(i=>way(i,p.mode===2?p.line:isBus(p.mode)?'B':'')))}
+ P.forEach(p=>p.legs=p.way.map(i=>way(i,p.mode===2||p.mode===1?p.line:isBus(p.mode)?'B':'')))}
 // Fahrten des Tages und die von gestern, die nach Mitternacht noch unterwegs sind
 function dayIndex(day){let i=day-Math.round(Date.parse(D.von+'T00:00:00Z')/86400000);old=i>=D.tage;
  if(i>=D.tage)i-=7*Math.ceil((i-D.tage+1)/7);while(i<0)i+=7;return i}
@@ -323,7 +323,7 @@ function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&d
  const boxes=taken(),cross=crossing(segs),stops=taken(),rs=Math.max(1.6,Math.min(6,detail()*40));
  vis.forEach(h=>{if(detail()<dotAt[rank(h)])return;const v=span(h);for(let i=v.lo;i<=v.hi+.01;i++){const x=h.xy[0]*scale+v.nx*i*(w+.6),y=h.xy[1]*scale+v.ny*i*(w+.6);stops.add([x-rs,y-rs,x+rs,y+rs])}});
  const tags=view==='bus'&&cars&&detail()<.05?[]:labels(segs,boxes,b,w,cross,stops),named=new Set(),names=[];b.font='600 12px Raleway,system-ui,sans-serif';
- vis.forEach(h=>{const rk=rank(h);if(detail()<(rk===3?.03:rk===2?.14:rk?(on[0]||on[1]?.14:.05):h.n>=6||solo()?.012:.028))return;const x0=h.xy[0]*scale,y0=h.xy[1]*scale;
+ vis.forEach(h=>{const rk=rank(h);if(detail()<(rk===3?.03:rk===2?.14:rk?(on[0]||on[1]?.14:.05):h.n>=6||solo()?.012:.028))return;if((on[0]||view!=='bahn')&&/^Hauptbahnhof \(U/.test(D.halte[h.i][0]))return;const x0=h.xy[0]*scale,y0=h.xy[1]*scale;
   const spot=x0.toFixed()+'|'+y0.toFixed();if(named.has(spot)||named.has(h.i))return;named.add(spot);        // Hbf und Hauptbahnhof (U) liegen im Plan übereinander
 
   const t=D.halte[h.i][0].replace(/^München /,'').replace(/ \(.*\)$/,'').replace(/^.*, /,''),tw=b.measureText(t).width;
@@ -340,6 +340,20 @@ const striped=s=>!MODE[s]&&modeOf(s)===1&&D.linien[s][2]!==D.linien[s][3];
 function strokes(b,gs,links){const use=new Set(gs),at=(g,k)=>(links.get(g)||[[],[]])[k].filter(l=>use.has(l.to)),P=(g,k)=>k?[g.b[0]-g.ux*g.tb,g.b[1]-g.uy*g.tb]:[g.a[0]+g.ux*g.ta,g.a[1]+g.uy*g.ta];
  const walk=(g,k)=>{b.moveTo(...P(g,k));for(;;){use.delete(g);k=1-k;b.lineTo(...P(g,k));const l=at(g,k)[0];if(!l)return;if(l.c)b.bezierCurveTo(...l.c,...P(l.to,l.end));else b.lineTo(...P(l.to,l.end));g=l.to;k=l.end}};
  gs.forEach(g=>{if(!use.has(g))return;const k=!at(g,0).length?0:!at(g,1).length?1:-1;if(k>=0)walk(g,k)});gs.forEach(g=>{if(use.has(g))walk(g,0)})}
+// Haltepunkte derselben Station verbinden: wie im Plan als Steg, weiter entfernte Tramhalte nur mit einem dünnen Strich
+const station=i=>/^(München Hbf|Hauptbahnhof \(U, Tram\))$/.test(D.halte[i][0])?'hbf':i;
+function gangways(b,pills){if(detail()<.045)return;const by=new Map(),u=UNIT*scale;pills.forEach(p=>{const k=station(p.h.i);(by.get(k)||by.set(k,[]).get(k)).push(p)});
+ const near=(p,a,c)=>{const x=c[0]-a[0],y=c[1]-a[1],l=x*x+y*y,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/l)):0;return[a[0]+x*t,a[1]+y*t]},
+  pts=([a,c])=>[a,c,[(a[0]+c[0])/2,(a[1]+c[1])/2]];const main=[],thin=[];
+ by.forEach(l=>{if(l.length<2)return;l.sort((p,q)=>Math.hypot(q.to[0]-q.from[0],q.to[1]-q.from[1])-Math.hypot(p.to[0]-p.from[0],p.to[1]-p.from[1]));const tree=[[l[0].from,l[0].to]],rest=l.slice(1);
+  while(rest.length){let best=null;rest.forEach((p,i)=>{const s=[p.from,p.to];tree.forEach(t=>{const tryIt=(a,c)=>{const x=Math.abs(a[0]-c[0]),y=Math.abs(a[1]-c[1]),d=Math.hypot(x,y),k=d+1.5*Math.min(x,y);if(!best||k<best.k)best={k,d,i,a,c,slant:Math.min(x,y)}};pts(s).forEach(q=>tryIt(q,near(q,...t)));pts(t).forEach(q=>tryIt(near(q,...s),q))})});
+   const p=rest.splice(best.i,1)[0];tree.push([p.from,p.to]);if(best.d<1)continue;
+   if(best.slant<p.r*1.5?best.d>1.35*u:Math.abs(best.a[0]-best.c[0])+Math.abs(best.a[1]-best.c[1])>1.05*u){thin.push([best.a,best.c]);continue}
+   // Stege laufen waagerecht oder senkrecht, sonst einmal um die Ecke
+   let{a,c}=best;const X=Math.abs(a[0]-c[0]),Y=Math.abs(a[1]-c[1]);if(Math.min(X,Y)<p.r*1.5){const m=[(a[0]+c[0])/2,(a[1]+c[1])/2];if(X<Y){a=[m[0],a[1]];c=[m[0],c[1]]}else{a=[a[0],m[1]];c=[c[0],m[1]]}tree.push([a,c]);main.push([a,c])}
+   else{const[o,n]=a[1]>c[1]?[a,c]:[c,a],e=[o[0],n[1]];tree.push([o,e],[e,n]);main.push([o,e,n])}}});
+ const line=(l,c,z)=>{b.beginPath();l.forEach(q=>q.forEach((v,i)=>i?b.lineTo(...v):b.moveTo(...v)));b.strokeStyle=c;b.lineWidth=z;b.lineJoin='round';b.stroke()},z=Math.max(2,Math.min(5,lw()*.45));
+ b.globalAlpha=.4;line(thin,C.mute,1.5);b.globalAlpha=1;line(main,C.fg,z+2.4);line(main,C.card,z)}
 function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.fillStyle=C.bg;b.fillRect(0,0,W,H);b.lineCap='round';
  if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=ZN-1;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k];b.fill(zones.paths[k])}b.restore()}
  water(b);const vis=hubs.filter(h=>[...h.m].some(m=>on[m]||m<2&&under(m)));
@@ -392,8 +406,7 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  b.globalAlpha=1;
  // Halte und Namen, wichtige zuerst, ohne Überlappung
  if(rings){b.textAlign='center';b.textBaseline='middle';b.font='700 15px Raleway,system-ui,sans-serif';const set=[];zones.tags.forEach(([x,y,z])=>{const X=sx(x),Y=sy(y);if(set.some(t=>Math.hypot(t[0]-X,t[1]-Y)<34))return;set.push([X,Y]);b.beginPath();b.arc(X,Y,14,0,7);b.fillStyle=ZT[z];b.fill();b.lineWidth=1.5;b.strokeStyle='#fff';b.stroke();b.fillStyle='#fff';b.fillText(zname(z),X,Y+1)});b.textAlign='left'}
- // Tramhalt und Bahnhof desselben Namens mit einem Steg verbinden
- if(detail()>=.045){const first=new Map();b.strokeStyle=C.mute;b.lineWidth=1.5;b.globalAlpha=.4;vis.forEach(h=>{const f=first.get(h.i);if(!f){first.set(h.i,h);return}b.beginPath();b.moveTo(sx(f.xy[0]),sy(f.xy[1]));b.lineTo(sx(h.xy[0]),sy(h.xy[1]));b.stroke()});b.globalAlpha=1}
+ const pills=[];
  // Umstieg zu Fuß zwischen verschieden benannten Halten: gepunktet wie im Plan
  if(view==='bahn'&&detail()>=.028){b.strokeStyle=C.fg;b.lineWidth=2.2;b.setLineDash([.1,4.2]);D.umstieg.forEach(u=>{const[a,z]=u.map(i=>vis.find(h=>h.i===i));if(!a||!z)return;b.beginPath();b.moveTo(sx(a.xy[0]),sy(a.xy[1]));b.lineTo(sx(a.xy[0]),sy(z.xy[1]));b.lineTo(sx(z.xy[0]),sy(z.xy[1]));b.stroke()});b.setLineDash([])}
  const dots=new Set();                                        // Hbf und Hauptbahnhof (U) liegen übereinander: ein Punkt genügt
@@ -410,7 +423,9 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
   const M=mids.get(h.xy+''),mine=[...h.s].filter(q=>on[modeOf(q)]);
   if(M&&mine.length&&mine.every(q=>M.get(q))){const m=mine.map(q=>M.get(q));let best=[0,m[0],m[0]];m.forEach(p=>m.forEach(q=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>best[0])best=[d,p,q]}));
    const[d,p,q]=best;if(!d||m.every(t=>Math.abs((t[0]-p[0])*(q[1]-p[1])-(t[1]-p[1])*(q[0]-p[0]))/d<4)){from=p;to=q}}
-  [[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(...from);b.lineTo(to[0]+.01,to[1]);b.strokeStyle=c;b.lineWidth=z;b.stroke()})});
+  pills.push({h,from,to,r})});
+ gangways(b,pills);
+ pills.forEach(({h,from,to,r})=>[[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(...from);b.lineTo(to[0]+.01,to[1]);b.strokeStyle=c;b.lineWidth=z;b.stroke()}));
  const tx=layoutText(b,vis,w),ox=W/2-cx*scale,oy=H/2-cy*scale;b.textAlign='center';b.textBaseline='middle';
  tx.tags.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x>-90&&x<W+90&&y>-90&&y<H+90)inline(b,x,y,p,w)});
  b.font='600 12px Raleway,system-ui,sans-serif';b.textAlign='left';b.lineJoin='round';b.lineWidth=rings?2.5:3;
