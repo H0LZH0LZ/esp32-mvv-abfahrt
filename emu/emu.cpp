@@ -25,6 +25,7 @@ EXPORT(text)      char* text_() { return text; }
 EXPORT(netinfo)   void net_(int online, int ap) {
   tafel.net.online = online; tafel.net.ap = ap;
   copyText(tafel.net.ssid, sizeof(tafel.net.ssid), text);
+  copyText(tafel.net.host, sizeof(tafel.net.host), "mvv-abfahrt-1");
   copyText(tafel.net.ip, sizeof(tafel.net.ip), "192.168.178.42");
 }
 EXPORT(stopsNew)  void stopsNew_() { listN = 0; }

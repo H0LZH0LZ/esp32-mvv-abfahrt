@@ -1,7 +1,7 @@
 /* Demo: beantwortet die Anfragen der Einstellungsseite im Browser (statt firmware/web.cpp) */
 (function () {
   window.DEMO = true;
-  var real = window.fetch, t0 = Date.now(), sim = new TafelSim(), nets = ['FRITZ!Box Demo'], appass = 0, scanAt = 0, query = '';
+  var real = window.fetch, t0 = Date.now(), sim = new TafelSim(), nets = ['FRITZ!Box Demo'], appass = 0, host = 'mvv-abfahrt', scanAt = 0, query = '';
   var stops = JSON.parse(JSON.stringify(DEMO_STOPS)), log = [];
   var found = [['FRITZ!Box Demo', -52, 0], ['Werkstatt', -64, 0], ['Gast', -83, 1]];
   // Alle MVV-Haltestellen mit ihren Linien (web/haltestellen.json), geladen erst bei der ersten Suche
@@ -68,7 +68,7 @@
       case '/api/key': sim.press(d.get('k'), d.get('long') === '1'); return { r: 'ok' };
       case '/api/status':
         var on = nets.length > 0, i = sim.info();
-        return { online: +on, ssid: nets[0] || '', ip: on ? '192.168.178.42' : '', rssi: on ? -52 : 0, ap: +!on, appass: appass, source: 'Demo',
+        return { base: host, host: host + '-1', boards: [], online: +on, ssid: nets[0] || '', ip: on ? '192.168.178.42' : '', rssi: on ? -52 : 0, ap: +!on, appass: appass, source: 'Demo',
           stop: stops.length ? stops[sim.current()].name : '', age: i.age, deps: i.deps, live: i.live, dark: i.dark, http: 200, bytes: 0, took: 0, fails: 0, retry: 0,
           fps: 30, heap: 150, psram: 7600, up: Math.round((Date.now() - t0) / 1000), v: 'Demo', time: new Date().toTimeString().slice(0, 5), nets: nets };
       case '/api/scan':
@@ -79,6 +79,7 @@
         if (nets.indexOf(s) < 0) { if (nets.length >= 8) { return { r: 'full' }; } nets.push(s); }
         net(); return { r: 'ok' };
       case '/api/wifi/delete': nets = nets.filter(function (n) { return n !== d.get('ssid'); }); net(); return { r: 'ok' };
+      case '/api/host': if (!/^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/i.test(d.get('name'))) return { r: 'badname' }; host = d.get('name').toLowerCase(); return { r: 'ok' };
       case '/api/appass': appass = d.get('pw') ? 1 : 0; return { r: 'ok' };
       case '/api/factory': setTimeout(function () { location.reload(); }, 800); return { r: 'ok' };
     }

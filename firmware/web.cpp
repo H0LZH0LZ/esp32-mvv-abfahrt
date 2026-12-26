@@ -9,6 +9,7 @@
 #include "core/zeit.h"
 #include "feed.h"
 #include "log.h"
+#include "names.h"
 #include "net.h"
 #include "store.h"
 #include "webpage.h"
@@ -117,7 +118,7 @@ void sendStatus() {
   const uint32_t now = utcNow();
   char clock[6] = "";
   if (now) formatClock(now, clock);
-  String j = String("{\"online\":") + (on ? 1 : 0) + ",\"ssid\":" + quote(on ? WiFi.SSID() : String()) +
+  String j = "{" + names::json() + ",\"online\":" + (on ? 1 : 0) + ",\"ssid\":" + quote(on ? WiFi.SSID() : String()) +
              ",\"ip\":\"" + (on ? WiFi.localIP().toString() : String()) + "\",\"rssi\":" + (on ? WiFi.RSSI() : 0) +
              ",\"ap\":" + (net::apOn() ? 1 : 0) + ",\"appass\":" + (net::apPass().length() ? 1 : 0);
   {
@@ -182,6 +183,7 @@ void shareNet() {
   n.online = net::online();
   n.ap     = net::apOn();
   if (n.online) { strlcpy(n.ssid, WiFi.SSID().c_str(), sizeof(n.ssid)); strlcpy(n.ip, WiFi.localIP().toString().c_str(), sizeof(n.ip)); }
+  strlcpy(n.host, names::host().c_str(), sizeof(n.host));
   strlcpy(n.apPass, net::apPass().c_str(), sizeof(n.apPass));
   Lock l;
   tafel->net = n;
@@ -230,6 +232,7 @@ void begin() {
   server.on("/api/wifi", HTTP_POST, postWifi);
   server.on("/api/wifi/delete", HTTP_POST, postWifiDelete);
   server.on("/api/appass", HTTP_POST, [] { result(net::setApPass(server.arg("pw")) ? "ok" : "invalid"); });
+  server.on("/api/host", HTTP_POST, [] { result(names::set(server.arg("name")) ? "ok" : "badname"); });
   server.on("/api/factory", HTTP_POST, [] { result("ok"); restartAt = (millis() + 800) | 1; });
   server.onNotFound([] {
     if (!net::apOn()) { server.send(404, "text/plain", "404"); return; }

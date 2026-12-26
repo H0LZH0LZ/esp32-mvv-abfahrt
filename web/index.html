@@ -217,6 +217,11 @@ input[type=time]{width:100%;min-height:44px;padding:8px 12px;font-size:17px;bord
 <div class="inl"><input type="password" id="appw" autocomplete="new-password" maxlength="63"><button type="submit" class="sec" data-i="save">Speichern</button></div>
 <small data-i="h_appw">8–63 Zeichen, leer speichern = offen. Gilt ab dem nächsten Öffnen. Vergessen? BOOT lang drücken, das Display zeigt es an.</small>
 </form>
+<form id="f_host" autocomplete="off">
+<label for="host" data-i="host">Name im Netz</label>
+<div class="inl"><input type="text" id="host" maxlength="32" autocapitalize="none" autocorrect="off" spellcheck="false" required><button type="submit" class="sec" data-i="save">Speichern</button></div>
+<small data-i="h_host">Buchstaben, Ziffern und Bindestrich. Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt …-1.local, das nächste -2. Auf den Namen ohne Nummer hört das erste.</small>
+</form>
 </section>
 
 <h2 id="s_status">Status</h2>
@@ -247,7 +252,7 @@ clock:'Show departures as',clock0:'Minutes',clock1:'Time',long:'Long destination
 backlight:'Brightness',flip:'Turn the picture by 180°',night:'Switch off at night',nightfrom:'from',nightto:'to',nightlight:'Brightness at night',h_nightlight:'With “off”, requests pause as well. Any button wakes the display for a minute.',
 h_wifi:'Enter your Wi-Fi here to reach this page in your home network at http://mvv-abfahrt.local. Without internet there are no departures.',
 nets:'Saved networks',ssid:'Network name (SSID)',npw:'Password',h_npw:'Leave empty for open networks. Up to 8 networks, the board picks the strongest.',netsave:'Save network and connect',
-appw:'Password of the setup Wi-Fi',save:'Save',h_appw:'8–63 characters, save empty = open. Applies the next time it opens. Forgotten? Long-press BOOT, the display shows it.',loading:'Loading …',
+appw:'Password of the setup Wi-Fi',save:'Save',host:'Name in the network',h_host:'Letters, digits and hyphens. Several boards on the same network number themselves: the first is called …-1.local, the next -2. The first one also answers to the name without a number.',h_appw:'8–63 characters, save empty = open. Applies the next time it opens. Forgotten? Long-press BOOT, the display shows it.',loading:'Loading …',
 defs:'Reset the display settings to defaults',h_defs:'Stops and Wi-Fi stay saved.',fac:'Erase everything and restart',h_fac:'Including stops and Wi-Fi. The board then opens its setup Wi-Fi again.',unoff:'Private project, not an official service of MVV or MVG',
 demo:'<b>Demo:</b> this is the page your board serves. Everything is simulated here, the <b>departure times are made up</b>. Stops and lines come from the open data of MVV (CC BY).'};
 const $=id=>document.getElementById(id),doc=document.documentElement;
@@ -405,7 +410,7 @@ async function fromNear(){const p=new URLSearchParams(location.search),id=p.get(
  for(let i=0;i<5;i++)try{const s=await (await fetch('/api/stops')).json();gotStops(s);await addStop(id,p.get('name'));return}catch(e){await new Promise(f=>setTimeout(f,1000))}
  noAnswer()}
 // ---- WLAN ----
-const MSG={ok:['Gespeichert ✓','Saved ✓'],invalid:['Name 1–32 Zeichen, Passwort leer oder 8–63 Zeichen','Name 1–32 characters, password empty or 8–63 characters'],
+const MSG={ok:['Gespeichert ✓','Saved ✓'],badname:['Nur Buchstaben, Ziffern und Bindestrich','Letters, digits and hyphens only'],invalid:['Name 1–32 Zeichen, Passwort leer oder 8–63 Zeichen','Name 1–32 characters, password empty or 8–63 characters'],
  full:['Liste voll (8 Netze), bitte erst eins löschen','List full (8 networks), please delete one first'],notfound:['Nicht gefunden','Not found']};
 async function post(u,d){let r=null;try{r=(await (await fetch(u,{method:'POST',body:new URLSearchParams(d)})).json()).r}catch(e){}
  if(!r)note(false,T('Keine Antwort vom Gerät','No answer from the device'));else note(r==='ok',T(...MSG[r]));if(r==='ok')loadStatus();return r==='ok'}
@@ -427,6 +432,7 @@ $('scanBtn').addEventListener('click',async()=>{scanBusy=true;scanText();const u
 const badPw=p=>p&&(p.length<8||p.length>63);
 $('f_net').addEventListener('submit',async e=>{e.preventDefault();const ssid=$('ssid').value.trim(),pw=$('npw').value;
  if(badPw(pw)){note(false,T(...MSG.invalid));return}if(await post('/api/wifi',{ssid,pw})){$('ssid').value='';$('npw').value=''}});
+$('f_host').addEventListener('submit',async e=>{e.preventDefault();$('host').blur();await post('/api/host',{name:$('host').value.trim()})});
 $('f_ap').addEventListener('submit',async e=>{e.preventDefault();const pw=$('appw').value;
  if(badPw(pw)){note(false,T('Passwort: leer oder 8–63 Zeichen','Password: empty or 8–63 characters'));return}if(await post('/api/appass',{pw}))$('appw').value=''});
 // ---- Status ----
@@ -435,7 +441,7 @@ function dur(s){const d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor
 function status(s){st=s;if(JSON.stringify(s.nets)+s.ssid+lang!==status.n){status.n=JSON.stringify(s.nets)+s.ssid+lang;nets(s)}
  const R=[],row=(k,v,c)=>R.push('<div class="srow"><div class="k">'+k+'</div><div class="v'+(c?' '+c:'')+'">'+v+'</div></div>');
  row(T('Heimnetz','Home network'),s.online?esc(s.ssid)+' ('+String(s.rssi).replace('-','−')+' dBm, '+bars(s.rssi)+')':T('nicht verbunden','not connected'),s.online?'ok':s.nets.length?'warn':'');
- if(s.online)row(T('Adresse','Address'),'mvv-abfahrt.local<br>'+esc(s.ip));
+ if(s.online)row(T('Adresse','Address'),esc(s.host)+'.local<br>'+esc(s.ip));if(s.boards.length)row(T('Weitere Boards','Other boards'),s.boards.map(b=>'<a href="http://'+esc(b[1])+'/">'+esc(b[0])+'</a>').join('<br>'));if(document.activeElement!==$('host'))$('host').value=s.base;
  row(T('Setup-WLAN „MVV-Abfahrt“','Setup Wi-Fi “MVV-Abfahrt”'),s.ap?T('an','on')+', 192.168.4.1':T('aus','off'));
  row(T('Datenquelle','Data source'),esc(s.source)+(s.fails?'<br>'+T('Fehler','error')+(s.http?' '+s.http:'')+', '+T('neuer Versuch in ','next try in ')+s.retry+' s':''),s.fails?'err':'');
  if(s.stop)row(esc(s.stop),s.age<0?T('noch keine Daten','no data yet'):s.deps+T(' Abfahrten, davon ',' departures, ')+s.live+T(' mit Echtzeit',' with real-time data')+'<br>'+T('vor ','')+s.age+' s'+T('',' ago'),s.age>90?'warn':'');

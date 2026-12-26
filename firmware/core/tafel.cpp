@@ -427,7 +427,9 @@ void Tafel::info(Canvas& c) {
   };
   if (net.online) {
     row(T("Heimnetz", "Home Wi-Fi"), net.ssid);
-    row(T("Adresse", "Address"), "mvv-abfahrt.local");
+    char address[48];
+    snprintf(address, sizeof(address), "%s.local", net.host);
+    row(T("Adresse", "Address"), address);
     row("IP", net.ip);
   }
   if (net.ap) {
@@ -463,7 +465,9 @@ void Tafel::render(uint16_t* px, uint32_t now, uint32_t ms) {
   if (!stopN) {
     header(c, now, title, false);
     if (!net.online) { message(c, T("Verbinde mit WLAN …", "Connecting to Wi-Fi …"), nullptr, 0, false); return; }
-    const char* l[] = {T("Im Browser eine aussuchen:", "Pick one in your browser:"), "http://mvv-abfahrt.local", net.ip};
+    char address[56];
+    snprintf(address, sizeof(address), "http://%s.local", net.host);
+    const char* l[] = {T("Im Browser eine aussuchen:", "Pick one in your browser:"), address, net.ip};
     message(c, T("Noch keine Haltestelle", "No stop yet"), l, 3, false);
     return;
   }

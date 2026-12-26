@@ -8,6 +8,7 @@
 struct NetInfo {
   bool online, ap;            // im Heimnetz / Setup-WLAN offen
   char ssid[33], ip[16], apPass[64];
+  char host[40];              // Name im Heimnetz, ohne .local
 };
 
 enum class Fault : uint8_t { None, Network, Server, Data };   // letzte Abfrage
