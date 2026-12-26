@@ -110,6 +110,11 @@ def main():
         if not place[parent[r["stop_id"]]]:
             place[parent[r["stop_id"]]] = info
 
+    # Wendeschleife der Tram gehört zum Halt daneben, sonst lägen dort zwei Punkte versetzt übereinander
+    main_id = {parent[x]: i[0] for x, i in place.items() if i and x in parent}
+    loth = next((x for x, n in main_id.items() if n == "Hochschule München (Lothstr.)"), None)
+    parent = {s: loth if loth and main_id.get(x) == "Hochschule München" else x for s, x in parent.items()}
+
     times = collections.defaultdict(list)
     reader = csv.reader(io.TextIOWrapper(z.open("stop_times.txt"), "utf-8-sig"))
     head = next(reader)

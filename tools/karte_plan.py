@@ -122,7 +122,6 @@ ISAR = [(44, -38.5), (8, -38.5), (5.5, -36), (5.5, -9.9), (2.6, -7), (2.6, 3.4),
 TRAM = """
 20 29: Hauptbahnhof (U, Tram) -4.7 0; . -4.7 -0.6; Hauptbahnhof Nord -4.7 -1.2
 20 21 29: Hauptbahnhof Nord -4.7 -1.2; Karlstraße -5.2 -1.7; Stiglmaierplatz -5.7 -2.2; Sandstraße; Hochschule München (Lothstr.) -7.4 -3.9; Leonrodplatz -8.45 -4.95; Heideckstraße; Olympiapark West; Borstei -10 -6.5; Westfriedhof -10.5 -7
-29: Sandstraße -6.55 -3.05; Hochschule München -7.4 -3.9
 21: Borstei -10 -6.5; Stadtwerke München -10 -7.1; . -10 -7.2; . -10.2 -7.4; . -10.3 -7.4; . -10.5 -7.2; Westfriedhof -10.5 -7
 20 29: Westfriedhof -10.5 -7; . -10.9 -7.4; Hanauer Straße -10.9 -7.8; . -10.9 -8.2; Wintrichring -11.5 -8.8; . -11.9 -9.2; Hugo-Troendle-Straße -12.6 -9.2; Pelkovenstraße -13.3 -9.2; . -13.6 -9.2; . -14 -9.6; Moosach -14 -10
 16 17 20: Karlsplatz (Stachus) -2.9 1.2; . -4.3 1.2; . -4.7 0.8; Hauptbahnhof (U, Tram) -4.7 0
@@ -169,6 +168,7 @@ TRAM = """
 # Reihenfolge der Linien im Bündel, abgemessen in den amtlichen Netzplänen 2027 des MVV (Schnellbahn und Tram).
 # "Halt; Halt; …: Linien" von links nach rechts, in Richtung der genannten Halte gesehen. R = Regionalzug.
 # Was hier nicht steht, ordnet die Karte selbst so, dass sich möglichst wenig kreuzt
+# Die 29 (ab 25.01.2027) steht in keinem Tramplan, sie liegt neben der 19
 BUNDLES = """
 Pasing; Laim; Hirschgarten; Donnersbergerbrücke; Hackerbrücke; München Hbf; Karlsplatz (Stachus); Marienplatz; Isartor; Rosenheimer Platz; Ostbahnhof; Leuchtenbergring; Berg am Laim: S1 S2 S3 S4 S5 S6 S8 R S7
 Laim; Obermenzing: S2 S1
@@ -185,21 +185,22 @@ Karlsplatz (Stachus); Ottostraße; Karolinenplatz; Pinakotheken; Schellingstraß
 Kurfürstenplatz; Clemensstraße; Karl-Theodor-Straße; Scheidplatz: 28 12
 Nordbad; Hohenzollernplatz; Kurfürstenplatz: 12 27
 Parzivalplatz; Schwabinger Tor; Am Münchner Tor; Anni-Albers-Straße; Domagkstraße; Schwabing Nord: 12 23
-Borstei; Olympiapark West; Heideckstraße; Leonrodplatz; Hochschule München (Lothstr.); Sandstraße; Stiglmaierplatz; Karlstraße; Hauptbahnhof Nord: 21 20
+Westfriedhof; Borstei; Olympiapark West; Heideckstraße; Leonrodplatz; Hochschule München (Lothstr.); Sandstraße; Stiglmaierplatz; Karlstraße; Hauptbahnhof Nord: 21 20 29
 Romanplatz; Kriemhildenstraße; Steubenplatz; Briefzentrum; Burghausener Straße; Donnersbergerstraße; Marsstraße; Deroystraße; Hackerbrücke; Hopfenstraße; Hauptbahnhof Nord: 16 17
-Hauptbahnhof Nord; Hauptbahnhof (U, Tram): 20 19 16 17
-Hauptbahnhof (U, Tram); Hauptbahnhof Süd: 20 19 16 17
+Hauptbahnhof Nord; Hauptbahnhof (U, Tram): 20 19 29 16 17
+Hauptbahnhof (U, Tram); Hauptbahnhof Süd: 20 19 29 16 17
 Hauptbahnhof (U, Tram); Karlsplatz (Stachus): 20 16 17 18
 Karlsplatz (Stachus); Sendlinger Tor: 16 17 18 28 27
 Sendlinger Tor; Müllerstraße: 16 17 18
 Müllerstraße; Reichenbachplatz; Isartor: 16 17
 Herkomerplatz; Effnerplatz; Arabellastraße; Arabellapark/Klinikum Bogenh.; Cosimabad; Schlösselgarten; Prinz-Eugen-Park; Taimerhofstraße; Regina-Ullmann-Straße; Fritz-Meyer-Weg; St. Emmeram: 16 17
-Lautensackstraße; Am Lokschuppen; Barthstraße; Trappentreustraße; Schrenkstraße; Holzapfelstraße; Hermann-Lingg-Straße; Holzkirchner Bahnhof; Hauptbahnhof Süd: 19 18
-Pasing; Rathaus Pasing; Offenbachstraße; Am Knie; Westbad; Lohensteinstraße; Willibaldplatz; Agnes-Bernauer-Platz; Fürstenrieder Straße: 19 14
+Lautensackstraße; Am Lokschuppen; Barthstraße; Trappentreustraße; Schrenkstraße; Holzapfelstraße; Hermann-Lingg-Straße; Holzkirchner Bahnhof; Hauptbahnhof Süd: 29 19 18
+Pasing; Rathaus Pasing; Offenbachstraße; Am Knie; Westbad; Lohensteinstraße; Willibaldplatz; Agnes-Bernauer-Platz; Fürstenrieder Straße: 29 19 14
 Gondrellplatz; Senftenauerstraße; Ammerseestraße: 14 18
 Hauptbahnhof Nord; Karlsplatz (Stachus): 21 19 20
 Karlsplatz (Stachus); Lenbachplatz; Marienplatz (Theatinerstraße); Nationaltheater; Kammerspiele; Maxmonument; Maximilianeum; Max-Weber-Platz: 21 19
-Max-Weber-Platz; Max-Weber-Platz (Johannispl.); Wörthstraße: 19 25
+Max-Weber-Platz; Max-Weber-Platz (Johannispl.); Wörthstraße: 21 19 25
+Max-Weber-Platz; Flurstraße: 21 19 25
 """
 
 
