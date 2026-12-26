@@ -154,8 +154,9 @@ function arrangeLines(){
  at.forEach((l,k)=>{const[ek,ee]=k.split('#'),e=edges.get(ek);if(l.some(x=>x.f.sec!==e.sec))e.sec.ends.push({e,ee:+ee,l})});
  // Vorgaben aus den amtlichen Plänen (BUNDLES in tools/karte_plan.py) gehen vor
  const rule=new Map();[...D.buendel,...D.regiobuendel].forEach(([a,b,l])=>{const k=a+'|'+b;(rule.get(k)||rule.set(k,[]).get(k)).push(l)});S.forEach(b=>b.pin=[]);const did=new Set();
- used.forEach(({p})=>p.legs.forEach(l=>{for(let k=1;k<l.pts.length;k++){const a=l.w[l.of[k]-1],b=l.w[l.of[k]],id=a+'|'+b+l.e[k][0];if(did.has(id))continue;did.add(id);const e=edges.get(l.e[k][0]);
-  [[a+'|'+b,1],[b+'|'+a,-1]].forEach(([k2,d])=>{(rule.get(k2)||[]).forEach(o=>e.sec.pin.push(d*l.e[k][1]*e.f>0?o:[...o].reverse()))})}}));
+ used.forEach(({p})=>p.legs.forEach(l=>{for(let k=1;k<l.pts.length;k++){const a=l.w[l.of[k]-1],b=l.w[l.of[k]],id=a+'|'+b+l.e[k][0]+strand(p,l.e[k][0]);if(did.has(id))continue;did.add(id);const e=edges.get(l.e[k][0]);
+  [[a+'|'+b,1],[b+'|'+a,-1]].forEach(([k2,d])=>{// nur für Linien, die in der Vorgabe stehen: 19 und 20 fahren zwischen denselben Halten verschiedene Wege
+   (rule.get(k2)||[]).forEach(o=>o.includes(strand(p,l.e[k][0]))&&e.sec.pin.push(d*l.e[k][1]*e.f>0?o:[...o].reverse()))})}}));
  // 3. Reihenfolge: Linien, die links abbiegen, liegen links. Nachbarpaare tauschen, solange es weniger Kreuzungen gibt
  for(let round=0;round<14;round++)S.forEach(b=>{if(b.l.length<2)return;const W=new Map();
   b.ends.forEach(({e,ee,l})=>{const ux=e.q[0]-e.p[0],uy=e.q[1]-e.p[1],n=[-uy,ux],go=ee?[ux,uy]:[-ux,-uy],to=new Map();

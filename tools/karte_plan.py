@@ -120,13 +120,13 @@ ISAR = [(44, -38.5), (8, -38.5), (5.5, -36), (5.5, -9.9), (2.6, -7), (2.6, 3.4),
 # Tram: gleiche Regeln, vorn die Linien, für die die Kette gilt. Ein Tramhalt darf neben dem gleichnamigen Bahnhof liegen
 # und je Linie woanders (Karlsplatz oben und unten). Liegen zwei Linien auf demselben Weg, brauchen sie dieselben Knicke
 TRAM = """
-20 29: Hauptbahnhof (U, Tram) -4.7 0; Hauptbahnhof Nord -4.7 -1.2
+20 29: Hauptbahnhof (U, Tram) -4.7 0; . -4.7 -0.6; Hauptbahnhof Nord -4.7 -1.2
 20 21 29: Hauptbahnhof Nord -4.7 -1.2; Karlstraße -5.2 -1.7; Stiglmaierplatz -5.7 -2.2; Sandstraße; Hochschule München (Lothstr.) -7.4 -3.9; Leonrodplatz -8.45 -4.95; Heideckstraße; Olympiapark West; Borstei -10 -6.5; Westfriedhof -10.5 -7
 29: Sandstraße -6.55 -3.05; Hochschule München -7.4 -3.9
 21: Borstei -10 -6.5; Stadtwerke München -10 -7.1; . -10 -7.2; . -10.2 -7.4; . -10.3 -7.4; . -10.5 -7.2; Westfriedhof -10.5 -7
 20 29: Westfriedhof -10.5 -7; . -10.9 -7.4; Hanauer Straße -10.9 -7.8; . -10.9 -8.2; Wintrichring -11.5 -8.8; . -11.9 -9.2; Hugo-Troendle-Straße -12.6 -9.2; Pelkovenstraße -13.3 -9.2; . -13.6 -9.2; . -14 -9.6; Moosach -14 -10
 16 17 20: Karlsplatz (Stachus) -2.9 1.2; . -4.3 1.2; . -4.7 0.8; Hauptbahnhof (U, Tram) -4.7 0
-16 17: Hauptbahnhof (U, Tram) -4.7 0; Hauptbahnhof Nord -4.7 -1.2; Hopfenstraße -5.6 -1.2; Hackerbrücke -6.4 -1.2; Deroystraße; Marsstraße; Donnersbergerstraße -8.4 -1.2; . -8.6 -1.2; Burghausener Straße -9.2 -1.8; Briefzentrum; Steubenplatz; Kriemhildenstraße -12.2 -4.8; . -13 -5.6; Romanplatz -13 -6
+16 17: Hauptbahnhof (U, Tram) -4.7 0; . -4.7 -0.6; Hauptbahnhof Nord -4.7 -1.2; Hopfenstraße -5.6 -1.2; Hackerbrücke -6.4 -1.2; Deroystraße; Marsstraße; Donnersbergerstraße -8.4 -1.2; . -8.6 -1.2; Burghausener Straße -9.2 -1.8; Briefzentrum; Steubenplatz; Kriemhildenstraße -12.2 -4.8; . -13 -5.6; Romanplatz -13 -6
 17: Romanplatz -13 -6; Schloss Nymphenburg -13 -6.7; Dall'Armistraße -13 -7.4; . -13 -7.9; . -13.4 -8.3; Maria-Ward-Straße -13.6 -8.3; Botanischer Garten; Amalienburgstraße -14.8 -8.3
 18: Karlsplatz (Stachus) -2.9 1.2; . -4.3 1.2; . -5.1 1.2; Hauptbahnhof Süd -5.4 1.2
 19 29: Hauptbahnhof (U, Tram) -4.7 0; . -4.7 0.8; . -5.1 1.2; Hauptbahnhof Süd -5.4 1.2
@@ -188,6 +188,7 @@ Parzivalplatz; Schwabinger Tor; Am Münchner Tor; Anni-Albers-Straße; Domagkstr
 Borstei; Olympiapark West; Heideckstraße; Leonrodplatz; Hochschule München (Lothstr.); Sandstraße; Stiglmaierplatz; Karlstraße; Hauptbahnhof Nord: 21 20
 Romanplatz; Kriemhildenstraße; Steubenplatz; Briefzentrum; Burghausener Straße; Donnersbergerstraße; Marsstraße; Deroystraße; Hackerbrücke; Hopfenstraße; Hauptbahnhof Nord: 16 17
 Hauptbahnhof Nord; Hauptbahnhof (U, Tram): 20 19 16 17
+Hauptbahnhof (U, Tram); Hauptbahnhof Süd: 20 19 16 17
 Hauptbahnhof (U, Tram); Karlsplatz (Stachus): 20 16 17 18
 Karlsplatz (Stachus); Sendlinger Tor: 16 17 18 28 27
 Sendlinger Tor; Müllerstraße: 16 17 18

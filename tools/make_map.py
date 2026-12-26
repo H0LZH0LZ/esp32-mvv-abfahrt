@@ -328,7 +328,7 @@ def main():
         knicke[f"B|{min(i, j)}|{max(i, j)}"] = mid
     beside = {f"{l}|{stop_ix[s]}": xy for (line, n), xy in tram.items() for s in at[n] if xy != pos[n] for l in line_ids(line)}
     # Reihenfolge in den Bündeln, Linien als Nummer, R für Regio
-    names = {n: i for (n, m), i in line_ix.items() if m != 4}
+    names = {n: i for (n, m), i in line_ix.items() if m < 3}          # Busse im Umland heißen teils wie Trams
     bundles = []
     for row in karte_plan.BUNDLES.strip().splitlines():
         path, order = row.rsplit(":", 1)
