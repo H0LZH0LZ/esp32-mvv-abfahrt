@@ -199,16 +199,21 @@ function makeZones(){
  // Im Plan gerade Kanten und 45-Grad-Ecken: Kurve auf wenige Eckpunkte vereinfachen, dann waagerecht, senkrecht oder
  // schräg verbinden. Von den Möglichkeiten gewinnt die, bei der die wenigsten Halte auf der falschen Seite liegen
  const T8=Math.tan(Math.PI/8),inside=(q,x,y)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if(a[1]>y!==b[1]>y&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
- const wrong=(k,q)=>st.reduce((n,s)=>{const i=inside(q,s.x,s.y);return n+(s.z<=k+.01&&!i||s.z>=k+.99&&i?1:0)},0);
+ // mit etwas Abstand zur Grenze, weil deren Ecken gerundet werden
+ const off=s=>{const m=180/(s.r||1);return[(s.x-c0[0])*m,(s.y-c0[1])*m]},rel=R.map((_,k)=>st.filter(s=>s.z>k-1.6&&s.z<k+2.6).map(s=>({s,d:s.z<=k+.01?1:s.z>=k+.99?-1:0,o:off(s)})).filter(t=>t.d));
+ const miss=(k,q)=>rel[k].filter(({s,d,o})=>inside(q,s.x+d*o[0],s.y+d*o[1])!==d>0),wrong=(k,q)=>miss(k,q).length;
  const elbow=(a,b,first)=>{const dx=b[0]-a[0],dy=b[1]-a[1],m=Math.min(Math.abs(dx),Math.abs(dy)),X=Math.sign(dx),Y=Math.sign(dy);if(m<60||Math.abs(Math.abs(dx)-Math.abs(dy))<60)return[a];
   return[a,first?[a[0]+X*m,a[1]+Y*m]:[b[0]-X*m,b[1]-Y*m]]};
- const octi=k=>{let best=null,bw=1e9;for(const step of [15,12,10,9,6,5])for(let o=0;o<step;o+=Math.max(1,Math.floor(step/5))){
+ const octi=k=>{let best=null,bw=1e9;for(const step of [15,12,10,9,6,5,4]){if(bw<100)break;for(let o=0;o<step;o+=Math.max(1,Math.floor(step/5))){
    const v=[];for(let i=o;i<N+o;i+=step){const p=pt(k,i%N);v.push(p.map(c=>Math.round(c/350)*350))}
    for(const mode of [0,1,2]){let q=[];v.forEach((a,i)=>{const b=v[(i+1)%v.length],out=t=>{const e=elbow(a,b,t)[1]||a;return Math.hypot(e[0]-c0[0],e[1]-c0[1])};q.push(...elbow(a,b,mode===2?out(true)>out(false):!!mode))});
     // gleiche Richtung hintereinander zusammenfassen
     q=q.filter((p,i)=>{const a=q[(i+q.length-1)%q.length],b=q[(i+1)%q.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e3});
-    const w=wrong(k,q)*100+q.length;if(w<bw){bw=w;best=q}}}return best};
- const paths=R.map((_,k)=>{const P=new Path2D();{const q=octi(k),n=q.length,mid=[(q[n-1][0]+q[0][0])/2,(q[n-1][1]+q[0][1])/2];P.moveTo(...mid);q.forEach((p,i)=>{const a=q[(i+n-1)%n],b=q[(i+1)%n];P.arcTo(...p,...b,Math.min(1500,Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(b[0]-p[0],b[1]-p[1]))/2/T8*.45))})}
+    const w=wrong(k,q)*100+q.length;if(w<bw){bw=w;best=q}}}}return best};
+ // Halte, die noch auf der falschen Seite liegen, schieben die Grenze an ihrer Stelle weiter
+ const fitted=k=>{let best=null,bw=1e9;for(let it=0;it<9;it++){const q=octi(k),bad=miss(k,q);if(bad.length<bw){bw=bad.length;best=q}if(!bad.length)break;
+  bad.forEach(({s,d:g})=>{const d=g*(350+90*it);for(let i=-8;i<=8;i++){const j=(Math.round(s.a)+i+N)%N;R[k][j]+=d*Math.exp(-i*i/16)}})}return best};
+ const paths=R.map((_,k)=>{const P=new Path2D();{const q=fitted(k),n=q.length,mid=[(q[n-1][0]+q[0][0])/2,(q[n-1][1]+q[0][1])/2];P.moveTo(...mid);q.forEach((p,i)=>{const a=q[(i+n-1)%n],b=q[(i+1)%n];P.arcTo(...p,...b,Math.min(1500,Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(b[0]-p[0],b[1]-p[1]))/2/T8*.45))})}
   P.closePath();return P});
  const tags=[];[Math.round(N*.31),Math.round(N*.94),Math.round(N*.69)].forEach((i,n)=>R.forEach((q,k)=>{if(!k&&n)return;const r=k?(q[i]+R[k-1][i])/2:q[i]*.82,a=i/N*2*Math.PI;tags.push([c0[0]+Math.cos(a)*r,c0[1]+Math.sin(a)*r,k])}));
  zones={paths,tags}}
@@ -448,6 +453,7 @@ function frame(){const now=simNow(),{day,sec}=wall(now);
  if(day!==tripDay){load(day);activeAt=-1;texts()}
  // Dauert das Zeichnen lange (Buskarte am Handy), beim Ziehen vorerst nur das letzte Bild verschieben
  if(laneKey!==JSON.stringify(on))lanes();                    // Fahrzeuge brauchen die Spuren auch, wenn erst später gezeichnet wird
+ if(rings&&!zones)makeZones();
  const t1=performance.now();if(dirty&&(slow<30||t1-drawn>Math.max(160,slow*2.5)||!pt.size&&t1-drawn>slow+60)){drawBase();slow=performance.now()-t1;drawn=performance.now();seenAt=[cx,cy,scale]}
  if(Math.abs(sec-activeAt)>(fast?5:1)){activeAt=sec;active=trips.filter(t=>t.s<=sec+(fast?6:2)&&t.s+t.p.dur>=sec).sort((a,b)=>ORDER[a.p.mode]-ORDER[b.p.mode]);
   $('time').textContent=hm(sec);if(sel||selStop!==null)info(sec)}

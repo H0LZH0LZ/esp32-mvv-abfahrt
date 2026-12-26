@@ -126,6 +126,46 @@ def layout(ways, warp, fixed, geo, river):
                 pair[v, l[x], l[y]] = pair[v, l[y], l[x]] = through[v, min(nb[x], nb[y]), max(nb[x], nb[y])]
     route = {}
 
+    # Belegte Geraden: Richtung und Abstand -> Abschnitte der Wege, damit sich fremde Linien nicht überdecken
+    taken = collections.defaultdict(dict)
+
+    def spans(path):
+        for a, b in zip(path, path[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            if abs(dx) + abs(dy) < .3:
+                continue
+            if abs(dy) < .02:
+                yield 0, a[1], min(a[0], b[0]), max(a[0], b[0])
+            elif abs(dx) < .02:
+                yield 1, a[0], min(a[1], b[1]), max(a[1], b[1])
+            elif dx * dy > 0:
+                yield 2, (a[1] - a[0]) * .7071, min(a[0], b[0]) * 1.4142, max(a[0], b[0]) * 1.4142
+            else:
+                yield 3, (a[1] + a[0]) * .7071, min(a[0], b[0]) * 1.4142, max(a[0], b[0]) * 1.4142
+
+    def occupy(i, path):
+        for key in used.pop(i, ()):
+            taken[key].pop(i, None)
+        keys = []
+        for d, off, lo, hi in spans(path):
+            key = d, round(off * 4)
+            taken[key].setdefault(i, []).append((off, lo, hi))
+            keys.append(key)
+        used[i] = keys
+    used = {}
+
+    def overlap(i, path):
+        cost = 0
+        for d, off, lo, hi in spans(path):
+            for q in (-1, 0, 1):
+                for j, l in taken.get((d, round(off * 4) + q), {}).items():
+                    if j != i:
+                        for o, a, b in l:
+                            w = min(hi, b) - max(lo, a)
+                            if abs(o - off) < .2 and w > .15:
+                                cost += 1.2 + min(w, 3)
+        return cost
+
     def bend_cost(path, c):
         n = len(c) - 1
         L = sum(math.dist(a, b) for a, b in zip(path, path[1:]))
@@ -168,7 +208,7 @@ def layout(ways, warp, fixed, geo, river):
             o = c[-1] if first else c[0]
             best = None
             for path in elbow(p, pos[o]) if first else elbow(pos[o], p):
-                k = bend_cost(path, c)
+                k = bend_cost(path, c) + overlap(i, path)
                 d, e = (unit(path[0], path[1]), unit(path[-1], path[-2])) if first else (unit(path[-1], path[-2]), unit(path[0], path[1]))
                 for j, f in dirs:
                     k += turn(v, i, d, j, f)
@@ -204,6 +244,8 @@ def layout(ways, warp, fixed, geo, river):
     for v in node:
         _, new = choose(v, pos[v])
         route.update(new)
+        for i, path in new.items():
+            occupy(i, path)
     todo, rounds = {v for v in node if v not in fixed}, 0
     while todo and rounds < 14:
         rounds += 1
@@ -238,13 +280,18 @@ def layout(ways, warp, fixed, geo, river):
                 pos[v] = best[1]
                 grid[cell(best[1])].add(v)
                 route.update(best[2])
+                for i, path in best[2].items():
+                    occupy(i, path)
                 for i in at[v]:
                     o = chains[i][-1] if chains[i][0] == v else chains[i][0]
                     if o not in fixed:
                         nxt.add(o)
                 nxt.add(v)
             else:
-                route.update(choose(v, p0)[1])
+                new = choose(v, p0)[1]
+                route.update(new)
+                for i, path in new.items():
+                    occupy(i, path)
         todo = nxt
         print(f"  Busse anordnen, Runde {rounds}: {len(nxt)} in Bewegung", flush=True)
     bends = {}

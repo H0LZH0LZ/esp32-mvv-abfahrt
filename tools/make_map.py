@@ -135,11 +135,11 @@ def main():
     # Umland: für ExpressBus und Regionalbus ein Punkt je Gemeinde, bei Gemeinden mit Bahnhof der nächste Bahnhof. Halte,
     # an denen Münchner Busse halten, und alle in München bleiben einzeln. Fahrten innerhalb einer Gemeinde entfallen
     pos, bends, tram, static = karte_plan.layout()
-    town, by_name = {}, {}
+    town, by_name = {}, collections.defaultdict(list)
     with open(sys.argv[2], encoding="utf-8-sig") as f:
         for r in csv.DictReader(f, delimiter=";"):
             town[r["Globale ID"]] = r["Gemeindegebiet"]
-            by_name.setdefault(r["Name mit Ort"], r["Globale ID"])
+            by_name[r["Name mit Ort"]].append(r["Globale ID"])
     known = [x for x in town if place.get(x)]
     box = collections.defaultdict(list)
     for x in known:
@@ -150,11 +150,29 @@ def main():
             i, j = place[x][1] // 3000, place[x][2] // 3000
             near = [y for a in (-1, 0, 1) for b in (-1, 0, 1) for y in box[i + a, j + b]]
             town[x] = town[min(near, key=lambda y: dist(x, y))] if near else re.split(r",| \(", place[x][0])[0]
-        return town[x]
+        # gleichnamige Gemeinden (Emmering, Altenstadt) an ihrer Entfernung unterscheiden
+        if x not in split:
+            n = town[x]
+            same = next((i for i, c in enumerate(centers[n]) if dist(x, c) < 16000), None) if n != "München" else 0
+            if same is None:
+                same = len(centers[n])
+                centers[n].append(x)
+            split[x] = n + "#" * same
+        return split[x]
+    split, centers = {}, collections.defaultdict(list)
     mode_of = lambda t: trips[t][0][1]
     single = {x for t, l in times.items() if mode_of(t) in (3, 6) for *_, x in l}
     on_rail = {x for t, l in times.items() if mode_of(t) in (0, 1, 2, 4) for *_, x in l}
-    planned = {n: by_name[n] for _, l in static for n in l if n in by_name and place.get(by_name[n])}
+    # Halte der Strecken ohne Fahrten: Bei gleichen Namen (St. Alban) zählt der, der den Nachbarn auf der Strecke am nächsten ist
+    planned = {}
+    for _, l in static:
+        sure = [by_name[n][0] for n in l if len(by_name[n]) == 1 and place.get(by_name[n][0])]
+        for n in l:
+            c = [x for x in by_name[n] if place.get(x)]
+            near = {x: sorted(dist(x, y) for y in sure if y != x)[:2] for x in c}
+            c = [x for x in c if not near[x] or near[x][0] < 15000]
+            if c:
+                planned[n] = min(c, key=lambda x: near[x])
     stations = collections.defaultdict(set)
     for x in on_rail | set(planned.values()):
         stations[town_of(x)].add(x)
@@ -171,7 +189,7 @@ def main():
             joined[x] = min(stations[g], key=lambda y: dist(x, y))
         else:
             joined[x] = "ort:" + g
-            place["ort:" + g] = (g, *place[main_stop[g]][1:])
+            place["ort:" + g] = (g.rstrip("#"), *place[main_stop[g]][1:])
     gone = 0
     for t in list(times):
         if mode_of(t) in (5, 8):
