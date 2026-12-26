@@ -74,7 +74,9 @@ Treuchtlingen -18 -52; . -21 -55; Gunzenhausen -23 -55; Muhr am See; Triesdorf; 
 
 # Strecken aus den amtlichen Plänen, für die der offene Datensatz keine Fahrten enthält. Die Karte zeichnet sie
 # gestrichelt und ohne Züge. "Linien: Kette"
+# Die Verlängerung der U5 nach Pasing ist im Bau. "(U)" unterscheidet ihren Halt vom gleichnamigen Halt der Tram
 OHNE_FAHRTEN = """
+U5: Laimer Platz -12.4 4; Willibaldstraße (U) -13.4 4; . -14.1 4; Am Knie (U) -15 3.1; . -15.7 2.4; . -15.7 0.3; Pasing -16 0
 RB67: Mering -44 -25; . -46 -23; Schmiechen -46 -12; Egling; Walleshausen; . -46 17; Geltendorf -43 20; . -43 21; . -41 23; St. Ottilien -41 24; Schondorf am Ammersee; Utting; Riederau; St. Alban; Dießen; Raisting -41 40; . -41 41; . -40 42; Weilheim -25 42
 RB67: Weilheim -25 42; . -27 44; Peißenberg Nord -29 44; Peißenberg; Hohenpeißenberg; Peiting Ost; Peiting Nord; Schongau -47 44
 RB69: Augsburg Hbf -54 -25; . -48 -19; Klosterlechfeld -48 2; Kaufering -48 23; Landsberg (Lech) Schule -48 26.5; Landsberg (Lech) -48 30

@@ -49,6 +49,8 @@ Jeder Push auf `main` veröffentlicht.
   amtlichen Plan M bis 14 (`REGIO_FARBEN`, `REGIO_BUNDLES`). Der Zug nach Hof heißt im Datensatz RE23, im Plan RE2.  Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
   Tarifzonen M bis 14; was der Haltestellenliste fehlt, steht in `ZONEN` (aus dem Plan M bis 14). `OHNE_FAHRTEN`: Strecken, die im GTFS fehlen, gestrichelt
   ohne Züge. Gestrichelt sind auch Abschnitte von S-, U-Bahnen und Trams, die unter zwölf Stunden am Tag befahren werden (`dashed`). Isar und Seen (`ISAR`, `LAKES`) sind selbst entworfen.
+  Die U5 nach Pasing ist als im Bau gestrichelt eingezeichnet (Wunsch des Nutzers, ohne Eröffnungsjahr: Quellen widersprechen sich). Liniennummern und Namen
+  rechnet `layoutText` für die ganze Karte aus, damit sie beim Verschieben nicht springen. `fresh` lädt die Seite neu, wenn eine neuere Fassung online ist.
 - **Barrierefreiheit zurückgestellt: vor der Umsetzung den Nutzer fragen.** Idee: nur beim Antippen eines Halts zeigen. Steht nicht im GTFS, nur in den PDFs.
 - **Abgleich mit allen 47 Netzplänen des MVV (26.12.2026):** es fehlen noch Barrierefreiheit, Verstärker (E), Rufbusse (AST, FLEX) und die
   Ortsnetze der Stadtbusse im Umland.
