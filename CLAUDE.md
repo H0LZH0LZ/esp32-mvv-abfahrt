@@ -30,9 +30,10 @@ Jeder Push auf `main` veröffentlicht.
   (`web/naehe.html`) und bekommt die Auswahl per Adresse zurück; ein Einmal-Kennwort im Browser verhindert untergeschobene Links.
 - **Fahrplankarte** (`web/karte.html`, Daten `web/karte-daten.json` aus `tools/make_map.py`): S-Bahn, U-Bahn, Tram und Regio nach
   Fahrplan, taggenau bis 31.03.2027, danach eine frühere Woche mit Hinweis. **Nach jedem Fahrplanwechsel neu erzeugen.** Dem MVV-Datensatz fehlen
-  die Gegenrichtung der S5 sowie RE2 und RB60. Keine fremden Kartenbilder. Standard ist der **Streckenplan** (Wunsch des Nutzers), umschaltbar auf
-  die echte Lage. Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
-  Tarifzonen als Ringe zuschaltbar (Zone je Halt aus der MVV-Liste, Flächen dazwischen geschätzt).
+  die Gegenrichtung der S5 sowie RE2 und RB60. Keine fremden Kartenbilder. Gezeigt wird der **Streckenplan** (Wunsch des Nutzers); die echte Lage
+  gibt es nur noch über `?ansicht=karte`, unten führt ein Link zur Echtzeitkarte der S-Bahn (Wunsch des Nutzers: nicht oben). Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
+  Tarifzonen als Ringe zuschaltbar (Zone je Halt aus der MVV-Liste, dazwischen Flächen mit 45-Grad-Ecken).
+  Tramhalte dürfen neben dem gleichnamigen Bahnhof liegen, je Linie eigene Ketten in `TRAM`. Züge sind halbtransparent.
   Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
   der Karte; nachgezeichnet). Linien laufen durch und haben runde Bögen, Nummernschilder überdecken sich nie (Wunsch des Nutzers).
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer

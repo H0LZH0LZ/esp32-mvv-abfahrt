@@ -10,7 +10,8 @@ Aufbau der Ausgabe (Zeiten in Sekunden):
   einseitig  Linien, bei denen die Gegenrichtung in den Daten fehlt
   halte    [[Name, Breite, Länge], …]                      1/100000 Grad
   plan     [[x, y], …]                                      Platz im Streckenplan (tools/karte_plan.py), je Halt
-  knicke   {"Tram 0/1|Halt|Halt": [[x, y], …]}              Knicke im Streckenplan zwischen zwei Halten
+  knicke   {"Tramlinie|Halt|Halt": [[x, y], …]}             Knicke im Streckenplan zwischen zwei Halten
+  tramhalte {"Tramlinie|Halt": [x, y]}                      Tramhalt neben dem Bahnhof
   zonen    [z, …]                                           Tarifzone je Halt: 0 = M, 0.5 = M/1, 1 = 1 …, null = außerhalb
   linien   [[Name, Art, Hintergrund, zweite Farbe, Schrift], …]   Art: 0 S, 1 U, 2 Tram, 4 Regio (wie Mode in model.h)
   strecken [[Halt, …], …]                                  Weg zwischen zwei Halten, samt durchfahrener Stationen
@@ -115,12 +116,13 @@ def main():
 
     def way(g, a, b):
         """Fährt ein Zug durch, verläuft sein Weg über die Stationen dazwischen statt geradeaus. Viele kurze Abschnitte
-        sind dabei günstiger als ein langer, der Umweg darf höchstens 12 % betragen, auf der Bahn 30 %
+        sind dabei günstiger als ein langer, der Umweg darf höchstens 30 % betragen
         (Hauptbahnhof–Dachau führt über Laim)."""
-        if {place[a][0], place[b][0]} == {"Pasing", "Heimeranplatz"}:    # S20 fährt südlich an der Stammstrecke vorbei
+        # Nur S-Bahn und Regio fahren durch. S20 fährt zwischen Pasing und Heimeranplatz südlich an der Stammstrecke vorbei
+        if g or {place[a][0], place[b][0]} == {"Pasing", "Heimeranplatz"}:
             return (a, b)
         direct, best, queue = dist(a, b), {}, [(0, 0, a, (a,))]
-        limit = direct * (1.3 if g == 0 else 1.12) + 50
+        limit = direct * 1.3 + 50
         while queue:
             cost, length, x, path = heapq.heappop(queue)
             if x == b:
@@ -168,7 +170,7 @@ def main():
                 zone[r["Globale ID"]] = sum(v) / len(v)
     print("S/U ohne Tarifzone:", sorted({place[x][0] for t, l in times.items() if trips[t][0][1] < 2 for *_, x in l if x not in zone}))
     geo = {s: ((place[s][2] / 1e5 - 11.57763) * 74290, (48.13641 - place[s][1] / 1e5) * 111320) for s in stops}
-    pos, bends = karte_plan.layout()
+    pos, bends, tram = karte_plan.layout()
     at = collections.defaultdict(list)                     # Name -> Halte. Gleichnamige gibt es auch anderswo
     used = {x for t, l in times.items() if trips[t][0][1] < 3 for *_, x in l}
     for s in used | {s for s in stops if place[s][0] in ("Marzling", "Langenbach", "Moosburg", "Hebertshausen", "Röhrmoos")}:
@@ -178,18 +180,23 @@ def main():
     fixed = {s: pos[n] for n, l in at.items() if n in pos for s in l}
     plan = karte_plan.place_rest(geo, fixed)
     knicke = {}
-    for (tram, a, b), mid in bends.items():
+    # Tram je Linie, Nachtlinien fahren wie die Taglinie. Schlüssel: "" für S, U und Regio, sonst Nummer der Linie
+    def line_ids(name):
+        return [""] if not name else [i for (n, m), i in line_ix.items() if m == 2 and n.lstrip("N") == name]
+    for (line, a, b), mid in bends.items():
         for x in at[a]:
             for y in at[b]:
                 i, j = stop_ix[x], stop_ix[y]
-                knicke[f"{int(tram)}|{min(i, j)}|{max(i, j)}"] = mid if i < j else mid[::-1]
+                for l in line_ids(line):
+                    knicke[f"{l}|{min(i, j)}|{max(i, j)}"] = mid if i < j else mid[::-1]
+    beside = {f"{l}|{stop_ix[s]}": xy for (line, n), xy in tram.items() for s in at[n] if xy != pos[n] for l in line_ids(line)}
     lines = []
     for name, mode in line_ix:
         c = tint.get((mode, name), (BASE[mode][0], BASE[mode][0], BASE[mode][1]))
         lines.append([name, mode, *c])
     data = {"quelle": f"Münchner Verkehrs- und Tarifverbund GmbH (MVV), CC BY, GTFS-Version {feed['feed_version']}, bearbeitet",
             "version": feed["feed_version"], "von": first.isoformat(), "tage": n_days, "einseitig": oneway, "halte": [place[s] for s in stops],
-            "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke,
+            "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke, "tramhalte": beside,
             "linien": lines, "ziele": list(dest_ix), "strecken": list(way_ix), "kalender": list(cal_ix), "muster": out}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     (ROOT / "web/karte-daten.json").write_text(text, encoding="utf-8")

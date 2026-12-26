@@ -19,7 +19,7 @@ h1 button{width:44px;margin:0;padding:0;flex:none;background:var(--card2);color:
 #map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#map:active{cursor:grabbing}
 .ov{position:absolute;display:flex;gap:6px}.ov button{width:auto;min-width:44px;margin:0;padding:0 12px;background:var(--card);color:var(--fg);border-color:var(--line);font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 .ov button:hover{background:var(--hov);filter:none}.ov button[aria-pressed=true]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
-#modes{left:10px;right:10px;top:10px;flex-wrap:wrap;pointer-events:none}#modes button{pointer-events:auto}/* Verkehrsmittel als Zeichen, ausgeschaltet blass und grau */
+#modes{left:10px;right:10px;top:10px;flex-wrap:wrap;pointer-events:none}#modes button{pointer-events:auto}
 #modes .sign,#modes .sign:hover,#modes .sign[aria-pressed=true]{padding:0;background:none;border:0;box-shadow:none}
 .sign svg{display:block;transition:opacity .15s;opacity:.4;filter:grayscale(1)}.sign[aria-pressed=true] svg{opacity:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 #zoom{right:10px;bottom:10px;flex-direction:column}#zoom button{font-size:20px;padding:0}
@@ -52,9 +52,10 @@ footer a{display:inline-block}
 const $=id=>document.getElementById(id),doc=document.documentElement,cv=$('map'),g=cv.getContext('2d'),q=new URLSearchParams(location.search);
 let en=false;try{const l=localStorage.getItem('mvv-abfahrt.lang');en=l?l==='en':!/^de/i.test(navigator.language||'de')}catch(e){}
 if(/^(de|en)$/.test(q.get('lang')||''))en=q.get('lang')==='en';
+const LIVE='https://s-bahn-muenchen-live.de/?mode=schematic';
 const T=(d,e)=>en?e:d,MODES=[[1,'U-Bahn','U-Bahn'],[0,'S-Bahn','S-Bahn'],[2,'Tram','Tram'],[4,'Regio','Regional']];
-let geo=false,rings=false,on={0:true,1:true,2:true,4:true},D=null,count=0,old=false;
-try{Object.assign(on,JSON.parse(localStorage.getItem('mvv-abfahrt.karte')||'{}'));geo=localStorage.getItem('mvv-abfahrt.kartenart')==='geo';rings=localStorage.getItem('mvv-abfahrt.zonen')==='1'}catch(e){}
+let geo=q.get('ansicht')==='karte',rings=false,on={0:true,1:true,2:true,4:true},D=null,count=0,old=false;
+try{Object.assign(on,JSON.parse(localStorage.getItem('mvv-abfahrt.karte')||'{}'));rings=localStorage.getItem('mvv-abfahrt.zonen')==='1'}catch(e){}
 
 // ---- Zeit: Wanduhr in München, im Zeitraffer 30-fach ----
 const SPEED=30;let fast=false,t0=Date.now(),r0=t0;
@@ -79,12 +80,13 @@ function prepare(){
 // Wege der gewählten Ansicht: Punkte, Längen und je Teilstück der Schlüssel in edges
 function arrange(){
  XY=geo?D.halte.map(h=>[(h[2]-LON*1e5)*KX,(LAT*1e5-h[1])*KY]):D.plan.map(p=>[p[0]*UNIT,p[1]*UNIT]);
- const done={},way=(i,tram)=>done[tram+i]||(done[tram+i]=(()=>{const w=D.strecken[i],pts=[XY[w[0]]],len=[0],e=[null];
-  for(let k=1;k<w.length;k++){const a=w[k-1],b=w[k],m=geo?null:D.knicke[tram+Math.min(a,b)+'|'+Math.max(a,b)];
-   if(m)(a<b?m:[...m].reverse()).forEach(p=>pts.push([p[0]*UNIT,p[1]*UNIT]));pts.push(XY[b])}
+ const done={},spot={},at=(l,h)=>{if(geo||l==='')return XY[h];const k=l+'|'+h,t=D.tramhalte[k];return t?spot[t]||(spot[t]=[t[0]*UNIT,t[1]*UNIT]):XY[h]};
+ const way=(i,l)=>done[l+'/'+i]||(done[l+'/'+i]=(()=>{const w=D.strecken[i],pts=[at(l,w[0])],len=[0],e=[null];
+  for(let k=1;k<w.length;k++){const a=w[k-1],b=w[k],m=geo?null:D.knicke[l+'|'+Math.min(a,b)+'|'+Math.max(a,b)];
+   if(m)(a<b?m:[...m].reverse()).forEach(p=>pts.push([p[0]*UNIT,p[1]*UNIT]));pts.push(at(l,b))}
   for(let k=1;k<pts.length;k++){len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));e.push(key(pts[k-1],pts[k]))}
-  return{w,pts,len,e}})());
- P.forEach(p=>p.legs=p.way.map(i=>way(i,p.mode===2?'1|':'0|')))}
+  return{w,at:w.map(h=>at(l,h)),pts,len,e}})());
+ P.forEach(p=>p.legs=p.way.map(i=>way(i,p.mode===2?p.line:'')))}
 // Fahrten des Tages und die von gestern, die nach Mitternacht noch unterwegs sind
 function dayIndex(day){let i=day-Math.round(Date.parse(D.von+'T00:00:00Z')/86400000);old=i>=D.tage;
  if(i>=D.tage)i-=7*Math.ceil((i-D.tage+1)/7);while(i<0)i+=7;return i}
@@ -98,30 +100,45 @@ function net(){const n=new Map(),deg=new Map();
  const night=x=>x!=='R'&&D.linien[x][0][0]==='N',rank=x=>x==='R'?1e6:modeOf(x)*1e4+x;
  edges=new Map();n.forEach((o,k)=>{const max=Math.max(...o.m.values());edges.set(k,{p:o.p,q:o.q,l:[...o.m.keys()].filter(x=>!night(x)&&(o.m.get(x)>=8||o.m.get(x)===max)).sort((x,y)=>rank(x)-rank(y))})});
  const seen=new Set();trips.forEach(({p})=>p.legs.forEach((l,li)=>{const id=p.way[li]+'|'+strand(p);if(seen.has(id))return;seen.add(id);
-  l.w.forEach((h,i)=>{const d=deg.get(h)||{m:new Set(),e:new Set()};d.m.add(p.mode);l.e.forEach((e,k)=>{if(e&&(l.pts[k]===XY[h]||l.pts[k-1]===XY[h]))d.e.add(e[0])});deg.set(h,d)})}));
- hubs=[...deg].map(([i,d])=>{let n=0,wide=null;d.e.forEach(k=>{const e=edges.get(k);e.l.forEach(s=>n+=modeOf(s)===2?.3:1);if(!wide||e.l.length>wide.l.length)wide=e});return{i,n,m:d.m,wide}}).sort((a,b)=>b.n-a.n);dirty=true}
+  l.w.forEach((h,i)=>{const xy=l.at[i],dk=h+'|'+xy,d=deg.get(dk)||{i:h,xy,m:new Set(),e:new Set()};d.m.add(p.mode);l.e.forEach((e,k)=>{if(e&&(l.pts[k]===xy||l.pts[k-1]===xy))d.e.add(e[0])});deg.set(dk,d)})}));
+ hubs=[...deg.values()].map(d=>{const i=d.i;let n=0,wide=null;d.e.forEach(k=>{const e=edges.get(k);e.l.forEach(s=>n+=modeOf(s)===2?.3:1);if(!wide||e.l.length>wide.l.length)wide=e});return{i,xy:d.xy,n,m:d.m,wide}}).sort((a,b)=>b.n-a.n);dirty=true}
 
 // ---- Tarifzonen: Flächen zwischen den Halten geschätzt. Halte mit zwei Zonen (M/1) liegen genau auf der Grenze ----
 let zones=null;
 const zname=z=>z===0?'M':z%1?zname(z-.5)+'/'+zname(z+.5):String(z);
 function makeZones(){
- const st=D.zonen.map((z,i)=>[XY[i][0],XY[i][1],z==null?14:z]),in_=st.filter(s=>s[2]<13);
- const lo=[0,1].map(k=>Math.min(...in_.map(s=>s[k]))-9000),hi=[0,1].map(k=>Math.max(...in_.map(s=>s[k]))+9000);
- const N=220,dx=(hi[0]-lo[0])/N,dy=(hi[1]-lo[1])/N,F=[];
- const at=(x,y)=>{const n=[];st.forEach(s=>{const d=(s[0]-x)**2+(s[1]-y)**2;if(n.length<7||d<n[6][0]){n.push([d,s[2]]);n.sort((a,b)=>a[0]-b[0]);if(n.length>7)n.pop()}});
-  let w=0,v=0;n.forEach(([d,z])=>{const k=1/(d+2e4)**1.3;w+=k;v+=k*z});return v/w+Math.max(0,Math.sqrt(n[0][0])-6000)/2500};
- for(let j=0;j<=N;j++){F.push([]);for(let i=0;i<=N;i++)F[j].push(i&&j&&i<N&&j<N?at(lo[0]+i*dx,lo[1]+j*dy):20)}
- // Höhenlinien (Marching Squares), zu geschlossenen Zügen verkettet
- const path=lv=>{const nx=new Map(),P=new Path2D(),pt=(i,j,k,l)=>{const a=F[j][i],b=F[l][k],t=(lv-a)/(b-a);return[lo[0]+(i+(k-i)*t)*dx,lo[1]+(j+(l-j)*t)*dy]};
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],b=c.map(([x,y])=>F[y][x]<=lv),cross=[];
-   for(let e=0;e<4;e++){const f=(e+1)%4;if(b[e]!==b[f]){const[u,v]=[c[e],c[f]].sort((p,q)=>p[1]-q[1]||p[0]-q[0]);cross.push({k:u+'-'+v,p:pt(u[0],u[1],v[0],v[1]),in:b[e]})}}
-   // innen liegt immer auf derselben Seite, so passen Anfang und Ende aneinander
-   for(let e=0;e<cross.length;e++)if(cross[e].in){const to=cross[(e+1)%cross.length];nx.set(cross[e].k,{to:to.k,p:cross[e].p})}}
-  while(nx.size){let[k,v]=nx.entries().next().value,first=true;while(v){nx.delete(k);first?P.moveTo(...v.p):P.lineTo(...v.p);first=false;k=v.to;v=nx.get(k)}P.closePath()}return P};
- // Beschriftung in drei Richtungen, mitten in der jeweiligen Zone
- const tags=[];[-1.95,2.6,.55].forEach(a=>{let from=null;const c=Math.cos(a),n=Math.sin(a);for(let d=0,z=0;d<130000&&z<13;d+=300){const v=at(c*d,n*d);if(Math.round(v)>z||v>12.5){if(from!==null)tags.push([c*(from+d)/2,n*(from+d)/2,z]);from=d;z=Math.round(v)}else if(from===null)from=d}});
- zones={paths:[...Array(13).keys()].map(k=>path(k+.5)),tags:tags.filter((t,i)=>t[2]||i===tags.findIndex(x=>!x[2]))}}
-const ZC={l:['#ffffff','#f8f1c9','#f6d9d6','#d9e8f6','#d8e6cf','#fbe6cb','#dcdcf0'],d:['#26262c','#3a3617','#3d2020','#1a2f42','#1f3320','#3d2c14','#28264a']};
+ // Je Grenze (0 = M|1 … 5 = 5|6, 6 = außen) ein Abstand für 180 Richtungen um den Marienplatz. Mehrere Halte
+ // hintereinander können zu zwei Zonen gehören (M/1), die Grenze läuft dann mitten hindurch
+ const N=180,c0=XY[D.halte.findIndex(h=>h[0]==='Marienplatz')],st=[];
+ hubs.forEach(h=>{const z=D.zonen[h.i];if(z==null||z>9)return;const x=h.xy[0]-c0[0],y=h.xy[1]-c0[1],r=Math.hypot(x,y);if(r>1)st.push({r,z,x:h.xy[0],y:h.xy[1],a:((Math.atan2(y,x)/2/Math.PI+1)*N)%N})});
+ const near=(s,i,w)=>{const d=Math.abs(s.a-i);return Math.min(d,N-d)<=w},blur=(q,s)=>q.map((_,i)=>{let v=0,w=0;for(let d=-Math.ceil(3*s);d<=3*s;d++){const g=Math.exp(-d*d/2/s/s);v+=g*q[(i+d+N*2)%N];w+=g}return v/w});
+ const R=[...Array(7).keys()].map(k=>{let q=[...Array(N).keys()].map(i=>{const l=st.filter(s=>near(s,i,3)),mid=l.filter(s=>s.z===k+.5).map(s=>s.r),lo=Math.max(0,...l.filter(s=>s.z<=k).map(s=>s.r)),hi=Math.min(1e9,...l.filter(s=>s.z>k+.5&&s.r>lo).map(s=>s.r));
+   return mid.length?(Math.min(...mid)+Math.max(...mid))/2:lo&&hi<1e9&&hi-lo<9000?(lo+hi)/2:null});
+  if(q.every(v=>v===null))q=Array(N).fill(40000);
+  q=q.map((v,i)=>{if(v!==null)return v;let a=1,b=1;while(q[(i-a+N)%N]===null)a++;while(q[(i+b)%N]===null)b++;return(q[(i-a+N)%N]*b+q[(i+b)%N]*a)/(a+b)});return blur(q,5)});
+ const gap=250;for(let it=0;it<110;it++){st.forEach(s=>{const go=(k,d)=>{for(let i=-9;i<=9;i++)R[k][(Math.round(s.a)+i+N)%N]+=d*Math.exp(-i*i/(it<72?22:7))},r=k=>R[k][Math.round(s.a)%N];
+   const inn=Math.floor(s.z),out=Math.ceil(s.z);                          // liegt innerhalb der Grenze seiner äußeren, außerhalb der seiner inneren Zone
+   if(out<7){const d=s.r+gap-r(out);if(d>0)go(out,d)}if(inn>0&&inn<8){const d=s.r-gap-r(inn-1);if(d<0)go(inn-1,d)}});
+  if(it<72)R.forEach((q,k)=>R[k]=blur(q,1.6));for(let k=1;k<7;k++)for(let i=0;i<N;i++)R[k][i]=Math.max(R[k][i],R[k-1][i]+(it<72?1200:500))}
+ const pt=(k,i)=>{const a=i/N*2*Math.PI;return[c0[0]+Math.cos(a)*R[k][(i+N)%N],c0[1]+Math.sin(a)*R[k][(i+N)%N]]};
+ // Im Plan gerade Kanten und 45-Grad-Ecken: Kurve auf wenige Eckpunkte vereinfachen, dann waagerecht, senkrecht oder
+ // schräg verbinden. Von den Möglichkeiten gewinnt die, bei der die wenigsten Halte auf der falschen Seite liegen
+ const T8=Math.tan(Math.PI/8),inside=(q,x,y)=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if(a[1]>y!==b[1]>y&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+ const wrong=(k,q)=>st.reduce((n,s)=>{const i=inside(q,s.x,s.y);return n+(s.z<=k+.01&&!i||s.z>=k+.99&&i?1:0)},0);
+ const elbow=(a,b,first)=>{const dx=b[0]-a[0],dy=b[1]-a[1],m=Math.min(Math.abs(dx),Math.abs(dy)),X=Math.sign(dx),Y=Math.sign(dy);if(m<60||Math.abs(Math.abs(dx)-Math.abs(dy))<60)return[a];
+  return[a,first?[a[0]+X*m,a[1]+Y*m]:[b[0]-X*m,b[1]-Y*m]]};
+ const octi=k=>{let best=null,bw=1e9;for(const step of [15,12,10,9,6,5])for(let o=0;o<step;o+=Math.max(1,Math.floor(step/5))){
+   const v=[];for(let i=o;i<N+o;i+=step){const p=pt(k,i%N);v.push(p.map(c=>Math.round(c/350)*350))}
+   for(const mode of [0,1,2]){let q=[];v.forEach((a,i)=>{const b=v[(i+1)%v.length],out=t=>{const e=elbow(a,b,t)[1]||a;return Math.hypot(e[0]-c0[0],e[1]-c0[1])};q.push(...elbow(a,b,mode===2?out(true)>out(false):!!mode))});
+    // gleiche Richtung hintereinander zusammenfassen
+    q=q.filter((p,i)=>{const a=q[(i+q.length-1)%q.length],b=q[(i+1)%q.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e3});
+    const w=wrong(k,q)*100+q.length;if(w<bw){bw=w;best=q}}}return best};
+ const paths=R.map((_,k)=>{const P=new Path2D();if(geo){const m=i=>{const a=pt(k,i),b=pt(k,i+1);return[(a[0]+b[0])/2,(a[1]+b[1])/2]};P.moveTo(...m(N-1));for(let i=0;i<N;i++)P.quadraticCurveTo(...pt(k,i),...m(i))}
+  else{const q=octi(k),n=q.length,mid=[(q[n-1][0]+q[0][0])/2,(q[n-1][1]+q[0][1])/2];P.moveTo(...mid);q.forEach((p,i)=>{const a=q[(i+n-1)%n],b=q[(i+1)%n];P.arcTo(...p,...b,Math.min(1500,Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(b[0]-p[0],b[1]-p[1]))/2/T8*.45))})}
+  P.closePath();return P});
+ const tags=[];[Math.round(N*.31),Math.round(N*.94),Math.round(N*.69)].forEach((i,n)=>R.forEach((q,k)=>{if(!k&&n)return;const r=k?(q[i]+R[k-1][i])/2:q[i]*.82,a=i/N*2*Math.PI;tags.push([c0[0]+Math.cos(a)*r,c0[1]+Math.sin(a)*r,k])}));
+ zones={paths,tags}}
+const ZC={l:['#ffffff','#f7f3cd','#f2d3d0','#ddeaf7','#d2ddc7','#feebd3','#d3daf0'],d:['#2b2b31','#3b3817','#432224','#1c3246','#22371f','#432f14','#2a2c52']},ZT=['#00678d','#b5a900','#b70838','#4fb0dd','#007732','#f39200','#3f6fb0'];
 
 // ---- Ansicht ----
 let W=0,H=0,dpr=1,scale=.03,cx=0,cy=0,dirty=true,base=document.createElement('canvas');
@@ -140,7 +157,7 @@ const lw=()=>Math.max(1.4,Math.min(5,detail()*55));
 const beside=e=>e.l.filter(s=>on[modeOf(s)]);
 function shift(e,s){if(!e)return 0;const l=beside(e),i=l.indexOf(s);return i<0?0:(i-(l.length-1)/2)*(lw()+.6)}
 function drawBase(){const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.fillStyle=C.bg;b.fillRect(0,0,W,H);b.lineCap='round';
- if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=12;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k>6?(k-1)%6+1:k];b.fill(zones.paths[k],'evenodd')}b.restore()}
+ if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=6;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k];b.fill(zones.paths[k])}b.restore()}
  const w=lw(),big=C.dark?.95:.9;
  // Jede Linie in einem Zug: Stücke am Knick mit einem Bogen verbinden, auch wenn sie im Bündel den Platz wechselt
  const ends=new Map(),segs=[];                                       // Linie|Punkt -> Enden der Stücke dort
@@ -165,22 +182,24 @@ function drawBase(){const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0
   b.strokeStyle=stroke(s);b.globalAlpha=tram?.62:big;b.lineWidth=tram?w*.8:w;b.stroke()});
  b.globalAlpha=1;
  // Halte und Namen, wichtige zuerst, ohne Überlappung
- if(rings){b.textAlign='center';b.textBaseline='middle';b.font='700 15px Raleway,system-ui,sans-serif';const set=[];zones.tags.forEach(([x,y,z])=>{const X=sx(x),Y=sy(y);if(set.some(t=>Math.hypot(t[0]-X,t[1]-Y)<34))return;set.push([X,Y]);b.beginPath();b.arc(X,Y,13,0,7);b.fillStyle=C.fg;b.fill();b.fillStyle=C.bg;b.fillText(zname(z),X,Y+1)});b.textAlign='left'}
+ if(rings){b.textAlign='center';b.textBaseline='middle';b.font='700 15px Raleway,system-ui,sans-serif';const set=[];zones.tags.forEach(([x,y,z])=>{const X=sx(x),Y=sy(y);if(set.some(t=>Math.hypot(t[0]-X,t[1]-Y)<34))return;set.push([X,Y]);b.beginPath();b.arc(X,Y,14,0,7);b.fillStyle=ZT[z];b.fill();b.lineWidth=1.5;b.strokeStyle='#fff';b.stroke();b.fillStyle='#fff';b.fillText(zname(z),X,Y+1)});b.textAlign='left'}
  const boxes=[],named=new Set(),vis=hubs.filter(h=>[...h.m].some(m=>on[m]));
- vis.forEach(h=>{const tram=h.m.size===1&&h.m.has(2);if(tram&&detail()<.06)return;const x=sx(XY[h.i][0]),y=sy(XY[h.i][1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
+ // Tramhalt und Bahnhof desselben Namens mit einem Steg verbinden
+ if(detail()>=.045){const first=new Map();b.strokeStyle=C.mute;b.lineWidth=2;vis.forEach(h=>{const f=first.get(h.i);if(!f){first.set(h.i,h);return}b.beginPath();b.moveTo(sx(f.xy[0]),sy(f.xy[1]));b.lineTo(sx(h.xy[0]),sy(h.xy[1]));b.stroke()})}
+ vis.forEach(h=>{const tram=h.m.size===1&&h.m.has(2);if(tram&&detail()<.045)return;const x=sx(h.xy[0]),y=sy(h.xy[1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
   const r=Math.max(1.6,Math.min(6,detail()*(tram?40:70)));
   // Halt quer über alle Linien des breitesten Bündels
   const e=h.wide,k=e?Math.max(0,(beside(e).length-1)/2*(w+.6)-r*.3):0,L=e?Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])||1:1,ux=e?-(e.q[1]-e.p[1])/L*k:0,uy=e?(e.q[0]-e.p[0])/L*k:0;
   [[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(x-ux,y-uy);b.lineTo(x+ux+.01,y+uy);b.strokeStyle=c;b.lineWidth=z;b.stroke()})});
  b.font='600 12px Raleway,system-ui,sans-serif';b.textBaseline='middle';b.lineJoin='round';
- vis.forEach(h=>{const tram=h.m.size===1&&h.m.has(2);if(detail()<(tram?(on[0]||on[1]?.14:.05):h.n>=6?.012:.028))return;const x0=sx(XY[h.i][0]),y0=sy(XY[h.i][1]);if(x0<-80||x0>W+80||y0<-20||y0>H+20)return;
-  const spot=x0.toFixed()+'|'+y0.toFixed();if(named.has(spot))return;named.add(spot);        // Hbf und Hauptbahnhof (U) liegen im Plan übereinander
+ vis.forEach(h=>{const tram=h.m.size===1&&h.m.has(2);if(detail()<(tram?(on[0]||on[1]?.14:.05):h.n>=6?.012:.028))return;const x0=sx(h.xy[0]),y0=sy(h.xy[1]);if(x0<-80||x0>W+80||y0<-20||y0>H+20)return;
+  const spot=x0.toFixed()+'|'+y0.toFixed();if(named.has(spot)||named.has(h.i))return;named.add(spot);        // Hbf und Hauptbahnhof (U) liegen im Plan übereinander
 
   const t=D.halte[h.i][0].replace(/^München /,'').replace(/ \(.*\)$/,'').replace(/^.*, /,''),tw=b.measureText(t).width;
   // neben das Linienbündel: rechts oben, sonst rechts unten, links oben, links unten
   const e=h.wide,n=e?beside(e).length*(w+.6)/2:0,L=e?Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])||1:1,ox=e?Math.abs(e.q[1]-e.p[1])/L*n+6:7,oy=e?Math.abs(e.q[0]-e.p[0])/L*n+9:9;
   for(const [fx,fy] of [[1,-1],[1,1],[-1,-1],[-1,1]]){const x=fx>0?x0+ox:x0-ox-tw,y=y0+fy*oy,k=[x-3,y-8,x+tw+3,y+8];
-   if(boxes.some(o=>k[0]<o[2]&&k[2]>o[0]&&k[1]<o[3]&&k[3]>o[1]))continue;boxes.push(k);
+   if(boxes.some(o=>k[0]<o[2]&&k[2]>o[0]&&k[1]<o[3]&&k[3]>o[1]))continue;boxes.push(k);named.add(h.i);
    b.lineWidth=rings?2.5:4;b.strokeStyle=rings?(C.dark?'rgba(0,0,0,.65)':'rgba(255,255,255,.75)'):C.bg;b.strokeText(t,x,y);b.fillStyle=C.mute;b.fillText(t,x,y);break}});dirty=false}
 
 // ---- Fahrzeuge ----
@@ -193,10 +212,11 @@ function place(tr,sec){const p=tr.p,t=sec-tr.s;if(t<0||t>p.dur)return null;let i
  const a=pts[k-1],b=pts[k],s=len[k]-len[k-1]||1,u=Math.max(0,Math.min(1,(L-len[k-1])/s)),dx=(b[0]-a[0])/s,dy=(b[1]-a[1])/s;
  const o=shift(edges.get(e[k][0]),strand(p))*e[k][1];
  return{x:sx(a[0]+(b[0]-a[0])*u)-dy*o,y:sy(a[1]+(b[1]-a[1])*u)+dx*o,dx,dy,next:t<p.dep[i]&&i?i:i+1}}
-function badge(c,x,y,l,w,h,fs){const r=l[1]===0?h/2:l[1]===1?0:3;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r);c.fillStyle='#'+l[2];c.fill();
+// Fläche halb durchsichtig, damit Halte und Namen darunter lesbar bleiben; die Nummer bleibt kräftig
+function badge(c,x,y,l,w,h,fs,solid){c.globalAlpha=solid||!fs?1:.62;const r=l[1]===0?h/2:l[1]===1?0:3;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r);c.fillStyle='#'+l[2];c.fill();
  if(l[2]!==l[3]){c.save();c.clip();c.beginPath();c.moveTo(x-w/2,y+h/2);c.lineTo(x+w/2,y+h/2);c.lineTo(x+w/2,y-h/2);c.fillStyle='#'+l[3];c.fill();c.restore();c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r)}
  c.lineWidth=l[2]==='FFFFFF'?2:1;c.strokeStyle=l[2]==='FFFFFF'?'#'+l[4]:C.dark?'rgba(255,255,255,.75)':'rgba(255,255,255,.95)';c.stroke();
- if(fs){c.fillStyle='#'+l[4];c.font='700 '+fs+'px Raleway,system-ui,sans-serif';c.fillText(l[0],x,y+.5)}}
+c.globalAlpha=1;if(fs){c.fillStyle='#'+l[4];c.font='700 '+fs+'px Raleway,system-ui,sans-serif';c.fillText(l[0],x,y+.5)}}
 const ORDER={2:0,1:1,4:2,0:3};
 function frame(){const now=simNow(),{day,sec}=wall(now);
  if(day!==tripDay){load(day);activeAt=-1;texts()}
@@ -221,8 +241,8 @@ function frame(){const now=simNow(),{day,sec}=wall(now);
   if(!p.k){const r=Math.min(w/2/Math.max(.01,Math.abs(p.dx)),h/2/Math.max(.01,Math.abs(p.dy)))+6,ax=x+p.dx*r,ay=y+p.dy*r;   // Pfeil in Fahrtrichtung
    g.beginPath();g.moveTo(ax,ay);g.lineTo(ax-p.dx*6-p.dy*4,ay-p.dy*6+p.dx*4);g.lineTo(ax-p.dx*6+p.dy*4,ay-p.dy*6-p.dx*4);g.fillStyle=C.fg;g.fill()}
   if(sel===p.t){g.beginPath();g.arc(x,y,w/2+7,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()}
-  badge(g,x,y,p.l,w,h,fs);p.x=x;p.y=y});
- if(selStop!==null){g.beginPath();g.arc(sx(XY[selStop][0]),sy(XY[selStop][1]),12,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()}}
+  badge(g,x,y,p.l,w,h,fs,sel===p.t);p.x=x;p.y=y});
+ if(selStop!==null)hubs.forEach(h=>{if(h.i!==selStop)return;g.beginPath();g.arc(sx(h.xy[0]),sy(h.xy[1]),12,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()})}
 let last=0;function loop(t){if(t-last>32&&!document.hidden){last=t;frame()}requestAnimationFrame(loop)}
 
 // ---- Auskunft zu Fahrzeug oder Halt ----
@@ -242,10 +262,10 @@ function info(sec){
   l.sort((a,b)=>a[0]-b[0]);const rows=l.slice(0,10).map(([d,t])=>el('li',{},tag(D.linien[t.p.line]),el('span',{textContent:D.ziele[t.p.dest]}),el('span',{textContent:hm(d)})));
   if(!rows.length)rows.push(el('li',{textContent:T('In den nächsten zwei Stunden fährt hier nichts.','Nothing departs here in the next two hours.')}));
   // Zustand der Aufzüge und Rolltreppen: Die MVG lässt keine Abfrage von fremden Seiten zu, darum nur ein Link
-  show([el('b',{textContent:D.halte[selStop][0]}),...(D.zonen[selStop]==null?[]:[el('span',{className:'zone',textContent:'Zone '+zname(D.zonen[selStop])})])],rows,!hubs.find(h=>h.i===selStop).m.has(1)?null:el('a',{className:'lift',target:'_blank',rel:'noopener',
+  show([el('b',{textContent:D.halte[selStop][0]}),...(D.zonen[selStop]==null?[]:[el('span',{className:'zone',textContent:'Zone '+zname(D.zonen[selStop])})])],rows,!hubs.some(h=>h.i===selStop&&h.m.has(1))?null:el('a',{className:'lift',target:'_blank',rel:'noopener',
    href:'https://www.mvg.de/ueber-die-mvg/unser-engagement/barrierefreiheit/zoom.html'+(en?'?lang=en':''),textContent:T('Aufzüge und Rolltreppen: Status bei der MVG ↗','Lifts and escalators: status at MVG ↗')}))}}
 function tap(x,y){let best=null,d=22;shown.forEach(p=>{const k=Math.hypot(p.x-x,p.y-y);if(k<=d){d=k;best=p.t}});let st=null,ds=d<10?0:20;
- if(!best||d>=10)hubs.forEach(h=>{if(![...h.m].some(m=>on[m])||(h.m.size===1&&h.m.has(2)&&detail()<.06))return;const k=Math.hypot(sx(XY[h.i][0])-x,sy(XY[h.i][1])-y);if(k<ds&&k<d){ds=k;st=h.i}});
+ if(!best||d>=10)hubs.forEach(h=>{if(![...h.m].some(m=>on[m])||(h.m.size===1&&h.m.has(2)&&detail()<.045))return;const k=Math.hypot(sx(h.xy[0])-x,sy(h.xy[1])-y);if(k<ds&&k<d){ds=k;st=h.i}});
  sel=st===null?best:null;selStop=st;$('info').scrollTop=0;if(sel||st!==null)info(wall(simNow()).sec);else close()}
 
 // ---- Bedienung: ziehen, zwei Finger, Rad, Tasten ----
@@ -268,8 +288,7 @@ const SIGN={0:`<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true
  1:box(44,'#0065ae',`<path ${pen} d="M13.8 8.5V24.6a8.2 8.2 0 0 0 16.4 0V8.5"/>`),2:box(60,'#d82020',word(30,21,'Tram')),4:box(44,'#36387d',word(22,31,'R'))};
 MODES.forEach(([m])=>{const b=el('button',{type:'button',className:'sign',innerHTML:SIGN[m]});
  b.onclick=()=>{on[m]=!on[m];try{localStorage.setItem('mvv-abfahrt.karte',JSON.stringify(on))}catch(e){}if(sel&&!on[sel.p.mode])close();dirty=true;activeAt=-1;texts()};$('modes').append(b)});
-{const b=el('button',{type:'button',id:'geoBtn'});b.onclick=()=>{geo=!geo;try{localStorage.setItem('mvv-abfahrt.kartenart',geo?'geo':'plan')}catch(e){}if(D){arrange();net();zones=null}home();texts()};$('modes').append(b);
- const z=el('button',{type:'button',id:'zoneBtn'});z.onclick=()=>{rings=!rings;try{localStorage.setItem('mvv-abfahrt.zonen',rings?'1':'0')}catch(e){}dirty=true;texts()};$('modes').insertBefore(z,b)}
+{const z=el('button',{type:'button',id:'zoneBtn'});z.onclick=()=>{rings=!rings;try{localStorage.setItem('mvv-abfahrt.zonen',rings?'1':'0')}catch(e){}dirty=true;texts()};$('modes').append(z)}
 
 // ---- Texte, Sprache, Darstellung ----
 // Bekannte Lücken im Datensatz des MVV nennen
@@ -279,12 +298,13 @@ function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München'
  $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.','<b>Old timetable:</b> the data has expired, an earlier week is shown.')
   :T('<b>Nach Fahrplan berechnet, nicht live.</b> Verspätungen und Ausfälle sind nicht zu sehen.'+gap(),'<b>Calculated from the timetable, not live.</b> Delays and cancellations are not shown.'+gap());
  [...$('modes').children].slice(0,4).forEach((b,i)=>{const n=MODES[i][en?2:1];b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',on[MODES[i][0]])});$('modes').setAttribute('aria-label',T('Verkehrsmittel','Modes'));
- $('zoneBtn').textContent=T('Zonen','Zones');$('zoneBtn').title=T('Tarifzonen','Fare zones');$('zoneBtn').setAttribute('aria-pressed',rings);$('geoBtn').textContent=geo?T('Streckenplan','Network plan'):T('Echte Lage','Real map');
+ $('zoneBtn').textContent=T('Zonen','Zones');$('zoneBtn').title=T('Tarifzonen','Fare zones');$('zoneBtn').setAttribute('aria-pressed',rings);
  $('fast').textContent=fast?T('Jetzt','Now'):T('Zeitraffer','Time-lapse');$('fast').setAttribute('aria-pressed',fast);
  [['zin','Vergrößern','Zoom in'],['zout','Verkleinern','Zoom out'],['home','München zeigen','Show Munich']].forEach(([i,d,e])=>{$(i).title=T(d,e);$(i).setAttribute('aria-label',T(d,e))});
  cv.setAttribute('role','application');cv.setAttribute('aria-label',T('Karte. Pfeiltasten verschieben, Plus und Minus zoomen.','Map. Arrow keys move, plus and minus zoom.'));
  $('foot').innerHTML=T('Privates Projekt, kein offizielles Angebot. ','Private project, not an official service. ')
-  +'<a href="https://s-bahn-muenchen-live.de/?mode=schematic" target="_blank" rel="noopener">'+T('Live-Karte der S-Bahn München','Live map of S-Bahn München')+' ↗</a><br>'
+  // Echtzeit gibt es nur dort. Für eine eigene bräuchte es einen Schlüssel von geOps
+  +'<a href="'+LIVE+'" target="_blank" rel="noopener">'+T('S-Bahn live, Karte der S-Bahn München','S-Bahn live, map of S-Bahn München')+' ↗</a><br>'
   +T('Daten: ','Data: ')+'Münchner Verkehrs- und Tarifverbund GmbH (MVV), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY</a>'+(D?', GTFS '+D.version:'')+T(', bearbeitet',', modified')+' · <a href="../?lang='+(en?'en':'de')+'">'+T('Projektseite','Project page')+'</a>'}
 $('langBtn').onclick=()=>{en=!en;try{localStorage.setItem('mvv-abfahrt.lang',en?'en':'de')}catch(e){}texts();if(D)info(wall(simNow()).sec)};
 $('themeBtn').onclick=()=>{const t=C.dark?'light':'dark';doc.setAttribute('data-theme',t);try{localStorage.setItem('mvv-abfahrt.theme',t)}catch(e){}colors()};
