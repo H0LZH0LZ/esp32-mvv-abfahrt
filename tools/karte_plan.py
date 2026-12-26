@@ -114,6 +114,9 @@ Heimeranplatz; Harras; Mittersendling; Siemenswerke; Solln; Deisenhofen; Sauerla
 Landshut Hbf; Landshut Süd; Geisenhausen; Vilsbiburg; Aich (Niederbay); Egglkofen; Neumarkt-St. Veit; Rohrbach (Oberbay); Mühldorf: RB46 RB45 RB44
 """
 
+# Isar im Plan, selbst entworfen, auch in web/karte.html. Die Busse müssen auf ihrer Seite bleiben
+ISAR = [(44, -38.5), (8, -38.5), (5.5, -36), (5.5, -9.9), (2.6, -7), (2.6, 3.4), (-7.95, 13.95), (-7.95, 41), (-5, 44), (-5, 57)]
+
 # Tram: gleiche Regeln, vorn die Linien, für die die Kette gilt. Ein Tramhalt darf neben dem gleichnamigen Bahnhof liegen
 # und je Linie woanders (Karlsplatz oben und unten). Liegen zwei Linien auf demselben Weg, brauchen sie dieselben Knicke
 TRAM = """
@@ -269,76 +272,11 @@ def place_rest(geo, pos):
         near = sorted((math.dist(g, k), k, p) for k, p in known)[:8]
         w = [1 / (d + 60) ** 2 for d, _, _ in near]
         far = near[0][0]
-        zoom = scale * (2.2 if far < 6000 else 1)          # Innenstadt ist im Plan größer als das Umland
+        # Maßstab der Umgebung: wie weit liegen die nächsten festen Halte im Plan und wirklich auseinander?
+        pairs = sorted(math.dist(p, q) / math.dist(k, l) for i, (_, k, p) in enumerate(near) for _, l, q in near[:i] if math.dist(k, l) > 300)
+        zoom = pairs[len(pairs) // 2] if pairs else scale
+        zoom = min(max(zoom, scale * (1.3 if far < 6000 else 1.6)), scale * 4)
         x, y = (sum(a * (p[c] + (g[c] - k[c]) * zoom) for a, (_, k, p) in zip(w, near)) / sum(w) for c in (0, 1))
         out[n] = (round(x, 2), round(y, 2))
     return out
 
-
-def elbow(a, b):
-    """Die zwei Wege von a nach b mit einem Knick: erst schräg, dann gerade, und umgekehrt"""
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    m = min(abs(dx), abs(dy))
-    if m < 0.02 or abs(abs(dx) - abs(dy)) < 0.02:
-        return [[a, b]]
-    sx, sy = math.copysign(m, dx), math.copysign(m, dy)
-    return [[a, (round(a[0] + sx, 3), round(a[1] + sy, 3)), b], [a, (round(b[0] - sx, 3), round(b[1] - sy, 3)), b]]
-
-
-def to_path(p, path):
-    best = 1e9
-    for a, b in zip(path, path[1:]):
-        n = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
-        t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / n)) if n else 0
-        best = min(best, math.dist(p, (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)))
-    return best
-
-
-def buses(runs, warp, pos):
-    """Busse: Zwischen Halten, die schon einen Platz haben (Bahnhöfe, Tram, andere Buslinien), läuft die Linie mit
-    höchstens einem Knick, die übrigen Halte verteilen sich gleichmäßig darauf. Weicht der Bus davon zu weit ab, wird der
-    entfernteste Halt zum Zwischenziel. runs: Haltefolgen, wichtigste zuerst; warp: ungefähre Lage; pos wird ergänzt"""
-    bends = {}
-
-    def lay(stops):
-        a, b, free = pos[stops[0]], pos[stops[-1]], stops[1:-1]
-        ways = elbow(a, b)
-        path = min(ways, key=lambda w: sum(to_path(warp[s], w) for s in free))
-        if free:
-            far = max(free, key=lambda s: to_path(warp[s], path))
-            if to_path(warp[far], path) > 1.6 or math.dist(a, b) < 0.22 * (len(free) + 1):
-                if math.dist(a, b) < 0.22 * (len(free) + 1):
-                    far = max(free, key=lambda s: math.dist(warp[s], a) + math.dist(warp[s], b))
-                pos[far] = tuple(round(c * 2) / 2 for c in warp[far])
-                k = stops.index(far)
-                lay(stops[:k + 1])
-                lay(stops[k:])
-                return
-        at = [0]
-        for p, q in zip(path, path[1:]):
-            at.append(at[-1] + math.dist(p, q))
-        spots = [0]
-        for i, s in enumerate(free):
-            d = at[-1] * (i + 1) / (len(free) + 1)
-            k = max(m for m in range(len(at) - 1) if at[m] <= d)
-            f = (d - at[k]) / ((at[k + 1] - at[k]) or 1)
-            pos[s] = tuple(round(path[k][c] + (path[k + 1][c] - path[k][c]) * f, 3) for c in (0, 1))
-            spots.append(d)
-        spots.append(at[-1])
-        if len(path) == 3:
-            for (x, dx), (y, dy) in zip(zip(stops, spots), zip(stops[1:], spots[1:])):
-                if dx + 1e-6 < at[1] < dy - 1e-6 and (y, x) not in bends:
-                    bends.setdefault((x, y), [path[1]])
-
-    for run in runs:
-        for end in (run[0], run[-1]):
-            pos.setdefault(end, tuple(round(c * 2) / 2 for c in warp[end]))
-        i = 0
-        while i < len(run) - 1:
-            j = i + 1
-            while run[j] not in pos:
-                j += 1
-            if j > i + 1 or ((run[i], run[j]) not in bends and (run[j], run[i]) not in bends):
-                lay(run[i:j + 1])
-            i = j
-    return bends

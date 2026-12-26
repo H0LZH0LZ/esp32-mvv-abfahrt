@@ -68,6 +68,7 @@ def main():
     (site / "karte").mkdir(exist_ok=True)
     (site / "karte/index.html").write_text(read("web/karte.html").replace("/*CSS*/", css), encoding="utf-8")
     shutil.copy(ROOT / "web/karte-daten.json", site / "karte/karte-daten.json")
+    shutil.copy(ROOT / "web/karte-busse.json", site / "karte/karte-busse.json")
     shutil.copy(ROOT / "web/haltestellen.json", site / "demo/haltestellen.json")
 
 

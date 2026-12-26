@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Erzeugt web/karte-daten.json für die Fahrplankarte: S-Bahn, U-Bahn, Tram, Regionalzug,
-Münchner Busse, ExpressBus und Nachtbus aus den offenen Daten des MVV.
+"""Erzeugt web/karte-daten.json und web/karte-busse.json für die Fahrplankarte: S-Bahn, U-Bahn, Tram, Regionalzug,
+Münchner Busse, Regionalbus, ExpressBus und Nachtbus aus den offenen Daten des MVV.
 
     python3 tools/make_map.py gesamt_gtfs.zip Haltestellen_Tarifzonen.csv
 
@@ -21,6 +21,8 @@ Aufbau der Ausgabe (Zeiten in Sekunden):
   linien   [[Name, Art, Hintergrund, zweite Farbe, Schrift], …]   Art: 0 S, 1 U, 2 Tram, 3 Bus, 4 Regio, 5 ExpressBus, 6 Nachtbus
   strecken [[Halt, …], …]                                  Weg zwischen zwei Halten, samt durchfahrener Stationen
   muster   [[Linie, Ziel, [Halt, …], [Fahrzeit, Standzeit, Strecke, …], {Kalender: [Startzeiten, je Differenz zur vorigen]}], …]
+  karte-busse.json hat dieselben Listen und zählt alle Nummern weiter, die Karte lädt sie erst mit der Bus- oder Nachtkarte.
+  Dort steht bei Halten, die für eine ganze Gemeinde stehen, [Name, 1]
   kalender ["1011…", …]                                    ein Zeichen je Tag ab "von"
 """
 import collections
@@ -35,11 +37,13 @@ import sys
 import zipfile
 from pathlib import Path
 
+import karte_bus
 import karte_plan
 
+BUS = (3, 5, 6, 8)                       # 8 Regional- und Stadtbus im Umland
 ROOT = Path(__file__).resolve().parent.parent
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-BASE = {3: ("005262", "FFFFFF"), 5: ("2B8A7D", "FFFFFF"), 6: ("33468C", "FFFFFF"), 0: ("408335", "FFFFFF"), 1: ("0065AE", "FFFFFF"), 2: ("D82020", "FFFFFF"), 4: ("36387D", "FFFFFF")}
+BASE = {3: ("005262", "FFFFFF"), 5: ("2B8A7D", "FFFFFF"), 6: ("33468C", "FFFFFF"), 8: ("7B5EA7", "FFFFFF"), 0: ("408335", "FFFFFF"), 1: ("0065AE", "FFFFFF"), 2: ("D82020", "FFFFFF"), 4: ("36387D", "FFFFFF")}
 
 
 def colors():
@@ -80,13 +84,15 @@ def main():
     routes = {}
     for r in rows("routes.txt"):
         name, kind = r["route_short_name"].replace(" ", ""), r["route_type"]
-        if kind == "3":                    # Münchner Stadt- und MetroBus, ExpressBus, Nachtbus; keine Regionalbusse
+        if kind == "3":                    # Rufbusse (AST, FLEX) und Verstärker (E) fehlen
             if re.fullmatch(r"X\d+", name):
                 routes[r["route_id"]] = (name, 5)
             elif re.fullmatch(r"N\d+", name) and name != "N19":
                 routes[r["route_id"]] = (name, 6)
             elif r["route_color"] == "000000" and re.fullmatch(r"[5-9]\d|1\d\d", name):
                 routes[r["route_id"]] = (name, 3)
+            elif re.fullmatch(r"\d+[A-Z]?", name) and "FLEX" not in r["route_id"]:
+                routes[r["route_id"]] = (name, 8)
         else:
             routes[r["route_id"]] = (name, 4 if kind == "2" else 1 if kind == "1" else 0 if re.fullmatch(r"S\d+", name) else 2)
     trips, both = {}, collections.defaultdict(set)
@@ -116,22 +122,96 @@ def main():
         (_, la, lo), (_, lb, lp) = place[a], place[b]
         return math.hypot(la - lb, (lo - lp) * math.cos(la / 1e5 * math.pi / 180))
 
+    for l in times.values():
+        l.sort()
+        l[:] = [x for i, x in enumerate(l) if not i or x[3] != l[i - 1][3]]
+
+    # Umland: für ExpressBus und Regionalbus ein Punkt je Gemeinde, bei Gemeinden mit Bahnhof der nächste Bahnhof. Halte,
+    # an denen Münchner Busse halten, und alle in München bleiben einzeln. Fahrten innerhalb einer Gemeinde entfallen
+    pos, bends, tram, static = karte_plan.layout()
+    town, by_name = {}, {}
+    with open(sys.argv[2], encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f, delimiter=";"):
+            town[r["Globale ID"]] = r["Gemeindegebiet"]
+            by_name.setdefault(r["Name mit Ort"], r["Globale ID"])
+    known = [x for x in town if place.get(x)]
+    box = collections.defaultdict(list)
+    for x in known:
+        box[place[x][1] // 3000, place[x][2] // 3000].append(x)
+
+    def town_of(x):
+        if x not in town:                   # fehlt in der Liste: wie der nächste bekannte Halt, weit draußen der Ort vor dem Komma
+            i, j = place[x][1] // 3000, place[x][2] // 3000
+            near = [y for a in (-1, 0, 1) for b in (-1, 0, 1) for y in box[i + a, j + b]]
+            town[x] = town[min(near, key=lambda y: dist(x, y))] if near else re.split(r",| \(", place[x][0])[0]
+        return town[x]
+    mode_of = lambda t: trips[t][0][1]
+    single = {x for t, l in times.items() if mode_of(t) in (3, 6) for *_, x in l}
+    on_rail = {x for t, l in times.items() if mode_of(t) in (0, 1, 2, 4) for *_, x in l}
+    planned = {n: by_name[n] for _, l in static for n in l if n in by_name and place.get(by_name[n])}
+    stations = collections.defaultdict(set)
+    for x in on_rail | set(planned.values()):
+        stations[town_of(x)].add(x)
+    freq = collections.Counter(x for t, l in times.items() if mode_of(t) in (5, 8) for *_, x in l)
+    main_stop = {}
+    for x, n in freq.most_common():
+        main_stop.setdefault(town_of(x), x)
+    joined = {}
+    for x in freq:
+        g = town_of(x)
+        if x in single or x in on_rail or g in ("München", ""):
+            joined[x] = x
+        elif stations[g]:
+            joined[x] = min(stations[g], key=lambda y: dist(x, y))
+        else:
+            joined[x] = "ort:" + g
+            place["ort:" + g] = (g, *place[main_stop[g]][1:])
+    gone = 0
+    for t in list(times):
+        if mode_of(t) in (5, 8):
+            short = []
+            for q, arr, dep, x in times[t]:
+                if short and short[-1][3] == joined[x]:
+                    short[-1] = (*short[-1][:2], dep, joined[x])
+                else:
+                    short.append((q, arr, dep, joined[x]))
+            times[t] = short
+            if len(short) < 2:
+                del times[t]
+                gone += 1
+    print("Umland:", len({x for x in joined.values() if x[:4] == "ort:"}), "Orte ohne Bahnhof, Fahrten innerhalb einer Gemeinde:", gone)
+
     # Netz aus allen Abschnitten. Schienen von S-Bahn und Regio gehören zusammen
     group = lambda mode: 0 if mode == 4 else 3 if mode > 4 else mode
     net = collections.defaultdict(lambda: collections.defaultdict(set))
     for t, l in times.items():
-        l.sort()
-        l[:] = [x for i, x in enumerate(l) if not i or x[3] != l[i - 1][3]]
         for (_, _, _, a), (_, _, _, b) in zip(l, l[1:]):
             net[group(trips[t][0][1])][a].add(b)
             net[group(trips[t][0][1])][b].add(a)
 
     NORTH = {"Moosach", "München Hbf"}, {"Feldmoching", "München Hbf"}      # RB33 und RE25 fahren über Laim
 
+    def bus_way(a, b, more):
+        limit, best, queue = dist(a, b) * more + 30, set(), [(0, 0, a, (a,))]
+        while queue:
+            cost, length, x, path = heapq.heappop(queue)
+            if x == b:
+                return path
+            if x in best:
+                continue
+            best.add(x)
+            for y in net[3][x]:
+                d = dist(x, y)
+                if y not in best and length + d + dist(y, b) <= limit:
+                    heapq.heappush(queue, (cost + d ** 1.6, length + d, y, path + (y,)))
+        return a, b
+
     def way(g, a, b):
         """Fährt ein Zug durch, verläuft sein Weg über die Stationen dazwischen statt geradeaus. Viele kurze Abschnitte
         sind dabei günstiger als ein langer, der Umweg darf höchstens 30 % betragen
         (Hauptbahnhof–Dachau führt über Laim)."""
+        if g >= 3:                          # Bus, der Halte auslässt; ExpressBus darf dafür weiter vom geraden Weg abweichen
+            return bus_way(a, b, 1.3 if g == 5 else 1.12)
         # Nur S-Bahn und Regio fahren durch. S20 fährt zwischen Pasing und Heimeranplatz südlich an der Stammstrecke vorbei
         if g or {place[a][0], place[b][0]} == {"Pasing", "Heimeranplatz"}:
             return (a, b)
@@ -165,13 +245,20 @@ def main():
         start = l[0][2]
         legs = []
         for (_, _, dep, a), (_, arr, dep2, b) in zip(l, l[1:]):
-            k = (group(line[1]), a, b)
+            k = (5 if line[1] == 5 else group(line[1]), a, b)
             if k not in cache:
                 cache[k] = way(*k)
             legs += [max(0, arr - dep), max(0, dep2 - arr), cache[k]]
         pattern[line, dest or place[l[-1][3]][0], tuple(x[3] for x in l), tuple(legs)][days].add(start)
-    tint, out = colors(), []
-    for (line, dest, stops, legs), starts in sorted(pattern.items(), key=lambda p: (p[0][0][1], p[0][0][0], p[0][1], -len(p[0][2]))):
+    tint, out, extra = colors(), [], {}
+    for (line, dest, stops, legs), starts in sorted(pattern.items(), key=lambda p: (p[0][0][1] in BUS, p[0][0][1], p[0][0][0], p[0][1], -len(p[0][2]))):
+        if line[1] in BUS and not extra:    # Halte der Strecken ohne Fahrten gehören zu den Schienen, also vor die Bushalte
+            have = {place[x][0] for x in stop_ix}
+            for n in dict.fromkeys(n for _, l in static for n in l):
+                if n not in have:
+                    extra[n] = planned.get(n, "plan:" + n)
+                    place[extra[n]] = (n, *place[extra[n]][1:]) if extra[n] in place else (n, 0, 0)
+                    ix(stop_ix, extra[n])
         packed = {}
         for days, s in starts.items():
             s = sorted(s)
@@ -187,30 +274,30 @@ def main():
             v = [0 if x == "M" else int(x) for x in r["Tarifzone TSR"].split("/") if x == "M" or x.isdigit()]
             if v:
                 zone[r["Globale ID"]] = sum(v) / len(v)
+    zone.update({x: zone[main_stop[x[4:]]] for x in stops if x[:4] == "ort:" and main_stop[x[4:]] in zone})
     print("S/U ohne Tarifzone:", sorted({place[x][0] for t, l in times.items() if trips[t][0][1] < 2 for *_, x in l if x not in zone}))
-    geo = {s: ((place[s][2] / 1e5 - 11.57763) * 74290, (48.13641 - place[s][1] / 1e5) * 111320) for s in stops}
-    pos, bends, tram, static = karte_plan.layout()
+    geo = {s: ((place[s][2] / 1e5 - 11.57763) * 74290, (48.13641 - place[s][1] / 1e5) * 111320) for s in stops if place[s][1]}
     at = collections.defaultdict(list)                     # Name -> Halte. Gleichnamige gibt es auch anderswo
-    rail = {x for t, l in times.items() if trips[t][0][1] in (0, 1, 2, 4) for *_, x in l}
+    rail = {x for t, l in times.items() if trips[t][0][1] in (0, 1, 2, 4) for *_, x in l} | set(extra.values())
     for x in stops:
         if x in rail:
             at[place[x][0]].append(x)
     missing = sorted(set(at) - set(pos)), sorted(set(pos) - set(at))
     print("Ohne Platz im Plan:", missing[0], "· im Plan, aber ohne Halt:", missing[1])
     fixed = {s: pos[n] for n, l in at.items() if n in pos for s in l}
-    plan = karte_plan.place_rest(geo, fixed)
-    # Busse: jede Haltefolge nach Häufigkeit, lange Linien zuerst
-    seq = collections.Counter()
-    for t, l in times.items():
-        if trips[t][0][1] in (3, 5, 6):
-            seq[trips[t][0], tuple(x for *_, x in l)] += 1
-    placed = {s: plan[s] for s in stops if s in rail}
-    order = {5: 0, 3: 1, 6: 2}
-    runs = [k[1] for k, n in sorted(seq.items(), key=lambda q: (order[q[0][0][1]], -len(q[0][1]) if q[1] > 40 else 0, -q[1]))]
-    bus_bends = karte_plan.buses(runs, plan, placed)
+    plan = {**karte_plan.place_rest(geo, fixed), **fixed}
+    ways = collections.Counter()
+    for (line, _, _, legs), starts in pattern.items():
+        if line[1] in BUS:
+            n = sum(len(v) for v in starts.values())
+            path = [legs[2][0]]
+            for w in legs[2::3]:
+                path += w[1:]
+            ways[tuple(path)] += n
+    placed, bus_bends = karte_bus.layout(ways, plan, {s: plan[s] for s in stops if s in rail}, geo, karte_plan.ISAR)
     plan = {s: placed.get(s, plan[s]) for s in stops}
     # Strecken ohne Fahrten: ihre Halte kommen hinten dazu
-    zones_by_name, extra = {}, []
+    zones_by_name = {}
     with open(sys.argv[2], encoding="utf-8-sig") as f:
         for r in csv.DictReader(f, delimiter=";"):
             v = [0 if x == "M" else int(x) for x in r["Tarifzone TSR"].split("/") if x == "M" or x.isdigit()]
@@ -221,19 +308,11 @@ def main():
         zones_by_name[n] = float(z)
         for x in at.get(n, []):
             zone[x] = float(z)
-    ohne = []
-    for lines_, names_ in static:
-        for n in names_:
-            if n not in at:
-                sid = "plan:" + n
-                stop_ix[sid] = len(stop_ix)
-                stops.append(sid)
-                at[n], place[sid], plan[sid] = [sid], (n, 0, 0), pos[n]
-                if n in zones_by_name:
-                    zone[sid] = zones_by_name[n]
-                extra.append(n + ("" if n in zones_by_name else " (ohne Zone)"))
-        ohne.append([lines_, [stop_ix[at[n][0]] for n in names_]])
-    print("Halte ohne Fahrten:", ", ".join(extra))
+    for n, x in extra.items():
+        if n in zones_by_name:
+            zone[x] = zones_by_name[n]
+    ohne = [[lines_, [stop_ix[at[n][0]] for n in names_]] for lines_, names_ in static]
+    print("Halte ohne Fahrten und ohne Zone:", [n for n in extra if n not in zones_by_name])
     knicke = {}
     # Tram je Linie, Nachtlinien fahren wie die Taglinie. Schlüssel: "" für S, U und Regio, sonst Nummer der Linie
     def line_ids(name):
@@ -285,13 +364,30 @@ def main():
             "version": feed["feed_version"], "von": first.isoformat(), "tage": n_days, "einseitig": oneway, "halte": [place[s] for s in stops],
             "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke, "tramhalte": beside, "buendel": bundles, "regiobuendel": regio_bundles, "strich": strand, "ohne": ohne,
             "linien": lines, "ziele": list(dest_ix), "strecken": list(way_ix), "kalender": list(cal_ix), "muster": out}
-    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    (ROOT / "web/karte-daten.json").write_text(text, encoding="utf-8")
+    # Busse in eine zweite Datei: gleiche Nummern, die Karte hängt sie beim Öffnen der Buskarte an
+    bus_lines = {i for (_, m), i in line_ix.items() if m in BUS}
+    rail_out = [m for m in out if m[0] not in bus_lines]
+    top = lambda values: max(values) + 1
+    cut = {"linien": min(bus_lines), "ziele": top(m[1] for m in rail_out), "strecken": top(x for m in rail_out for x in m[3][2::3]),
+           "kalender": top(c for m in rail_out for c in m[4])}
+    cut["halte"] = top(x for w in data["strecken"][:cut["strecken"]] for x in w)
+    cut["halte"] = max(cut["halte"], top(x for _, l in ohne for x in l))
+    bus = {k: data[k][n:] for k, n in cut.items()}
+    bus["plan"], bus["zonen"] = data["plan"][cut["halte"]:], data["zonen"][cut["halte"]:]
+    bus["halte"] = [[h[0], 1] if s[:4] == "ort:" else [h[0]] for h, s in zip(bus["halte"], stops[cut["halte"]:])]
+    bus["muster"] = out[len(rail_out):]
+    bus["knicke"] = {k: v for k, v in knicke.items() if k[0] == "B"}
+    bus["ab"] = cut["halte"]
+    data.update({k: data[k][:n] for k, n in cut.items()})
+    data["plan"], data["zonen"] = data["plan"][:cut["halte"]], data["zonen"][:cut["halte"]]
+    data["muster"], data["knicke"] = rail_out, {k: v for k, v in knicke.items() if k[0] != "B"}
     import gzip
+    for name, d in ("karte-daten", data), ("karte-busse", bus):
+        text = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+        (ROOT / f"web/{name}.json").write_text(text, encoding="utf-8")
+        print(name, len(d["muster"]), "Muster,", len(d["halte"]), "Halte,", len(d["linien"]), "Linien,", len(text.encode()) // 1024, "KB, gepackt",
+              len(gzip.compress(text.encode())) // 1024, "KB")
     print("nur eine Richtung:", oneway)
-    print(len(times), "Fahrten,", len(out), "Muster,", len(stop_ix), "Halte,", len(way_ix), "Strecken,", len(cal_ix), "Kalender,",
-          len(text.encode()) // 1024, "KB, gepackt", len(gzip.compress(text.encode())) // 1024, "KB")
-
 
 if __name__ == "__main__":
     main()

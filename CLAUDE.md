@@ -38,18 +38,19 @@ Jeder Push auf `main` veröffentlicht.
   Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
   der Karte; nachgezeichnet). Linien laufen durch und haben runde Bögen, Nummernschilder überdecken sich nie (Wunsch des Nutzers).
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
-  **Drei Karten als Tabs** (Wunsch des Nutzers,
-  sonst zu voll; `VIEWS` in `karte.html`): „Bahn & Tram“ mit U, S, Tram und R zum Ein- und Ausschalten (Regio ist auf Wunsch des Nutzers keine eigene Karte;
-  aus = blass, neben der S-Bahn ein gemeinsamer Strich, sonst in Planfarben, allein eingeschaltet überall; `?karte=regio` öffnet nur Regio), „Bus“
-  (`bus`: 50 bis 199, nur München, und ExpressBus), „Nacht“ (`nacht`: Nachtbus und Nachttram). Bei Bus und Nacht liegt das Bahnnetz blass darunter.
-  Bus zeigt Nummern erst beim Hineinzoomen. Gewählte Knöpfe auf der Karte sind dunkelgrau (Wunsch des Nutzers). Der Knopf „Fahrzeuge“ blendet
+  **Vier Karten als Tabs** in dieser Reihenfolge (Wunsch des Nutzers;
+  `VIEWS` in `karte.html`): „U, S, Tram“ (Regio blass darunter), „Regio“ (`?karte=regio`, Planfarben, Start mit dem MVV-Gebiet, S-Bahn blass),
+  „Nacht“ (`nacht`: Nachtbus und Nachttram), „Bus“ (`bus`: Stadt- und MetroBus 50 bis 199, ExpressBus, Umland). Bei Nacht und Bus liegt das Bahnnetz
+  blass darunter. Weitere Arbeit an den Bussen hat der Nutzer zurückgestellt. Bus zeigt Nummern erst beim Hineinzoomen. Busse stehen in `web/karte-busse.json`
+  (lädt erst mit der Bus- oder Nachtkarte). `tools/karte_bus.py` ordnet sie an: 45 Grad, keine spitzen Winkel, richtige Isarseite. Je Busart ein
+  gemeinsamer Strich. Im Umland ein Punkt je Gemeinde (8.000 Einzelhalte waren unlesbar und zu langsam). Zonen, Fahrzeuge und Umland sind grau, eingeschaltet dunkelgrau (Wunsch des Nutzers). Der Knopf „Fahrzeuge“ blendet
   die Fahrzeuge aus, dann stehen feste Liniennummern an den Strecken (`labels`). Farben, gemeinsame Striche und Reihenfolge der Regionalzüge stammen aus dem
-  amtlichen Plan M bis 14 (`REGIO_FARBEN`, `REGIO_BUNDLES`). Der Zug nach Hof heißt im Datensatz RE23, im Plan RE2. Ihre Halte verteilt `buses()` in `karte_plan.py` selbst zwischen den festen Halten. Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
+  amtlichen Plan M bis 14 (`REGIO_FARBEN`, `REGIO_BUNDLES`). Der Zug nach Hof heißt im Datensatz RE23, im Plan RE2.  Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
   Tarifzonen M bis 14; was der Haltestellenliste fehlt, steht in `ZONEN` (aus dem Plan M bis 14). `OHNE_FAHRTEN`: Strecken, die im GTFS fehlen, gestrichelt
   ohne Züge. Gestrichelt sind auch S-, U-Bahnen und Trams, die unter zwölf Stunden am Tag fahren. Isar und Seen (`ISAR`, `LAKES`) sind selbst entworfen.
 - **Barrierefreiheit zurückgestellt: vor der Umsetzung den Nutzer fragen.** Idee: nur beim Antippen eines Halts zeigen. Steht nicht im GTFS, nur in den PDFs.
-- **Abgleich mit allen 47 Netzplänen des MVV (26.12.2026):** es fehlen noch Barrierefreiheit, Schul- und Verstärkerbusse (E), die Regionalbusse und
-  die Stadt- und Landkreisnetze.
+- **Abgleich mit allen 47 Netzplänen des MVV (26.12.2026):** es fehlen noch Barrierefreiheit, Verstärker (E), Rufbusse (AST, FLEX) und die
+  Ortsnetze der Stadtbusse im Umland.
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
   öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
 - **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber

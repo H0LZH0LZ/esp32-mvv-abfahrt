@@ -19,8 +19,10 @@ h1 button{width:44px;margin:0;padding:0;flex:none;background:var(--card2);color:
 #wrap{position:relative;flex:1;min-height:0;background:var(--bg)}
 #map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#map:active{cursor:grabbing}
 .ov{position:absolute;display:flex;gap:6px}.ov button{width:auto;min-width:44px;margin:0;padding:0 12px;background:var(--card);color:var(--fg);border-color:var(--line);font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
-.ov button:hover{background:var(--hov);filter:none}.ov button[aria-pressed=true]{background:#55555d;color:#fff;border-color:#55555d}
+.ov button:hover{background:var(--hov);filter:none}.ov button[aria-pressed=true],#modes#modes #zoneBtn[aria-pressed=true],#modes#modes #carBtn[aria-pressed=true]{background:#55555d;color:#fff;border-color:#55555d}
 #modes{left:10px;right:10px;top:10px;flex-wrap:wrap;pointer-events:none}#modes button{pointer-events:auto}
+#zoneBtn,#carBtn{background:#d6d6dc;color:#333;border-color:#d6d6dc}#zoneBtn:hover,#carBtn:hover{background:#c6c6ce}
+:root[data-theme=dark] :is(#zoneBtn,#carBtn){background:#2e2e33;color:#ddd;border-color:#2e2e33}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(#zoneBtn,#carBtn){background:#2e2e33;color:#ddd;border-color:#2e2e33}}
 #modes .sign,#modes .sign:hover,#modes .sign[aria-pressed=true]{padding:0;background:none;border:0;box-shadow:none}
 .sign svg{display:block;transition:opacity .15s;opacity:.4;filter:grayscale(1)}.sign[aria-pressed=true] svg{opacity:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
 #zoom{right:10px;bottom:10px;flex-direction:column}#zoom button{font-size:20px;padding:0}
@@ -40,7 +42,7 @@ footer{flex:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));opacit
 footer a{display:inline-block}
 </style></head><body>
 <h1><span class="t" id="t"></span><button type="button" id="langBtn"></button><button type="button" id="themeBtn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></h1>
-<nav id="maps"><button type="button" data-k="bahn"></button><button type="button" data-k="bus"></button><button type="button" data-k="nacht"></button></nav>
+<nav id="maps"><button type="button" data-k="bahn"></button><button type="button" data-k="regio"></button><button type="button" data-k="nacht"></button><button type="button" data-k="bus"></button></nav>
 <p id="warn"></p>
 <div id="wrap">
 <canvas id="map" tabindex="0"></canvas>
@@ -55,18 +57,17 @@ const $=id=>document.getElementById(id),doc=document.documentElement,cv=$('map')
 let en=false;try{const l=localStorage.getItem('mvv-abfahrt.lang');en=l?l==='en':!/^de/i.test(navigator.language||'de')}catch(e){}
 if(/^(de|en)$/.test(q.get('lang')||''))en=q.get('lang')==='en';
 const LIVE='https://s-bahn-muenchen-live.de/?mode=schematic';
-const T=(d,e)=>en?e:d,MODES=[[1,'U-Bahn','U-Bahn'],[0,'S-Bahn','S-Bahn'],[2,'Tram','Tram'],[4,'Regio','Regional'],[3,'Stadt- und MetroBus','City bus'],[5,'ExpressBus','Express bus'],[6,'Nachtlinien','Night lines']];
-// Drei Karten: welche Ebenen sie zeigen (own) und welche blass darunter liegen (back). 7: Nachttram, gehört zur Nachtkarte.
-// Ausgeschaltete Regionalzüge bleiben auf der ersten Karte blass. pick: gewählte Ebenen, on: gerade sichtbare
-const VIEWS={bahn:{de:'Bahn & Tram',en:'Rail & tram',own:[1,0,2,4],back:[4]},
- bus:{de:'Bus',en:'Bus',own:[3,5],back:[0,1,2,4]},nacht:{de:'Nacht',en:'Night',own:[6,7],back:[0,1,2,4]}};
-let rings=false,cars=true,view=VIEWS[q.get('karte')]?q.get('karte'):'bahn',on={},D=null,count=0,old=false;
-const pick={0:true,1:true,2:true,3:true,4:true,5:true},onMap=m=>VIEWS[view].own.includes(m),under=m=>VIEWS[view].back.includes(m)&&!on[m];
+const T=(d,e)=>en?e:d,MODES=[[1,'U-Bahn','U-Bahn'],[0,'S-Bahn','S-Bahn'],[2,'Tram','Tram'],[4,'Regio','Regional'],[3,'Stadt- und MetroBus','City bus'],[5,'ExpressBus','Express bus'],[8,'Regional- und Stadtbusse im Umland','Regional and town buses'],[6,'Nachtlinien','Night lines']];
+// Vier Karten: welche Ebenen sie zeigen (own) und welche blass darunter liegen (back). 7: Nachttram, gehört zur Nachtkarte.
+// pick: gewählte Ebenen, on: gerade sichtbare
+const VIEWS={bahn:{de:'U, S, Tram',en:'U, S, tram',own:[1,0,2],back:[4]},regio:{de:'Regio',en:'Regional',own:[4],back:[0]},
+ bus:{de:'Bus',en:'Bus',own:[3,5,8],back:[0,1,2,4]},nacht:{de:'Nacht',en:'Night',own:[6,7],back:[0,1,2,4]}};
+let busState=0,rings=false,cars=true,view=VIEWS[q.get('karte')]?q.get('karte'):'bahn',on={},D=null,count=0,old=false;
+const pick={0:true,1:true,2:true,3:true,4:true,5:true,8:true},onMap=m=>VIEWS[view].own.includes(m),under=m=>VIEWS[view].back.includes(m)&&!on[m];
 try{const a=JSON.parse(localStorage.getItem('mvv-abfahrt.ebenen')||'{}');for(const m in pick)if(typeof a[m]==='boolean')pick[m]=a[m];rings=localStorage.getItem('mvv-abfahrt.zonen')==='1';cars=localStorage.getItem('mvv-abfahrt.fahrzeuge')!=='0'}catch(e){}
-// Nur Regionalzüge gewählt: jede Linie einzeln in ihrer Farbe, Ausschnitt mit dem MVV-Gebiet. ?karte=regio öffnet das direkt
-const solo=()=>on[4]&&!on[0]&&!on[1]&&!on[2];
-if(q.get('karte')==='regio')Object.assign(pick,{0:false,1:false,2:false,4:true});
-function layers(){const own=VIEWS[view].own;if(own.every(m=>pick[m]===false))own.forEach(m=>pick[m]=true);[0,1,2,3,4,5,6,7].forEach(m=>on[m]=onMap(m)&&pick[m]!==false)}
+// Regiokarte: jede Linie einzeln in ihrer Farbe, Ausschnitt mit dem MVV-Gebiet
+const solo=()=>view==='regio';
+function layers(){const own=VIEWS[view].own;if(own.every(m=>pick[m]===false))own.forEach(m=>pick[m]=true);[0,1,2,3,4,5,6,7,8].forEach(m=>on[m]=onMap(m)&&pick[m]!==false)}
 const shows=p=>on[p.mode]||on[7]&&modeOf(strand(p))===7;
 
 // ---- Zeit: Wanduhr in München, im Zeitraffer 30-fach ----
@@ -86,7 +87,9 @@ let P=[],XY=[],trips=[],tripDay=null,edges=new Map(),hubs=[];
 const key=(a,b)=>{const p=a[0]+','+a[1],q=b[0]+','+b[1];return p<q?[p+'|'+q,1]:[q+'|'+p,-1]};
 // Regionalzüge: je Strich des amtlichen Plans einzeln, nur neben der S-Bahn (shared) zusammen als R
 let shared=new Set();
-const strand=(p,e)=>p.mode===4?shared.has(e)?'R':D.strich[p.line]??p.line:p.line,modeOf=s=>s==='R'?4:D.linien[s][1]===2&&D.linien[s][0][0]==='N'?7:D.linien[s][1];
+// Busse und Nachtlinien: ein gemeinsamer Strich je Art, gleichfarbige nebeneinander wären nicht zu unterscheiden
+const GROUP={3:'B',5:'X',6:'N',7:'T',8:'L'},MODE={R:4,B:3,X:5,N:6,T:7,L:8},nightTram=l=>D.linien[l][1]===2&&D.linien[l][0][0]==='N';
+const strand=(p,e)=>p.mode===4?shared.has(e)?'R':D.strich[p.line]??p.line:GROUP[p.mode]||(nightTram(p.line)?'T':p.line),modeOf=s=>MODE[s]??D.linien[s][1];
 function prepare(){
  P=D.muster.map(([line,dest,stops,f,starts])=>{const dep=[0],arr=[0],legs=[];let t=0;for(let i=0;i<f.length;i+=3){t+=f[i];arr.push(t);t+=f[i+1];dep.push(t);legs.push(f[i+2])}
   const list=Object.entries(starts).map(([c,s])=>{let x=0;return[D.kalender[c],s.map(v=>x+=v)]});
@@ -108,7 +111,8 @@ function dayIndex(day){let i=day-Math.round(Date.parse(D.von+'T00:00:00Z')/86400
  if(i>=D.tage)i-=7*Math.ceil((i-D.tage+1)/7);while(i<0)i+=7;return i}
 let used=[];
 function load(day){tripDay=day;trips=[];const a=dayIndex(day-1),b=dayIndex(day);
- P.forEach((p,pi)=>p.list.forEach(([cal,s])=>{if(cal[b]==='1')s.forEach(x=>trips.push({p,s:x,id:pi+'-'+x}));
+ const need=m=>VIEWS[view].own.includes(m)||VIEWS[view].back.includes(m)||m===2&&view==='nacht';
+ P.forEach((p,pi)=>need(p.mode)&&p.list.forEach(([cal,s])=>{if(cal[b]==='1')s.forEach(x=>trips.push({p,s:x,id:pi+'-'+x}));
   if(cal[a]==='1')s.forEach(x=>{if(x+p.dur>86400)trips.push({p,s:x-86400,id:pi+'-'+(x-86400)})})}));
  const n=new Map();trips.forEach(({p,s})=>{const u=n.get(p)||{p,n:0,h:new Set()};u.n++;u.h.add(Math.floor(((s%86400)+86400)%86400/3600));n.set(p,u)});used=[...n.values()];net()}
 // Netz des Tages: je Teilstück die Linien, die dort regelmäßig fahren. Sie liegen nebeneinander
@@ -116,8 +120,8 @@ let part=new Set();
 function net(){const n=new Map(),deg=new Map();
  shared=new Set();if(!solo())used.forEach(({p})=>{if(p.mode===0)p.legs.forEach(l=>l.e.forEach(e=>e&&shared.add(e[0])))});
  used.forEach(({p,n:c,h})=>{p.legs.forEach(l=>{for(let k=1;k<l.pts.length;k++){const [e]=l.e[k],s=strand(p,e);let o=n.get(e);if(!o)n.set(e,o={p:l.pts[k-1],q:l.pts[k],m:new Map(),h:new Map(),n:new Map()});if(!o.d&&l.e[k][1]<0)[o.p,o.q]=[o.q,o.p];o.d=1;o.m.set(s,(o.m.get(s)||0)+c);const hs=o.h.get(s)||new Set();h.forEach(x=>hs.add(x));o.h.set(s,hs);(o.n.get(s)||o.n.set(s,new Set()).get(s)).add(p.line)}})});
- const rank=x=>x==='R'?1e6:modeOf(x)*1e4+x;
- edges=new Map();n.forEach((o,k)=>{edges.set(k,{k,p:o.p,q:o.q,f:1,h:o.h,n:o.n,l:[...o.m.keys()].filter(x=>(modeOf(x)>4||o.m.get(x)>=(modeOf(x)===3?4:8)||o.m.get(x)===Math.max(...[...o.m].filter(([y])=>modeOf(y)===modeOf(x)).map(([,v])=>v)))).sort((x,y)=>rank(x)-rank(y))})});
+ const rank=x=>modeOf(x)*1e4+(MODE[x]?9e3:x);
+ edges=new Map();n.forEach((o,k)=>{edges.set(k,{k,p:o.p,q:o.q,f:1,h:o.h,n:o.n,l:[...o.m.keys()].filter(x=>(modeOf(x)>4||modeOf(x)===3||o.m.get(x)>=8||o.m.get(x)===Math.max(...[...o.m].filter(([y])=>modeOf(y)===modeOf(x)).map(([,v])=>v)))).sort((x,y)=>rank(x)-rank(y))})});
  // Jede Karte ordnet nur ihre eigenen Linien; all merkt sich alle, für das blasse Bahnnetz und die Größe der Halte
  edges.forEach(e=>{e.all=e.l;e.l=e.l.filter(s=>onMap(modeOf(s)))});
  // Linien, die nur zu bestimmten Zeiten fahren (weniger als zwölf Stunden am Tag), erscheinen gestrichelt
@@ -134,7 +138,7 @@ function arrangeLines(){
  const J=new Map(),term=new Map();
  used.forEach(({p,n:c})=>{let last=null;p.legs.forEach(l=>{for(let k=1;k<l.pts.length;k++){const s=strand(p,l.e[k][0]),cur=[l.e[k][0],l.e[k][1],s];
    if(last&&last[0]!==cur[0]&&last[2]===s){const a=last[0]+'#'+(last[1]>0?1:0),b=cur[0]+'#'+(cur[1]>0?0:1),id=s+'@'+(a<b?a+'@'+b:b+'@'+a);J.set(id,(J.get(id)||0)+c)}last=cur}})});
- joins=[];J.forEach((n,id)=>{let[s,a,b]=id.split('@');s=s==='R'?s:+s;const[ka,ea]=a.split('#'),[kb,eb]=b.split('#'),e=edges.get(ka),f=edges.get(kb);
+ joins=[];J.forEach((n,id)=>{let[s,a,b]=id.split('@');s=MODE[s]?s:+s;const[ka,ea]=a.split('#'),[kb,eb]=b.split('#'),e=edges.get(ka),f=edges.get(kb);
   if(e.l.includes(s)&&f.l.includes(s))joins.push({s,e,ee:+ea,f,fe:+eb,n})});
  // 1. Richtung: Teilstücke mit gemeinsamen Linien zeigen in dieselbe Richtung, stärkste Bündel zuerst
  const up=new Map(),par=new Map();edges.forEach(e=>{up.set(e,e);par.set(e,0)});
@@ -215,9 +219,9 @@ const css=n=>getComputedStyle(doc).getPropertyValue(n).trim();
 let C={};function colors(){C={bg:css('--bg'),fg:css('--fg'),mute:css('--mute'),card:css('--card'),line:css('--line')};
  C.dark=/^#0|^#1/.test(C.bg)||C.bg==='#000';C.regio=C.dark?'#8a90d8':'#36387d';dirty=true}
 // Strichfarbe einer Linie; Schwarz (S8) und Weiß (Tram 16, 28) an den Hintergrund anpassen
-const BUS=[3,5,6],isBus=m=>BUS.includes(m),busC={3:['#2f7d8c','#4fa9b8'],5:['#2b8a7d','#45b5a5'],6:['#33468c','#8496e6']};
+const BUS=[3,5,6,8],isBus=m=>BUS.includes(m),busC={3:['#2f7d8c','#4fa9b8'],5:['#2b8a7d','#45b5a5'],6:['#33468c','#8496e6'],8:['#8a70b3','#a58ccb'],7:['#d82020','#f05050']};
 const mix=(c,k)=>'#'+[0,2,4].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+255*k).toString(16).padStart(2,'0')).join(''),luma=c=>[.3,.59,.11].reduce((a,f,i)=>a+f*parseInt(c.slice(i*2,i*2+2),16),0);
-function stroke(s){if(s==='R')return C.regio;const l=D.linien[s];if(l[1]===4&&C.dark&&luma(l[2])<95)return mix(l[2],.38);if(isBus(l[1]))return busC[l[1]][C.dark?1:0];if(l[2]==='FFFFFF')return'#'+l[4];if(l[2]==='000000')return C.dark?'#ffcc00':'#000';return'#'+l[2]}
+function stroke(s){if(s==='R')return C.regio;if(MODE[s])return busC[MODE[s]][C.dark?1:0];const l=D.linien[s];if(l[1]===4&&C.dark&&luma(l[2])<95)return mix(l[2],.38);if(l[2]==='FFFFFF')return'#'+l[4];if(l[2]==='000000')return C.dark?'#ffcc00':'#000';return'#'+l[2]}
 const lw=()=>Math.max(1.4,Math.min(5,detail()*55))*(solo()?.8:1);
 // Spuren: Jede Linie behält auf gerader Strecke ihren seitlichen Platz, auch wenn neben ihr eine dazukommt oder abzweigt.
 // Das längste Bündel liegt mittig auf dem Weg, die anstoßenden richten sich nach ihm. Nur eingeschaltete Linien zählen
@@ -241,30 +245,36 @@ function lanes(){laneKey=JSON.stringify(on);const S=new Map();
    for(let m=1;m<=need;m++)L[k+m]=L[k]+m*(L[i]-L[k])/(need+1)}
   let a=L.findIndex(v=>v!==null);if(a<0){mid(best);continue}for(let m=a-1;m>=0;m--)L[m]=L[m+1]-1;for(let m=1;m<L.length;m++)if(L[m]===null)L[m]=L[m-1]+1;
   best.b.lane=new Map(best.l.map((s,i)=>[s,L[i]]));rest.delete(best)}}
-const rank=h=>[0,1,4].some(m=>h.m.has(m)&&(on[m]||m<2&&under(m)))?0:h.m.has(2)&&on[2]?1:2,dotAt=[0,.045,.07];
+const rank=h=>[0,1,4].some(m=>h.m.has(m)&&(on[m]||!solo()&&m<2&&under(m)))?0:h.m.has(2)&&on[2]?1:town(h)?3:2,dotAt=[0,.045,.07,.018],town=h=>D.halte[h.i][1]===1;
 // Isar und Seen, selbst entworfen und nur zur Orientierung: Fluss als Weg, Seen als [links, oben, rechts, unten, Name]
-const ISAR=[[44,-38.5],[8,-38.5],[5.5,-36],[5.5,-9.9],[2.6,-7],[2.6,3.4],[-8.2,14.2],[-8.2,41],[-5,44.2],[-5,57]];
+const ISAR=[[44,-38.5],[8,-38.5],[5.5,-36],[5.5,-9.9],[2.6,-7],[2.6,3.4],[-7.95,13.95],[-7.95,41],[-5,44],[-5,57]];
 const LAKES=[[-40.4,21.5,-37.4,38.5,'Ammersee'],[-23.6,29,-19.6,38.5,'Starnberger See'],[-31.5,46.5,-27.5,50.5,'Staffelsee'],[-20.5,55,-16.5,58.5,'Kochelsee'],[4,50.5,7,56,'Tegernsee'],[19,50.5,22.5,53.5,'Schliersee'],[60.5,21.5,68.5,28.5,'Chiemsee'],[-56,48,-52.5,56,'Forggensee']];
 function water(b){const X=v=>sx(v*UNIT),Y=v=>sy(v*UNIT),u=UNIT*scale;b.save();b.strokeStyle=b.fillStyle=C.dark?'#1b3350':'#c3d9ef';b.lineCap=b.lineJoin='round';b.lineWidth=Math.max(3,Math.min(22,.5*u));
  b.beginPath();ISAR.forEach((p,i)=>i&&i<ISAR.length-1?b.arcTo(X(p[0]),Y(p[1]),X(ISAR[i+1][0]),Y(ISAR[i+1][1]),1.2*u):i?b.lineTo(X(p[0]),Y(p[1])):b.moveTo(X(p[0]),Y(p[1])));b.stroke();
  LAKES.forEach(([l,o,r,m])=>{b.beginPath();b.roundRect(X(l),Y(o),(r-l)*u,(m-o)*u,1.3*u);b.fill()});
  b.fillStyle=C.dark?'#7fa6cf':'#35618f';b.font='italic 600 12px Raleway,system-ui,sans-serif';b.textAlign='center';b.textBaseline='middle';
  if(u>7)LAKES.forEach(([l,o,r,m,n])=>{const x=X((l+r)/2),y=Y((o+m)/2),tall=(r-l)*u<b.measureText(n).width+8;b.save();b.translate(x,y);if(tall)b.rotate(-Math.PI/2);if(!tall||(m-o)*u>b.measureText(n).width)b.fillText(n,0,0);b.restore()});
- if(u>13)[[5.5,-20],[5.5,-13.5],[-8.2,30],[-3.2,9.2]].forEach(([x,y],i)=>{b.save();b.translate(X(x),Y(y));b.rotate(i===3?-Math.PI/4:-Math.PI/2);b.fillText('Isar',0,0);b.restore()});
+ if(u>13)[[5.5,-20],[5.5,-13.5],[-7.95,30],[-3.2,9.2]].forEach(([x,y],i)=>{b.save();b.translate(X(x),Y(y));b.rotate(i===3?-Math.PI/4:-Math.PI/2);b.fillText('Isar',0,0);b.restore()});
  b.restore()}
 // Breite eines Halts quer zum breitesten Bündel, in Spuren
 function span(h){let e=null;h.e.forEach(k=>{const x=edges.get(k);if(!e||beside(x).length>beside(e).length)e=x});if(!e||!e.sec.lane||!e.sec.lane.size)return{lo:0,hi:0,n:0,nx:0,ny:0};
  const L=Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])||1,v=[...e.sec.lane.values()];return{lo:Math.min(...v),hi:Math.max(...v),n:v.length,nx:-(e.q[1]-e.p[1])/L,ny:(e.q[0]-e.p[0])/L}}
 // Ohne Fahrzeuge: feste Liniennummern an den Strecken. Je Linie zuerst an den Enden, dann in Abständen; nie übereinander
-function labels(b,segs,boxes){b.textAlign='center';b.textBaseline='middle';const by=new Map(),h=15,step=view==='bus'?420:300,ends=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[]).get(g.s)).push(g)});
+function labels(b,segs,boxes){b.textAlign='center';b.textBaseline='middle';const by=new Map(),h=15,step=300,ends=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[]).get(g.s)).push(g)});
  joins.forEach(j=>[[j.e,j.ee],[j.f,j.fe]].forEach(([e,k])=>ends.set(j.s+'@'+e.k+'#'+k,1)));
  const todo=[...by].map(([s,l])=>{const c=[];l.forEach(g=>{const end=!ends.has(g.s+'@'+g.e.k+'#0')||!ends.has(g.s+'@'+g.e.k+'#1');for(const t of g.len>90?[.5,.25,.75]:[.5]){const x=g.a[0]+(g.b[0]-g.a[0])*t,y=g.a[1]+(g.b[1]-g.a[1])*t;if(x>14&&x<W-14&&y>62&&y<H-10)c.push({x,y,g,end})}});c.sort((p,q)=>q.end-p.end||q.g.len-p.g.len);return{s,c,at:[]}}).sort((p,q)=>ORDER[modeOf(q.s)]-ORDER[modeOf(p.s)]||p.c.length-q.c.length);
- for(let round=0;round<6;round++)todo.forEach(o=>{for(const p of o.c){if(p.no||o.at.some(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<step))continue;
-   const n=[...p.g.e.n.get(o.s)].map(i=>D.linien[i][0]).sort((x,y)=>x.localeCompare(y,'de',{numeric:true})),l=o.s==='R'?['',4,'36387D','36387D','FFFFFF']:[...D.linien[o.s]];l[0]=n.length>4?'R':n.map((x,i)=>i?'/'+(n[i-1].slice(0,2)===x.slice(0,2)?x.replace(/^\D+/,''):x):x).join('');const w=Math.max(24,8+l[0].length*7),k=[p.x-w/2-2,p.y-h/2-2,p.x+w/2+2,p.y+h/2+2];
-   if(boxes.some(q=>k[0]<q[2]&&k[2]>q[0]&&k[1]<q[3]&&k[3]>q[1])){p.no=1;continue}boxes.push(k);o.at.push([p.x,p.y]);badge(b,p.x,p.y,l,w,h,10.5,true);break}})}
+ for(let round=0;round<(view==='bus'||view==='nacht'?60:6);round++)todo.forEach(o=>{for(const p of o.c){if(p.no)continue;const bus=MODE[o.s]&&o.s!=='R',me=bus?[...p.g.e.n.get(o.s)]:0;
+   // auf einem gemeinsamen Strich zählt, ob die Linien des Teilstücks in der Nähe schon stehen
+   if(o.at.some(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<(bus?me.every(x=>q[2].includes(x))?step:60:step)))continue;
+   const n=[...p.g.e.n.get(o.s)].map(i=>D.linien[i][0]).sort((x,y)=>x.localeCompare(y,'de',{numeric:true})),l=MODE[o.s]?['',...D.linien[n.length&&[...p.g.e.n.get(o.s)][0]].slice(1)]:[...D.linien[o.s]];if(o.s==='R')l.splice(1,4,4,'36387D','36387D','FFFFFF');l[0]=o.s==='R'&&n.length>4?'R':MODE[o.s]&&o.s!=='R'?n.slice(0,3).join(' ')+(n.length>3?' +'+(n.length-3):''):n.map((x,i)=>i?'/'+(n[i-1].slice(0,2)===x.slice(0,2)?x.replace(/^\D+/,''):x):x).join('');const w=Math.max(24,8+l[0].length*7),k=[p.x-w/2-2,p.y-h/2-2,p.x+w/2+2,p.y+h/2+2];
+   if(boxes.some(q=>k[0]<q[2]&&k[2]>q[0]&&k[1]<q[3]&&k[3]>q[1])){p.no=1;continue}boxes.push(k);o.at.push([p.x,p.y,me]);badge(b,p.x,p.y,l,w,h,10.5,true);break}})}
+// Wie viele Linien laufen durch das Rechteck k? Raster aus Kacheln, damit nicht jede Linie geprüft werden muss
+function crossing(segs){const Z=80,grid=new Map();segs.forEach(g=>{const n=Math.max(1,Math.ceil(g.len/40)),seen=new Set();for(let i=0;i<=n;i++){const k=Math.floor((g.a[0]+(g.b[0]-g.a[0])*i/n)/Z)+'|'+Math.floor((g.a[1]+(g.b[1]-g.a[1])*i/n)/Z);if(!seen.has(k)){seen.add(k);(grid.get(k)||grid.set(k,[]).get(k)).push(g)}}});
+ return k=>{const hit=new Set();for(let x=Math.floor(k[0]/Z);x<=Math.floor(k[2]/Z);x++)for(let y=Math.floor(k[1]/Z);y<=Math.floor(k[3]/Z);y++)(grid.get(x+'|'+y)||[]).forEach(g=>{if(hit.has(g))return;
+  let a=0,b=1;const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1];for(const[p,q]of[[-dx,g.a[0]-k[0]],[dx,k[2]-g.a[0]],[-dy,g.a[1]-k[1]],[dy,k[3]-g.a[1]]]){if(!p){if(q<0)return;continue}const t=q/p;if(p<0)a=Math.max(a,t);else b=Math.min(b,t)}if(a<b)hit.add(g)});return hit.size}}
 function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.fillStyle=C.bg;b.fillRect(0,0,W,H);b.lineCap='round';
  if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=ZN-1;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k];b.fill(zones.paths[k])}b.restore()}
- water(b);
+ water(b);const vis=hubs.filter(h=>[...h.m].some(m=>on[m]||m<2&&under(m)));
  const w=lw(),big=C.dark?.95:.9;
  // Übrige Karten: Bahnnetz blass zur Orientierung
  if(VIEWS[view].back.length){b.lineJoin='round';b.strokeStyle=C.fg;for(const[m,a,k]of[[2,.1,.9],[4,.1,1.2],[0,.16,1.7]]){b.globalAlpha=view==='bahn'?.24:a;b.lineWidth=w*k;b.beginPath();edges.forEach(e=>{if(!e.all.some(s=>{const x=modeOf(s);return under(x)&&(m?x===m:x<2)}))return;b.moveTo(sx(e.p[0]),sy(e.p[1]));b.lineTo(sx(e.q[0]),sy(e.q[1]))});b.lineCap='butt';b.stroke()}b.lineCap='round';b.globalAlpha=1}
@@ -274,10 +284,12 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
   if(Math.max(x1,x2)<-90||Math.min(x1,x2)>W+90||Math.max(y1,y2)<-90||Math.min(y1,y2)>H+90)return;
   const len=Math.hypot(x2-x1,y2-y1);if(len<.01)return;const ux=(x2-x1)/len,uy=(y2-y1)/len;
   beside(e).forEach(s=>{const o=shift(e,s),g={s,e,len,a:[x1-uy*o,y1+ux*o],b:[x2-uy*o,y2+ux*o],ux,uy,ta:0,tb:0};segs.push(g);seg.set(s+'@'+e.k,g)})});
+ // Liegt auf dem Knick ein Halt, bleibt der Bogen so klein, dass der Punkt noch auf der Linie sitzt
+ const stopAt=new Set(vis.map(h=>h.xy+'')),r0=Math.max(1.6,Math.min(6,detail()*40));
  const J=joins.map(j=>{const g=seg.get(j.s+'@'+j.e.k),h=seg.get(j.s+'@'+j.f.k);if(!g||!h)return null;const ge=j.ee,he=j.fe,p=ge?g.b:g.a,q=he?h.b:h.a;
    // Fahrtrichtung zum Übergang hin; je stärker Knick oder Versatz, desto früher beginnt der Bogen
    const G=ge?[g.ux,g.uy]:[-g.ux,-g.uy],K=he?[h.ux,h.uy]:[-h.ux,-h.uy],cos=-(G[0]*K[0]+G[1]*K[1]),jump=Math.hypot(p[0]-q[0],p[1]-q[1]);
-   if(cos<-.2)return null;const bend=cos>.998?0:R;if(!bend&&jump<.3)return null;
+   if(cos<-.2)return null;const end=ge?j.e.q:j.e.p,bend=cos>.998?0:MODE[j.s]&&stopAt.has(end+'')?Math.min(R,r0*1.9):R;if(!bend&&jump<.3)return null;
    return{g,h,ge,he,p,q,G,K,cos,want:Math.max(bend,Math.min(R*2.2,jump*1.6))}}).filter(Boolean);
  J.forEach(j=>{const a=Math.min(j.want,j.g.len*.48),b=Math.min(j.want,j.h.len*.48);j.g[j.ge?'tb':'ta']=Math.max(j.g[j.ge?'tb':'ta'],a);j.h[j.he?'tb':'ta']=Math.max(j.h[j.he?'tb':'ta'],b)});
  J.forEach(j=>{const ta=j.g[j.ge?'tb':'ta'],tb=j.h[j.he?'tb':'ta'],P=[j.p[0]-j.G[0]*ta,j.p[1]-j.G[1]*ta],Q=[j.q[0]-j.K[0]*tb,j.q[1]-j.K[1]*tb],d=Math.hypot(P[0]-Q[0],P[1]-Q[1]),k=d*(.36+.12*Math.max(0,1-j.cos));
@@ -286,32 +298,33 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  [...by].sort((a,c)=>ORDER[modeOf(a[0])]-ORDER[modeOf(c[0])]).forEach(([s,[gs,as]])=>{const md=modeOf(s),tram=md===2||md===7,bus=isBus(md);b.beginPath();
   gs.forEach(g=>{b.moveTo(g.a[0]+g.ux*g.ta,g.a[1]+g.uy*g.ta);b.lineTo(g.b[0]-g.ux*g.tb,g.b[1]-g.uy*g.tb)});
   as.forEach(a=>{b.moveTo(...a.p);b.bezierCurveTo(...a.c,...a.q)});
-  b.strokeStyle=stroke(s);b.globalAlpha=bus?.8:tram?.62:big;b.lineWidth=bus?w*.6:tram?w*.8:w;b.setLineDash(part.has(s)?[9,5]:[]);b.stroke()});b.setLineDash([]);
+  b.strokeStyle=stroke(s);b.globalAlpha=md===8?.7:bus?.8:tram?.62:big;b.lineWidth=bus?w*(md===8?.7:.85):tram?w*.8:w;b.setLineDash(part.has(s)?[9,5]:[]);b.stroke()});b.setLineDash([]);
  // Strecken aus den amtlichen Plänen ohne Fahrten im Datensatz: gestrichelt
  if(on[4]){b.setLineDash([7,6]);b.strokeStyle=C.regio;b.globalAlpha=.75;b.lineWidth=w*.8;b.lineJoin='round';ohne.forEach(o=>{b.beginPath();o.pts.forEach((p,i)=>i?b.lineTo(sx(p[0]),sy(p[1])):b.moveTo(sx(p[0]),sy(p[1])));b.stroke()});b.setLineDash([])}
  b.globalAlpha=1;
  // Halte und Namen, wichtige zuerst, ohne Überlappung
  if(rings){b.textAlign='center';b.textBaseline='middle';b.font='700 15px Raleway,system-ui,sans-serif';const set=[];zones.tags.forEach(([x,y,z])=>{const X=sx(x),Y=sy(y);if(set.some(t=>Math.hypot(t[0]-X,t[1]-Y)<34))return;set.push([X,Y]);b.beginPath();b.arc(X,Y,14,0,7);b.fillStyle=ZT[z];b.fill();b.lineWidth=1.5;b.strokeStyle='#fff';b.stroke();b.fillStyle='#fff';b.fillText(zname(z),X,Y+1)});b.textAlign='left'}
- const boxes=[],named=new Set(),vis=hubs.filter(h=>[...h.m].some(m=>on[m]||m<2&&under(m)));
+ const boxes=[],named=new Set();
  // Tramhalt und Bahnhof desselben Namens mit einem Steg verbinden
  if(detail()>=.045){const first=new Map();b.strokeStyle=C.mute;b.lineWidth=1.5;b.globalAlpha=.4;vis.forEach(h=>{const f=first.get(h.i);if(!f){first.set(h.i,h);return}b.beginPath();b.moveTo(sx(f.xy[0]),sy(f.xy[1]));b.lineTo(sx(h.xy[0]),sy(h.xy[1]));b.stroke()});b.globalAlpha=1}
  vis.forEach(h=>{const rk=rank(h),tram=rk>0;if(detail()<dotAt[rk])return;const x=sx(h.xy[0]),y=sy(h.xy[1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
-  const r=Math.max(1.6,Math.min(6,detail()*[70,40,26][rk]));
+  const r=Math.max(1.6,Math.min(6,detail()*[70,40,26,60][rk]));
   // Halt quer über alle Linien des breitesten Bündels
   const v=span(h),k=r*.3,A=v.n>1?v.lo*(w+.6)+k:v.lo*(w+.6),B=v.n>1?v.hi*(w+.6)-k:A;
   [[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(x+v.nx*A,y+v.ny*A);b.lineTo(x+v.nx*B+.01,y+v.ny*B);b.strokeStyle=c;b.lineWidth=z;b.stroke()})});
- if(!cars)labels(b,segs,boxes);
+ if(!cars)labels(b,segs,boxes);const cross=crossing(segs);
  b.font='600 12px Raleway,system-ui,sans-serif';b.textBaseline='middle';b.textAlign='left';b.lineJoin='round';
- vis.forEach(h=>{const rk=rank(h);if(detail()<(rk===2?.14:rk?(on[0]||on[1]?.14:.05):h.n>=6||solo()?.012:.028))return;const x0=sx(h.xy[0]),y0=sy(h.xy[1]);if(x0<-80||x0>W+80||y0<-20||y0>H+20)return;
+ vis.forEach(h=>{const rk=rank(h);if(detail()<(rk===3?.03:rk===2?.14:rk?(on[0]||on[1]?.14:.05):h.n>=6||solo()?.012:.028))return;const x0=sx(h.xy[0]),y0=sy(h.xy[1]);if(x0<-80||x0>W+80||y0<-20||y0>H+20)return;
   const spot=x0.toFixed()+'|'+y0.toFixed();if(named.has(spot)||named.has(h.i))return;named.add(spot);        // Hbf und Hauptbahnhof (U) liegen im Plan übereinander
 
   const t=D.halte[h.i][0].replace(/^München /,'').replace(/ \(.*\)$/,'').replace(/^.*, /,''),tw=b.measureText(t).width;
   // neben das Linienbündel: rechts oben, sonst rechts unten, links oben, links unten
   const v=span(h),g=w+.6,c=[v.lo*g,v.hi*g],X=c.map(k=>v.nx*k),Y=c.map(k=>v.ny*k),pad=Math.max(1.6,Math.min(6,detail()*70));
   const L=Math.min(...X)-pad-3,Rr=Math.max(...X)+pad+3,O=Math.min(...Y)-pad-6,U=Math.max(...Y)+pad+7;
-  for(const [fx,fy] of [[1,-1],[1,1],[-1,-1],[-1,1]]){const flat=Math.abs(v.nx)>.9,x=fx>0?x0+(flat?Rr:Math.max(...X)*.4+4):x0+(flat?L:Math.min(...X)*.4-4)-tw,y=y0+(flat?fy*7:fy<0?O:U),k=[x-3,y-8,x+tw+3,y+8];
-   if(boxes.some(o=>k[0]<o[2]&&k[2]>o[0]&&k[1]<o[3]&&k[3]>o[1]))continue;boxes.push(k);named.add(h.i);
-   b.lineWidth=rings?2.5:4;b.strokeStyle=rings?(C.dark?'rgba(0,0,0,.65)':'rgba(255,255,255,.75)'):C.bg;b.strokeText(t,x,y);b.fillStyle=C.mute;b.fillText(t,x,y);break}});dirty=false}
+  let best=null;for(const [fx,fy] of [[1,-1],[1,1],[-1,-1],[-1,1],[1,0],[-1,0]]){const flat=Math.abs(v.nx)>.9||!fy,x=fx>0?x0+(flat?Rr:Math.max(...X)*.4+4):x0+(flat?L:Math.min(...X)*.4-4)-tw,y=y0+(flat?fy*7:fy<0?O:U),k=[x-3,y-8,x+tw+3,y+8];
+   if(boxes.some(o=>k[0]<o[2]&&k[2]>o[0]&&k[1]<o[3]&&k[3]>o[1]))continue;const n=cross(k);if(!best||n<best.n)best={n,x,y,k};if(!n)break}
+  if(best){const{x,y,k}=best;boxes.push(k);named.add(h.i);
+   b.lineWidth=rings?2.5:3;b.strokeStyle=rings?(C.dark?'rgba(0,0,0,.65)':'rgba(255,255,255,.75)'):C.bg;b.globalAlpha=.8;b.strokeText(t,x,y);b.globalAlpha=1;b.fillStyle=C.mute;b.fillText(t,x,y)}});dirty=false}
 
 // ---- Fahrzeuge ----
 let active=[],activeAt=-1,sel=null,selStop=null,shown=[];
@@ -328,13 +341,14 @@ function badge(c,x,y,l,w,h,fs,solid){c.globalAlpha=solid||!fs?1:.62;const r=l[1]
  if(l[2]!==l[3]){c.save();c.clip();c.beginPath();c.moveTo(x-w/2,y+h/2);c.lineTo(x+w/2,y+h/2);c.lineTo(x+w/2,y-h/2);c.fillStyle='#'+l[3];c.fill();c.restore();c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r)}
  c.lineWidth=l[2]==='FFFFFF'?2:1;c.strokeStyle=l[2]==='FFFFFF'?'#'+l[4]:C.dark?'rgba(255,255,255,.75)':'rgba(255,255,255,.95)';c.stroke();
 c.globalAlpha=1;if(fs){c.fillStyle='#'+l[4];c.font='700 '+fs+'px Raleway,system-ui,sans-serif';c.fillText(l[0],x,y+.5)}}
-const ORDER={3:-3,5:-2,6:-1,7:-.5,2:0,1:1,4:2,0:3};
+const ORDER={8:-4,3:-3,5:-2,6:-1,7:-.5,2:0,1:1,4:2,0:3};
 function frame(){const now=simNow(),{day,sec}=wall(now);
  if(day!==tripDay){load(day);activeAt=-1;texts()}
- if(dirty)drawBase();
+ // Dauert das Zeichnen lange (Buskarte am Handy), beim Ziehen vorerst nur das letzte Bild verschieben
+ const t1=performance.now();if(dirty&&(slow<30||t1-drawn>Math.max(160,slow*2.5)||!pt.size&&t1-drawn>slow+60)){drawBase();slow=performance.now()-t1;drawn=performance.now();seenAt=[cx,cy,scale]}
  if(Math.abs(sec-activeAt)>(fast?5:1)){activeAt=sec;active=trips.filter(t=>t.s<=sec+(fast?6:2)&&t.s+t.p.dur>=sec).sort((a,b)=>ORDER[a.p.mode]-ORDER[b.p.mode]);
   $('time').textContent=hm(sec);if(sel||selStop!==null)info(sec)}
- g.setTransform(1,0,0,1,0,0);g.drawImage(base,0,0);g.setTransform(dpr,0,0,dpr,0,0);g.textAlign='center';g.textBaseline='middle';
+ g.setTransform(1,0,0,1,0,0);blit();g.setTransform(dpr,0,0,dpr,0,0);g.textAlign='center';g.textBaseline='middle';
  const big=detail()>{bahn:solo()?.02:.034,bus:.085,nacht:.034}[view],s=Math.min(1.25,Math.max(.8,detail()/.05)),h=big?15*s:8,fs=big?10.5*s:0;shown=[];count=0;
  if(cars)active.forEach(t=>{if(!shows(t.p))return;const p=place(t,sec);if(!p)return;count++;if(p.x<-30||p.x>W+30||p.y<-30||p.y>H+30){t.o=null;return}
   p.t=t;p.l=D.linien[t.p.line];p.w=big?Math.max(24,8+p.l[0].length*7)*s:p.l[1]===4?9:isBus(p.l[1])?6:8;shown.push(p)});
@@ -349,13 +363,15 @@ function frame(){const now=simNow(),{day,sec}=wall(now);
  shown.filter(p=>!big||p.dot||p.k).forEach(p=>{if(p.k){g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.bx,p.by);g.lineWidth=1.5;g.strokeStyle=C.fg;g.stroke()}
   if(sel===p.t&&!big){g.beginPath();g.arc(p.x,p.y,p.w/2+7,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()}badge(g,p.x,p.y,p.l,big?8:p.w,8,0)});
  // Schilder sind halbtransparent: Striche und Punkte darunter wegnehmen, damit sie am Schildrand enden und nur die Linien durchscheinen
- if(big){g.save();g.beginPath();shown.forEach(p=>{if(!p.dot)g.roundRect(p.bx-p.w/2,p.by-h/2,p.w,h,p.l[1]===0?h/2:p.l[1]===1?0:3)});g.clip();g.setTransform(1,0,0,1,0,0);g.drawImage(base,0,0);g.restore()}
+ if(big){g.save();g.beginPath();shown.forEach(p=>{if(!p.dot)g.roundRect(p.bx-p.w/2,p.by-h/2,p.w,h,p.l[1]===0?h/2:p.l[1]===1?0:3)});g.clip();g.setTransform(1,0,0,1,0,0);blit();g.restore()}
  if(big)shown.forEach(p=>{if(p.dot)return;const x=p.bx,y=p.by,w=p.w;
   if(!p.k){const r=Math.min(w/2/Math.max(.01,Math.abs(p.dx)),h/2/Math.max(.01,Math.abs(p.dy)))+6,ax=x+p.dx*r,ay=y+p.dy*r;   // Pfeil in Fahrtrichtung
    g.beginPath();g.moveTo(ax,ay);g.lineTo(ax-p.dx*6-p.dy*4,ay-p.dy*6+p.dx*4);g.lineTo(ax-p.dx*6+p.dy*4,ay-p.dy*6-p.dx*4);g.fillStyle=C.fg;g.fill()}
   if(sel===p.t){g.beginPath();g.arc(x,y,w/2+7,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()}
   badge(g,x,y,p.l,w,h,fs,sel===p.t);p.x=x;p.y=y});
  if(selStop!==null)hubs.forEach(h=>{if(h.i!==selStop)return;g.beginPath();g.arc(sx(h.xy[0]),sy(h.xy[1]),12,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()})}
+let slow=0,drawn=0,seenAt=[0,0,1];
+function blit(){const k=scale/seenAt[2],x=(W/2+(seenAt[0]-cx)*scale-W/2*k)*dpr,y=(H/2+(seenAt[1]-cy)*scale-H/2*k)*dpr;if(k===1&&!x&&!y)g.drawImage(base,0,0);else{g.fillStyle=C.bg;g.fillRect(0,0,cv.width,cv.height);g.drawImage(base,x,y,base.width*k,base.height*k)}}
 let last=0;function loop(t){if(t-last>32&&!document.hidden){last=t;frame()}requestAnimationFrame(loop)}
 
 // ---- Auskunft zu Fahrzeug oder Halt ----
@@ -399,23 +415,25 @@ $('fast').onclick=()=>{if(fast){fast=false;t0=r0=Date.now()}else{t0=simNow();r0=
 // Bekannte Zeichen der Verkehrsmittel, nachgezeichnet (Wunsch des Nutzers); Marken der jeweiligen Inhaber
 const box=(w,c,x)=>`<svg viewBox="0 0 ${w} 44" width="${w}" height="44" aria-hidden="true"><rect width="${w}" height="44" rx="3" fill="${c}"/>${x}</svg>`,pen='fill="none" stroke="#fff" stroke-width="6.8"',word=(x,z,t)=>`<text x="${x}" y="${22+z*.355}" text-anchor="middle" font-size="${z}" font-weight="700" fill="#fff" font-family="Raleway,system-ui,sans-serif">${t}</text>`;
 const SIGN={0:`<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#408335"/><path ${pen} d="M31.6 15.2C28.8 11.4 25.3 10.2 21.9 10.2c-5 0-8.3 2.4-8.3 6 0 4 3.9 4.9 8.4 5.8 5 1 8.8 2.2 8.8 6.3 0 3.6-3.4 5.7-8.4 5.7-3.7 0-7.5-1.3-10.2-5"/></svg>`,
- 1:box(44,'#0065ae',`<path ${pen} d="M13.8 8.5V24.6a8.2 8.2 0 0 0 16.4 0V8.5"/>`),2:box(60,'#d82020',word(30,21,'Tram')),4:box(44,'#36387d',word(22,31,'R')),3:box(48,'#005262',word(24,19,'Bus')),
+ 1:box(44,'#0065ae',`<path ${pen} d="M13.8 8.5V24.6a8.2 8.2 0 0 0 16.4 0V8.5"/>`),2:box(60,'#d82020',word(30,21,'Tram')),4:box(44,'#36387d',word(22,31,'R')),3:box(48,'#005262',word(24,19,'Bus')),8:box(80,'#55555d',word(40,18,'Umland')),
  5:`<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#2b8a7d"/>${word(22,29,'X')}</svg>`,6:box(44,'#1b2350',word(22,29,'N'))};
 MODES.forEach(([m])=>{const b=el('button',{type:'button',className:'sign',innerHTML:SIGN[m]});
- b.onclick=()=>{const was=solo();pick[m]=!on[m];layers();try{localStorage.setItem('mvv-abfahrt.ebenen',JSON.stringify(pick))}catch(e){}if(sel&&!shows(sel.p))close();if(was!==solo()&&tripDay!==null)net();dirty=true;activeAt=-1;texts()};$('modes').append(b)});
+ b.onclick=()=>{pick[m]=!on[m];layers();try{localStorage.setItem('mvv-abfahrt.ebenen',JSON.stringify(pick))}catch(e){}if(sel&&!shows(sel.p))close();dirty=true;activeAt=-1;texts()};$('modes').append(b)});
 layers();if(W&&solo())home();
-document.querySelectorAll('#maps button').forEach(b=>b.onclick=()=>{view=b.dataset.k;layers();if(tripDay!==null)net();close();if(view!=='bahn')q.set('karte',view);else q.delete('karte');try{history.replaceState(null,'','?'+q)}catch(e){}dirty=true;activeAt=-1;texts()});
+document.querySelectorAll('#maps button').forEach(b=>b.onclick=()=>{const was=solo();view=b.dataset.k;layers();if(was!==solo())home();fetchBus();if(tripDay!==null)load(tripDay);close();if(view!=='bahn')q.set('karte',view);else q.delete('karte');try{history.replaceState(null,'','?'+q)}catch(e){}dirty=true;activeAt=-1;texts()});
 {const z=el('button',{type:'button',id:'zoneBtn'});z.onclick=()=>{rings=!rings;try{localStorage.setItem('mvv-abfahrt.zonen',rings?'1':'0')}catch(e){}dirty=true;texts()};$('modes').append(z);
  const c=el('button',{type:'button',id:'carBtn'});c.onclick=()=>{cars=!cars;try{localStorage.setItem('mvv-abfahrt.fahrzeuge',cars?'1':'0')}catch(e){}if(!cars){close();if(fast)$('fast').click()}dirty=true;activeAt=-1;texts()};$('modes').append(c)}
 
 // ---- Texte, Sprache, Darstellung ----
 // Bekannte Lücken im Datensatz des MVV nennen
-const gap=()=>view==='bus'?T(' Linienwege vereinfacht, ohne Regionalbusse.'+(cars?' Nummern erscheinen beim Hineinzoomen.':''),' Routes simplified, without regional buses.'+(cars?' Numbers appear when you zoom in.':''))
+const gap=()=>view==='bus'?T(' Wege vereinfacht, im Umland ein Punkt je Ort.'+(cars?' Nummern beim Hineinzoomen.':''),' Routes simplified, one dot per town outside Munich.'+(cars?' Zoom in for numbers.':''))
  :view==='nacht'?T(' Nachtbusse und Nachttrams fahren etwa von 0:15 bis 5:30 Uhr. Linienwege der Busse vereinfacht.',' Night buses and night trams run from about 0:15 to 5:30 a.m. Bus routes simplified.')
- :T(' Gestrichelt: fährt nur zeitweise'+(on[4]?' oder ohne Fahrten in den Daten (elf Regionallinien, darunter RB63 und RB67)':'')+'.',' Dashed: runs only at certain times'+(on[4]?' or has no trips in the data (eleven regional lines, among them RB63 and RB67)':'')+'.')+(D&&D.einseitig.length?T(' In den Daten des MVV fehlt die Gegenrichtung der '+D.einseitig.join(', ')+'.',' The MVV data lacks the return direction of '+D.einseitig.join(', ')+'.'):'');
+ :solo()?T(' Gestrichelt: elf Linien, darunter RB63 und RB67, für die in den Daten des MVV die Fahrten fehlen.',' Dashed: eleven lines, among them RB63 and RB67, whose trips are missing in the MVV data.')
+ :T(' Gestrichelt: fährt nur zeitweise.',' Dashed: runs only at certain times.')+(D&&D.einseitig.length?T(' In den Daten des MVV fehlt die Gegenrichtung der '+D.einseitig.join(', ')+'.',' The MVV data lacks the return direction of '+D.einseitig.join(', ')+'.'):'');
 function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München','Munich timetable map');$('t').textContent=T('Fahrplankarte','Timetable map');
  $('langBtn').textContent=en?'DE':'EN';$('langBtn').setAttribute('aria-label',en?'Deutsch':'English');$('themeBtn').setAttribute('aria-label',T('Hell oder dunkel','Light or dark'));
  $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.','<b>Old timetable:</b> the data has expired, an earlier week is shown.')
+  :busState===1&&needBus()?T('<b>Busdaten werden geladen …</b>','<b>Loading bus data …</b>')
   :!cars?T('<b>Netzübersicht ohne Fahrzeuge.</b>','<b>Network overview without vehicles.</b>')+gap()
   :T('<b>Nach Fahrplan berechnet, nicht live.</b> Verspätungen und Ausfälle sind nicht zu sehen.'+gap(),'<b>Calculated from the timetable, not live.</b> Delays and cancellations are not shown.'+gap());
  [...$('modes').children].slice(0,MODES.length).forEach((b,i)=>{const n=MODES[i][en?2:1];b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',on[MODES[i][0]]);b.style.display=onMap(MODES[i][0])&&VIEWS[view].own.length>1&&view!=='nacht'?'':'none'});
@@ -434,6 +452,11 @@ $('langBtn').onclick=()=>{en=!en;try{localStorage.setItem('mvv-abfahrt.lang',en?
 $('themeBtn').onclick=()=>{const t=C.dark?'light':'dark';doc.setAttribute('data-theme',t);try{localStorage.setItem('mvv-abfahrt.theme',t)}catch(e){}colors()};
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colors);
 texts();colors();new ResizeObserver(size).observe(cv);size();
-fetch('karte-daten.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;prepare();arrange();if(document.fonts)document.fonts.load('600 12px Raleway').then(()=>{dirty=true},()=>{});requestAnimationFrame(loop)})
+// Busse stehen in einer zweiten Datei, die erst die Bus- oder Nachtkarte lädt. Alle Nummern laufen weiter
+const needBus=()=>view==='bus'||view==='nacht';
+function fetchBus(){if(!needBus()||busState||!D)return;busState=1;texts();
+ fetch('karte-busse.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(b=>{for(const k of['halte','plan','zonen','linien','ziele','strecken','kalender','muster'])for(const x of b[k])D[k].push(x);
+  Object.assign(D.knicke,b.knicke);busState=2;prepare();arrange();if(tripDay!==null)load(tripDay);activeAt=-1;texts()}).catch(()=>{busState=0;$('warn').textContent=T('Die Busdaten ließen sich nicht laden. Bitte erneut auf den Tab tippen.','The bus data could not be loaded. Please tap the tab again.')})}
+fetch('karte-daten.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;prepare();arrange();fetchBus();if(document.fonts)document.fonts.load('600 12px Raleway').then(()=>{dirty=true},()=>{});requestAnimationFrame(loop)})
  .catch(()=>{$('warn').textContent=T('Der Fahrplan ließ sich nicht laden. Bitte die Seite neu laden.','The timetable could not be loaded. Please reload the page.')});
 </script></body></html>

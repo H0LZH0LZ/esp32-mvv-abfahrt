@@ -8,7 +8,7 @@ Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zei
 
 ![Abfahrtstafel mit Beispieldaten](docs/readme/tafel.gif)
 
-**[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de)** · **[Fahrplankarte](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/karte/?lang=de)** (alle Bahnen, Busse in München, ExpressBus und Nachtbus nach Fahrplan)
+**[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de)** · **[Fahrplankarte](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/karte/?lang=de)** (Bahnen, Trams, Busse und Nachtlinien nach Fahrplan)
 
 > **Stand:** Die Firmware ist am PC geprüft, aber noch nicht am Board getestet.
 
