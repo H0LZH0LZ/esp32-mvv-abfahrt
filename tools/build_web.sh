@@ -22,9 +22,9 @@ build=.pio/build/t-display-s3
 core="$("$PIO" system info --json-output | python3 -c 'import json,sys; print(json.load(sys.stdin)["core_dir"]["value"])')"
 cp "$build/bootloader.bin" "$build/partitions.bin" "$build/firmware.bin" \
    "$core/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin" "$OUT/firmware/"
-version="$(sed -n 's/.*FIRMWARE_VERSION "\(.*\)".*/\1/p' firmware/config.h)"
+version="$(python3 tools/version.py)"
 sed "s/__VERSION__/$version/" web/manifest.json > "$OUT/manifest.json"
-cp web/projekt.html "$OUT/index.html"
+sed "s/__VERSION__/$version/g" web/projekt.html > "$OUT/index.html"
 cp -r web/ewt "$OUT/"
 cp docs/img/* "$OUT/img/"
 echo "Fertig: $OUT (Version $version)"

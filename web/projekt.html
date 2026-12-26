@@ -45,6 +45,7 @@ h1 .ver{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(-
 /* Abschnitte: fette Überschrift, Inhalt als Karte, aufklappbar */
 h2{display:flex;align-items:center;min-height:52px;margin:0;padding:0;font-size:18px;font-weight:700;scroll-margin-top:calc(env(safe-area-inset-top) + 64px)}
 h2 .num{margin-right:8px;color:var(--mute);font-weight:600}
+h2 .num~span{margin-right:auto}
 h2.coll{cursor:pointer;justify-content:space-between;user-select:none;-webkit-tap-highlight-color:transparent}
 h2.coll::after{content:"";width:8px;height:8px;margin:0 10px 4px 0;border:solid var(--acc);border-width:0 2px 2px 0;transition:transform .2s;transform:rotate(-135deg) translate(-2px,-2px)}
 .grp.closed>h2.coll::after{transform:rotate(45deg)}
@@ -164,7 +165,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <div id="shade"></div>
 
 <main>
-<h1><span><span data-l="de">MVV-Abfahrtstafel</span><span data-l="en">MVV departure board</span><span class="ver">v<span class="fwver">1.0.0</span></span></span></h1>
+<h1><span><span data-l="de">MVV-Abfahrtstafel</span><span data-l="en">MVV departure board</span><span class="ver">v<span class="fwver">__VERSION__</span></span></span></h1>
 
 <div class="grp"><h2 id="projekt-h"><span data-l="de">Projekt</span><span data-l="en">Project</span> <button type="button" id="allBtn" data-open="1"></button></h2>
 <section class="intro">
@@ -258,6 +259,48 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <p>The filter only offers what currently runs at the stop. If the display is dark, the first press just wakes it.</p>
 <p>Everything else is set in the browser at <code>http://mvv-abfahrt.local</code>. Try it in the <a href="demo/">demo</a>.</p>
 </div>
+    <!-- einstellungen-tab -->
+    <h3><span data-l="de">Alle Einstellungen im Überblick</span><span data-l="en">All settings at a glance</span></h3>
+    <div class="tw" data-l="de"><table><thead><tr><th>Einstellung</th><th>Bedeutung</th><th>Standard</th></tr></thead><tbody>
+     <tr><td colspan="3"><b>Je Haltestelle</b></td></tr>
+     <tr><td data-th="Einstellung">Name auf dem Display</td><td data-th="Bedeutung">frei wählbar, zum Beispiel kürzer</td><td data-th="Standard">Name aus der Suche</td></tr>
+     <tr><td data-th="Einstellung">Verkehrsmittel</td><td data-th="Bedeutung">S-Bahn, U-Bahn, Tram, Bus, Zug, einzeln an oder aus</td><td data-th="Standard">alle</td></tr>
+     <tr><td data-th="Einstellung">Nur diese Linien</td><td data-th="Bedeutung">mit Komma getrennt, zum Beispiel <code>S1, U3</code>; ein Minus davor blendet eine Linie aus: <code>-52</code></td><td data-th="Standard">alle</td></tr>
+     <tr><td data-th="Einstellung">Nur diese Richtungen</td><td data-th="Bedeutung">Zielname oder ein Teil davon, zum Beispiel <code>Flughafen, Freising</code></td><td data-th="Standard">alle</td></tr>
+     <tr><td data-th="Einstellung">Fußweg zur Haltestelle</td><td data-th="Bedeutung">0 bis 30 Minuten</td><td data-th="Standard">aus</td></tr>
+     <tr><td colspan="3"><b>Für alle</b></td></tr>
+     <tr><td data-th="Einstellung">Automatisch wechseln</td><td data-th="Bedeutung">nächste Haltestelle nach 15 bis 120 Sekunden</td><td data-th="Standard">aus</td></tr>
+     <tr><td data-th="Einstellung">Zu Fuß nicht mehr erreichbar</td><td data-th="Bedeutung">abdunkeln oder ausblenden, wirkt nur mit eingetragenem Fußweg</td><td data-th="Standard">abdunkeln</td></tr>
+     <tr><td data-th="Einstellung">Aussehen</td><td data-th="Bedeutung">Dunkelblau: eine Zeile je Abfahrt. Schwarz: Linie als Farbfläche, darunter Uhrzeit und Gleis</td><td data-th="Standard">Dunkelblau</td></tr>
+     <tr><td data-th="Einstellung">Schriftgröße</td><td data-th="Bedeutung">groß mit 4 oder klein mit 5 Abfahrten</td><td data-th="Standard">groß</td></tr>
+     <tr><td data-th="Einstellung">Abfahrt anzeigen als</td><td data-th="Bedeutung">Minuten oder Uhrzeit</td><td data-th="Standard">Minuten</td></tr>
+     <tr><td data-th="Einstellung">Lange Zielnamen</td><td data-th="Bedeutung">laufen lassen oder kürzen</td><td data-th="Standard">laufen lassen</td></tr>
+     <tr><td data-th="Einstellung">Datenquelle</td><td data-th="Bedeutung">MVV, als Reserve MVG (kennt keine Regionalzüge)</td><td data-th="Standard">MVV</td></tr>
+     <tr><td data-th="Einstellung">Helligkeit</td><td data-th="Bedeutung">5 bis 100 %</td><td data-th="Standard">80 %</td></tr>
+     <tr><td data-th="Einstellung">Bild um 180° drehen</td><td data-th="Bedeutung">für die USB-Buchse auf der anderen Seite</td><td data-th="Standard">aus</td></tr>
+     <tr><td data-th="Einstellung">Nachtabschaltung</td><td data-th="Bedeutung">mit Beginn, Ende und Helligkeit (0 bis 50 %). Bei 0 ist das Display aus und die Abfragen ruhen, ein Tastendruck weckt es für eine Minute</td><td data-th="Standard">aus; 23 bis 5:30 Uhr, Display aus</td></tr>
+     <tr><td data-th="Einstellung">Sprache</td><td data-th="Bedeutung">Deutsch oder Englisch, wechselt mit der Sprache der Seite</td><td data-th="Standard">Deutsch</td></tr>
+    </tbody></table></div>
+    <div class="tw" data-l="en"><table><thead><tr><th>Setting</th><th>Meaning</th><th>Default</th></tr></thead><tbody>
+     <tr><td colspan="3"><b>Per stop</b></td></tr>
+     <tr><td data-th="Setting">Name on the display</td><td data-th="Meaning">free text, for example a shorter one</td><td data-th="Default">name from the search</td></tr>
+     <tr><td data-th="Setting">Modes</td><td data-th="Meaning">S-Bahn, U-Bahn, tram, bus, train, each on or off</td><td data-th="Default">all</td></tr>
+     <tr><td data-th="Setting">Only these lines</td><td data-th="Meaning">separated by commas, for example <code>S1, U3</code>; a leading minus hides a line: <code>-52</code></td><td data-th="Default">all</td></tr>
+     <tr><td data-th="Setting">Only these directions</td><td data-th="Meaning">destination or part of it, for example <code>Flughafen, Freising</code></td><td data-th="Default">all</td></tr>
+     <tr><td data-th="Setting">Walking time to the stop</td><td data-th="Meaning">0 to 30 minutes</td><td data-th="Default">off</td></tr>
+     <tr><td colspan="3"><b>For all stops</b></td></tr>
+     <tr><td data-th="Setting">Switch automatically</td><td data-th="Meaning">next stop after 15 to 120 seconds</td><td data-th="Default">off</td></tr>
+     <tr><td data-th="Setting">Out of reach on foot</td><td data-th="Meaning">dim or hide, only applies with a walking time set</td><td data-th="Default">dim</td></tr>
+     <tr><td data-th="Setting">Look</td><td data-th="Meaning">dark blue: one line per departure. Black: line number as a colour block, time and platform below</td><td data-th="Default">dark blue</td></tr>
+     <tr><td data-th="Setting">Font size</td><td data-th="Meaning">large with 4 or small with 5 departures</td><td data-th="Default">large</td></tr>
+     <tr><td data-th="Setting">Show departures as</td><td data-th="Meaning">minutes or time</td><td data-th="Default">minutes</td></tr>
+     <tr><td data-th="Setting">Long destinations</td><td data-th="Meaning">scroll or shorten</td><td data-th="Default">scroll</td></tr>
+     <tr><td data-th="Setting">Data source</td><td data-th="Meaning">MVV, with MVG as a fallback (has no regional trains)</td><td data-th="Default">MVV</td></tr>
+     <tr><td data-th="Setting">Brightness</td><td data-th="Meaning">5 to 100 %</td><td data-th="Default">80 %</td></tr>
+     <tr><td data-th="Setting">Turn the picture by 180°</td><td data-th="Meaning">for the USB socket on the other side</td><td data-th="Default">off</td></tr>
+     <tr><td data-th="Setting">Switch off at night</td><td data-th="Meaning">with start, end and brightness (0 to 50 %). At 0 the display is off and requests pause, any button wakes it for a minute</td><td data-th="Default">off; 23:00 to 5:30, display off</td></tr>
+     <tr><td data-th="Setting">Language</td><td data-th="Meaning">German or English, follows the language of the page</td><td data-th="Default">German</td></tr>
+    </tbody></table></div>
 </section></div>
 
 <div class="grp"><h2 id="technik" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">5</span><span data-l="de">Technik</span><span data-l="en">How it works</span></h2>
