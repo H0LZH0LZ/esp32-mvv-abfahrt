@@ -30,7 +30,7 @@ Jeder Push auf `main` veröffentlicht.
   (`web/naehe.html`) und bekommt die Auswahl per Adresse zurück; ein Einmal-Kennwort im Browser verhindert untergeschobene Links.
 - **Fahrplankarte** (`web/karte.html`, Daten `web/karte-daten.json` aus `tools/make_map.py`): S-Bahn, U-Bahn, Tram und Regio nach
   Fahrplan, taggenau bis 31.03.2027, danach eine frühere Woche mit Hinweis. **Nach jedem Fahrplanwechsel neu erzeugen.** Dem MVV-Datensatz fehlen
-  die Gegenrichtung der S5 sowie RB32, 41, 42, 47, 60, 63, 67, 69, 73, 77, RE2 und RE62. Keine fremden Kartenbilder. Nur der **Streckenplan**, keine geografische Ansicht
+  die Gegenrichtung der S5 sowie RB32, 41, 42, 47, 60, 63, 67, 69, 73, 77 und RE62. Keine fremden Kartenbilder. Nur der **Streckenplan**, keine geografische Ansicht
   (Wunsch des Nutzers, außer die Umlandpläne kämen dazu). Unten führt ein Link zur Echtzeitkarte der S-Bahn (nicht oben).
   Linien laufen gerade: Jede behält auf gerader Strecke ihre Spur (`lanes` in `karte.html`). Die Reihenfolge der Linien im Bündel ist in den amtlichen Plänen abgemessen (`BUNDLES`), nicht selbst ausgedacht (Wunsch des Nutzers). Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
   Tarifzonen als Ringe zuschaltbar (Zone je Halt aus der MVV-Liste, dazwischen Flächen mit 45-Grad-Ecken).
@@ -40,7 +40,9 @@ Jeder Push auf `main` veröffentlicht.
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
   **Vier Karten als Tabs** (Wunsch des Nutzers,
   sonst zu voll; `VIEWS` in `karte.html`): „U, S, Tram“, „Regio“ (`?karte=regio`, Start mit dem MVV-Gebiet), „Bus“ (`bus`: 50 bis 199, nur München, und ExpressBus),
-  „Nacht“ (`nacht`: Nachtbus und Nachttram). Das Bahnnetz liegt blass darunter. Bus zeigt Nummern erst beim Hineinzoomen. Ihre Halte verteilt `buses()` in `karte_plan.py` selbst zwischen den festen Halten. Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
+  „Nacht“ (`nacht`: Nachtbus und Nachttram). Das Bahnnetz liegt blass darunter. Bus zeigt Nummern erst beim Hineinzoomen. Der Knopf „Fahrzeuge“ blendet
+  die Fahrzeuge aus, dann stehen feste Liniennummern an den Strecken (`labels`). Farben, gemeinsame Striche und Reihenfolge der Regionalzüge stammen aus dem
+  amtlichen Plan M bis 14 (`REGIO_FARBEN`, `REGIO_BUNDLES`). Der Zug nach Hof heißt im Datensatz RE23, im Plan RE2. Ihre Halte verteilt `buses()` in `karte_plan.py` selbst zwischen den festen Halten. Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
   Tarifzonen M bis 14; was der Haltestellenliste fehlt, steht in `ZONEN` (aus dem Plan M bis 14). `OHNE_FAHRTEN`: Strecken, die im GTFS fehlen, gestrichelt
   ohne Züge. Gestrichelt sind auch S-, U-Bahnen und Trams, die unter zwölf Stunden am Tag fahren. Isar und Seen (`ISAR`, `LAKES`) sind selbst entworfen.
 - **Barrierefreiheit zurückgestellt: vor der Umsetzung den Nutzer fragen.** Idee: nur beim Antippen eines Halts zeigen. Steht nicht im GTFS, nur in den PDFs.

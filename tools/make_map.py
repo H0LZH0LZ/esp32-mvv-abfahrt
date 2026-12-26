@@ -13,6 +13,8 @@ Aufbau der Ausgabe (Zeiten in Sekunden):
   plan     [[x, y], …]                                      Platz im Streckenplan (tools/karte_plan.py), je Halt
   knicke   {"Tramlinie|Halt|Halt": [[x, y], …]}             Knicke im Streckenplan zwischen zwei Halten
   buendel  [[Halt, Halt, [Linie, …]], …]                    Reihenfolge von links nach rechts, R = Regio
+  regiobuendel  wie buendel, für die Regionalzüge auf ihrer eigenen Karte
+  strich   {Linie: Linie}  Regionallinien, die sich im Plan einen Strich teilen
   ohne     [[[Linie, …], [Halt, …]], …]                    Strecken ohne Fahrten im Datensatz
   tramhalte {"Tramlinie|Halt": [x, y]}                      Tramhalt neben dem Bahnhof
   zonen    [z, …]                                           Tarifzone je Halt: 0 = M, 0.5 = M/1, 1 = 1 …, null = außerhalb
@@ -124,6 +126,8 @@ def main():
             net[group(trips[t][0][1])][a].add(b)
             net[group(trips[t][0][1])][b].add(a)
 
+    NORTH = {"Moosach", "München Hbf"}, {"Feldmoching", "München Hbf"}      # RB33 und RE25 fahren über Laim
+
     def way(g, a, b):
         """Fährt ein Zug durch, verläuft sein Weg über die Stationen dazwischen statt geradeaus. Viele kurze Abschnitte
         sind dabei günstiger als ein langer, der Umweg darf höchstens 30 % betragen
@@ -133,6 +137,8 @@ def main():
             return (a, b)
         direct, best, queue = dist(a, b), {}, [(0, 0, a, (a,))]
         limit = direct * 1.3 + 50
+        if {place[a][0], place[b][0]} in NORTH:
+            limit = direct * 2
         while queue:
             cost, length, x, path = heapq.heappop(queue)
             if x == b:
@@ -142,6 +148,9 @@ def main():
             best[x] = cost
             for y in net[g][x]:
                 d = dist(x, y)
+                # RE4, RE5 und RB45 fahren über Markt Schwaben und Grafing, nicht über die kürzeren Nebenstrecken
+                if y != b and place[y][0] in ("Ebersberg", "Kreuzstraße") or {place[x][0], place[y][0]} in NORTH:
+                    continue
                 if y not in best and length + d + dist(y, b) <= limit and not (x == a and y == b and len(net[g][a]) == 1):
                     heapq.heappush(queue, (cost + d ** 1.6, length + d, y, path + (y,)))
         return (a, b)
@@ -250,13 +259,31 @@ def main():
         order = [n if n == "R" else names[n] for n in order.split()]
         for a, b in zip(path, path[1:]):
             bundles += [[stop_ix[x], stop_ix[y], order] for x in at[a] for y in at[b]]
+    # Regionalzüge: Linien mit gemeinsamem Strich zusammenfassen, Farben und Reihenfolge aus den Plänen
+    regio_names, regio_bundles, strand = {n: i for (n, m), i in line_ix.items() if m == 4}, [], {}
+    for part in karte_plan.REGIO_FARBEN.replace("\n", ";").split(";"):
+        if part.strip():
+            *names_, color = part.split()
+            assert all(n in regio_names for n in names_), names_
+            rgb = [int(color[i:i + 2], 16) for i in (0, 2, 4)]
+            ink = "1B1B2B" if rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11 > 150 else "FFFFFF"
+            for n in names_:
+                strand[regio_names[n]] = regio_names[names_[0]]
+                tint[4, n] = (color, color, ink)
+    print("Regio ohne Farbe:", sorted(set(regio_names.values()) - set(strand)))
+    for row in karte_plan.REGIO_BUNDLES.strip().splitlines():
+        path, order = row.rsplit(":", 1)
+        path = [p.strip() for p in path.split(";")]
+        assert all(p in at for p in path), [p for p in path if p not in at]
+        for a, b in zip(path, path[1:]):
+            regio_bundles += [[stop_ix[x], stop_ix[y], [regio_names[n] for n in order.split()]] for x in at[a] for y in at[b]]
     lines = []
     for name, mode in line_ix:
         c = tint.get((mode, name), (BASE[mode][0], BASE[mode][0], BASE[mode][1]))
         lines.append([name, mode, *c])
     data = {"quelle": f"Münchner Verkehrs- und Tarifverbund GmbH (MVV), CC BY, GTFS-Version {feed['feed_version']}, bearbeitet",
             "version": feed["feed_version"], "von": first.isoformat(), "tage": n_days, "einseitig": oneway, "halte": [place[s] for s in stops],
-            "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke, "tramhalte": beside, "buendel": bundles, "ohne": ohne,
+            "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke, "tramhalte": beside, "buendel": bundles, "regiobuendel": regio_bundles, "strich": strand, "ohne": ohne,
             "linien": lines, "ziele": list(dest_ix), "strecken": list(way_ix), "kalender": list(cal_ix), "muster": out}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     (ROOT / "web/karte-daten.json").write_text(text, encoding="utf-8")

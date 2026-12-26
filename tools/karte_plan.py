@@ -88,6 +88,32 @@ ZONEN = """
 Türkheim 9; Buchloe 8; Kaufbeuren 10; Biessenhofen 11; Ebenhofen 11; Marktoberdorf Nord 11; Marktoberdorf 11; Marktoberdorf Schule 11; Leuterschach 11; Lengenwang 12; Seeg 12; Weizern-Hopferau 13; Füssen 13; Günzach 12; Nesselwang 13; Pfronten-Weißbach 14; Pfronten-Ried 14; Pfronten-Steinach 14; Schwabmünchen 8
 """
 
+# Farben der Regionalzüge, abgelesen im amtlichen Plan "Barrierefreiheit in den Zonen M bis 14" (Januar 2027). Linien in einer
+# Zeile teilen sich dort einen Strich. Der Zug nach Hof heißt im Datensatz RE23, im Plan RE2
+REGIO_FARBEN = """
+RE1 D20A11; RE23 02B2B3; RE25 006767; RE3 5E3260; RE4 A24901; RE5 004170; RE9 004D76; RE22 EC6608; RE61 A24901; RE72 EF7D00; RE96 FBBA00
+RE70 RE76 005346; RE80 RE89 008FBF; RB6 D20A11; RB16 F6AF95; RB33 C795AD; RB40 E8B26D; RB44 ABB240; RB45 79AED2; RB46 008791
+RB48 C795AD; RB52 C795AD; RB54 007CBE; RB55 RB56 RB57 EF7D00; RB58 FBBA00; RB65 RB66 F6AF95; RB68 ABB240; RB74 D20A11; RB86 RB87 79AED2
+"""
+
+# Reihenfolge der Regionalzüge nebeneinander, abgemessen in den amtlichen Plänen. Wie BUNDLES: links nach rechts in Fahrtrichtung
+REGIO_BUNDLES = """
+Pasing; Laim; Hirschgarten; Donnersbergerbrücke; Hackerbrücke; München Hbf: RE23 RE25 RE3 RB33 RE1 RB16 RB86 RE9 RE80 RB74 RE72 RE70 RB68 RE96 RB65 RB6 RE61
+Laim; Moosach; Fasanerie; Feldmoching; Oberschleißheim; Unterschleißheim; Lohhof; Eching; Neufahrn; Pulling; Freising; Marzling; Langenbach; Moosburg; Bruckberg; Gündlkofen; Landshut Hbf; Ergoldsbach; Neufahrn (Niederbay); Eggmühl: RB33 RE3 RE25 RE23 RE22
+Laim; Obermenzing; Untermenzing; Allach; Karlsfeld; Dachau Bahnhof; Hebertshausen; Röhrmoos; Vierkirchen-Esterhofen; Petershausen; Paindorf: RB16 RE1
+Althegnenberg; Haspelmoor; Mammendorf; Malching; Maisach; Gernlinden; Esting; Olching; Gröbenzell; Lochhausen; Langwied; Pasing: RB86 RE9 RE80
+Buchloe; Kaufering; Geltendorf; Türkenfeld; Grafrath; Schöngeising; Buchenau; Fürstenfeldbruck; Eichenau; Puchheim; Aubing; Leienfelsstraße; Pasing: RB74 RE72 RE70 RB68 RE96
+Buchloe; Kaufbeuren; Biessenhofen: RB68 RE70
+Weilheim; Tutzing; Feldafing; Possenhofen; Starnberg; Starnberg Nord; Gauting; Stockdorf; Planegg; Gräfelfing; Lochham; Westkreuz; Pasing: RB65 RB6 RE61
+Garmisch-Partenkirchen; Farchant; Oberau; Eschenlohe; Ohlstadt; Murnau; Uffing am Staffelsee; Huglfing; Weilheim: RB6 RE61
+Garmisch-Partenkirchen; Klais; Mittenwald: RE61 RB6
+München Hbf; Karlsplatz (Stachus); Marienplatz; Isartor; Rosenheimer Platz; Ostbahnhof; Leuchtenbergring; Berg am Laim: RB40 RE4 RE5 RB54
+Berg am Laim; Trudering; Gronsdorf; Haar; Vaterstetten; Baldham; Zorneding; Eglharting; Kirchseeon; Grafing-Bahnhof: RE5 RB54
+Berg am Laim; Riem; Feldkirchen; Heimstetten; Grub; Poing; Markt Schwaben; Hörlkofen; Walpertskirchen; Thann-Matzbach; Dorfen; Schwindegg; Ampfing; Mühldorf: RB40 RE4
+Heimeranplatz; Harras; Mittersendling; Siemenswerke; Solln; Deisenhofen; Sauerlach; Otterfing; Holzkirchen: RB58 RB55
+Landshut Hbf; Landshut Süd; Geisenhausen; Vilsbiburg; Aich (Niederbay); Egglkofen; Neumarkt-St. Veit; Rohrbach (Oberbay); Mühldorf: RB46 RB45 RB44
+"""
+
 # Tram: gleiche Regeln, vorn die Linien, für die die Kette gilt. Ein Tramhalt darf neben dem gleichnamigen Bahnhof liegen
 # und je Linie woanders (Karlsplatz oben und unten). Liegen zwei Linien auf demselben Weg, brauchen sie dieselben Knicke
 TRAM = """
