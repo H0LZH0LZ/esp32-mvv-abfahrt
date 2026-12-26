@@ -138,6 +138,7 @@ esp-web-install-button{display:block;margin:10px 0 14px}
 footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}
 /* Handy: Menü schließt nur über den Menüknopf oben links (✕), wie auf allen Projektseiten */
 @media (max-width:1099.98px){#menuBtn{z-index:45}#nav{padding-top:calc(env(safe-area-inset-top) + 64px)}}
+.lh{grid-column:1/-1;margin:10px 0 -4px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
 </style>
 <!-- ESP Web Tools (Apache License 2.0): flasht per WebSerial aus dem Browser -->
 <script type="module" src="ewt/install-button.js"></script>
@@ -179,10 +180,20 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 
 <div class="grp"><h2 id="links-h" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></h2>
 <section class="tiles">
-<a class="row" href="demo/"><span><span data-l="de">Demo der Einstellungen</span><span data-l="en">Settings demo</span><span class="note"><span data-l="de">Die Seite des Geräts zum Ausprobieren, ohne Board</span><span data-l="en">The device's page to try out, no board needed</span></span></span><span>→</span></a>
-<a class="row" href="#installation"><span><span data-l="de">Firmware installieren</span><span data-l="en">Install the firmware</span><span class="note"><span data-l="de">Direkt aus Chrome oder Edge am PC</span><span data-l="en">Straight from Chrome or Edge on a PC</span></span></span><span>→</span></a>
-<a class="row" href="https://github.com/H0LZH0LZ/esp32-mvv-abfahrt" target="_blank" rel="noopener"><span><span data-l="de">Quelltext auf GitHub</span><span data-l="en">Source code on GitHub</span><span class="note"><span data-l="de">Firmware, Tests und diese Seite, MIT-Lizenz</span><span data-l="en">Firmware, tests and this page, MIT licence</span></span></span><span>↗</span></a>
-<a class="row" href="https://www.mvv-muenchen.de/service-hilfe/mvv-content-fuer-entwickler" target="_blank" rel="noopener"><span><span data-l="de">MVV für Entwickler</span><span data-l="en">MVV for developers</span><span class="note"><span data-l="de">Datenangebote des Verkehrsverbunds</span><span data-l="en">Data offered by the transport association</span></span></span><span>↗</span></a>
+ <a class="row" href="demo/" target="_blank" rel="noopener"><span>Demo<small class="note"><span data-l="de">Einstellungsseite und Display im Browser ausprobieren, ohne Board</span><span data-l="en">Try the settings page and display in the browser, no board needed</span></small></span><span>›</span></a>
+ <a class="row" data-l="de" href="https://github.com/H0LZH0LZ/esp32-mvv-abfahrt" target="_blank" rel="noopener"><span>GitHub<small class="note">Quellcode und Anleitung</small></span><span>›</span></a>
+ <a class="row" data-l="en" href="https://github.com/H0LZH0LZ/esp32-mvv-abfahrt/blob/main/README.en.md" target="_blank" rel="noopener"><span>GitHub<small class="note">Source code and guide</small></span><span>›</span></a>
+ <a class="row" data-l="de" href="Schnellstart.pdf" target="_blank"><span>Schnellstart (PDF)<small class="note">Zwei Seiten A4 zum Ausdrucken</small></span><span>›</span></a>
+ <a class="row" data-l="en" href="Quick-start.pdf" target="_blank"><span>Quick start (PDF)<small class="note">Two A4 pages for printing</small></span><span>›</span></a>
+   <p class="lh"><span data-l="de">Installieren</span><span data-l="en">Install</span></p>
+ <a class="row" href="#installation"><span><span data-l="de">Im Browser</span><span data-l="en">In the browser</span><small class="note"><span data-l="de">Fertige Firmware mit Chrome oder Edge aufspielen</span><span data-l="en">Install the ready-made firmware with Chrome or Edge</span></small></span><span>›</span></a>
+ <a class="row" data-l="de" href="#arduino"><span>Arduino IDE<small class="note">ZIP laden, öffnen, hochladen</small></span><span>›</span></a>
+ <a class="row" data-l="en" href="#arduino-en"><span>Arduino IDE<small class="note">Get the ZIP, open it, upload</small></span><span>›</span></a>
+ <a class="row" data-l="de" href="#platformio"><span>PlatformIO<small class="note">Mit einem Befehl bauen und aufspielen</small></span><span>›</span></a>
+ <a class="row" data-l="en" href="#platformio-en"><span>PlatformIO<small class="note">Build and upload with one command</small></span><span>›</span></a>
+   <p class="lh"><span data-l="de">Vorbilder und Quellen</span><span data-l="en">Inspiration and sources</span></p>
+ <a class="row" href="https://github.com/johannesmutter95/ttgo-departure-board" target="_blank" rel="noopener"><span>ttgo-departure-board<small class="note"><span data-l="de">Idee: Abfahrtstafel auf einem kleinen Display</span><span data-l="en">Idea: departure board on a small display</span></small></span><span>›</span></a>
+ <a class="row" href="https://www.mvv-muenchen.de/service-hilfe/mvv-content-fuer-entwickler" target="_blank" rel="noopener"><span><span data-l="de">MVV für Entwickler</span><span data-l="en">MVV for developers</span><small class="note"><span data-l="de">Datenangebote des Verkehrsverbunds</span><span data-l="en">Data offered by the transport association</span></small></span><span>›</span></a>
 </section></div>
 
 <div class="grp"><h2 id="ueberblick" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">1</span><span data-l="de">Überblick</span><span data-l="en">Overview</span></h2>
@@ -230,21 +241,39 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <div class="grp"><h2 id="installation" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">3</span><span data-l="de">Installation</span><span data-l="en">Installation</span></h2>
 <section class="doc">
 <div data-l="de">
+<h3>Im Browser</h3>
 <p>Das geht direkt von dieser Seite, in <b>Chrome oder Edge am PC</b>.</p><div class="step"><b class="n">1</b><div>Board mit einem USB-Datenkabel an den PC anschließen.</div></div><div class="step"><b class="n">2</b><div>Auf <b>„Firmware installieren“</b> klicken und den Anschluss wählen (meist „USB JTAG/serial debug unit“).</div></div><div class="step"><b class="n">3</b><div>Installieren und ein bis zwei Minuten warten. Danach das Board einmal ab- und wieder anstecken.</div></div><esp-web-install-button manifest="manifest.json">
 <button slot="activate" class="flashbtn">Firmware installieren</button>
 <span slot="unsupported" class="flashmsg">Dieser Browser kann nicht auf USB-Geräte zugreifen. Bitte Chrome oder Edge am PC verwenden.</span>
 <span slot="not-allowed" class="flashmsg">Die Installation geht nur über eine sichere Verbindung (https).</span>
 </esp-web-install-button>
 <p class="note"><b>Update:</b> Beim Fragen nach dem Löschen das Häkchen <b>nicht</b> setzen, dann bleiben Haltestellen und WLAN gespeichert.</p>
+<h3 id="arduino">Mit der Arduino IDE</h3>
+<div class="step"><b class="n">1</b><div><a href="arduino/MvvAbfahrt.zip" download>MvvAbfahrt.zip</a> herunterladen und entpacken.</div></div>
+<div class="step"><b class="n">2</b><div>Im <b>Boardverwalter</b> „esp32 by Espressif“ installieren (geprüft mit 3.3.12), im <b>Bibliotheksverwalter</b> <b>LovyanGFX</b> 1.3.1 und <b>ArduinoJson</b> 7.4.2.</div></div>
+<div class="step"><b class="n">3</b><div><code>MvvAbfahrt/MvvAbfahrt.ino</code> öffnen, Board <b>LilyGo T-Display-S3</b> wählen, <b>USB CDC On Boot</b> auf „Enabled“ stellen und hochladen.</div></div>
+<h3 id="platformio">Mit PlatformIO</h3>
+<p>Für eigene Änderungen. Bibliotheken und Compiler lädt PlatformIO beim ersten Bauen selbst.</p><pre><code>git clone https://github.com/H0LZH0LZ/esp32-mvv-abfahrt
+cd esp32-mvv-abfahrt
+pio run -t upload</code></pre>
 <h3>Einrichten</h3><div class="step"><b class="n">1</b><div>Mit dem Handy das WLAN <b>MVV-Abfahrt</b> wählen. Die Einrichtungsseite öffnet sich von selbst, sonst <code>http://192.168.4.1</code> eingeben.</div></div><div class="step"><b class="n">2</b><div>Unter „WLAN“ dein Heimnetz speichern.</div></div><div class="step"><b class="n">3</b><div>Wieder ins Heimnetz wechseln, <code>http://mvv-abfahrt.local</code> öffnen und deine Haltestelle suchen.</div></div><p class="small">Firmware-Stand: <span class="fwver">–</span></p>
 </div>
 <div data-l="en">
+<h3>In the browser</h3>
 <p>You can do this right from this page, in <b>Chrome or Edge on a PC</b>.</p><div class="step"><b class="n">1</b><div>Connect the board to the PC with a USB data cable.</div></div><div class="step"><b class="n">2</b><div>Click <b>“Install firmware”</b> and pick the port (usually “USB JTAG/serial debug unit”).</div></div><div class="step"><b class="n">3</b><div>Install and wait one to two minutes. Then unplug the board and plug it back in once.</div></div><esp-web-install-button manifest="manifest.json">
 <button slot="activate" class="flashbtn">Install firmware</button>
 <span slot="unsupported" class="flashmsg">This browser cannot access USB devices. Please use Chrome or Edge on a PC.</span>
 <span slot="not-allowed" class="flashmsg">Installing only works over a secure connection (https).</span>
 </esp-web-install-button>
 <p class="note"><b>Update:</b> when asked about erasing, leave the box <b>unticked</b>, then stops and Wi-Fi stay saved.</p>
+<h3 id="arduino-en">With the Arduino IDE</h3>
+<div class="step"><b class="n">1</b><div>Download <a href="arduino/MvvAbfahrt.zip" download>MvvAbfahrt.zip</a> and unpack it.</div></div>
+<div class="step"><b class="n">2</b><div>In the <b>Boards Manager</b> install “esp32 by Espressif” (checked with 3.3.12), in the <b>Library Manager</b> <b>LovyanGFX</b> 1.3.1 and <b>ArduinoJson</b> 7.4.2.</div></div>
+<div class="step"><b class="n">3</b><div>Open <code>MvvAbfahrt/MvvAbfahrt.ino</code>, select the board <b>LilyGo T-Display-S3</b>, set <b>USB CDC On Boot</b> to “Enabled” and upload.</div></div>
+<h3 id="platformio-en">With PlatformIO</h3>
+<p>For your own changes. PlatformIO fetches libraries and compiler on the first build.</p><pre><code>git clone https://github.com/H0LZH0LZ/esp32-mvv-abfahrt
+cd esp32-mvv-abfahrt
+pio run -t upload</code></pre>
 <h3>Setting up</h3><div class="step"><b class="n">1</b><div>On your phone, join the Wi-Fi <b>MVV-Abfahrt</b>. The setup page opens by itself, otherwise enter <code>http://192.168.4.1</code>.</div></div><div class="step"><b class="n">2</b><div>Save your home network under “Wi-Fi”.</div></div><div class="step"><b class="n">3</b><div>Go back to your home network, open <code>http://mvv-abfahrt.local</code> and search for your stop.</div></div><p class="small">Firmware version: <span class="fwver">–</span></p>
 </div>
 </section></div>

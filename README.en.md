@@ -30,11 +30,18 @@ Private project, **not an official service** of MVV or MVG. All pictures show ma
 
 ## Installation
 
-1. Open the [project page](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=en#installation) in Chrome or Edge on a PC, connect the board, “Install firmware”.
-2. On your phone, join the Wi-Fi **MVV-Abfahrt** and save your home network on the page that opens (`http://192.168.4.1`).
-3. In your home network, open `http://mvv-abfahrt.local` and search for your stop.
+**Quick start:** two pages for printing, [English](docs/Quick-start.pdf) and [German](docs/Schnellstart.pdf)
 
-When updating, leave the erase box **unticked** to keep your settings.
+- **In the browser (easiest):** open the [project page](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=en#installation) in Chrome or Edge on a PC, connect the board, “Install firmware”. When updating, leave the erase box unticked to keep your settings.
+- **Arduino IDE:** unpack [MvvAbfahrt.zip](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/arduino/MvvAbfahrt.zip), open `MvvAbfahrt/MvvAbfahrt.ino`. Install “esp32 by Espressif” in the Boards Manager (checked with 3.3.12) and *LovyanGFX* 1.3.1 and *ArduinoJson* 7.4.2 in the Library Manager. Board *LilyGo T-Display-S3*, *USB CDC On Boot*: *Enabled*, upload.
+- **PlatformIO:** clone the repository, then `pio run -t upload`.
+
+Board not detected? Hold `BOOT`, press `RST`, release `BOOT` and try again.
+
+### Set up
+
+1. On your phone, join the Wi-Fi **MVV-Abfahrt** and save your home network on the page that opens (`http://192.168.4.1`).
+2. In your home network, open `http://mvv-abfahrt.local` and search for your stop.
 
 ## Operation
 
