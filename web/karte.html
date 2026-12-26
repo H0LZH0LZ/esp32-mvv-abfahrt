@@ -102,7 +102,7 @@ function net(){const n=new Map(),deg=new Map();
  arrangeLines();
  const seen=new Set();trips.forEach(({p})=>p.legs.forEach((l,li)=>{const id=p.way[li]+'|'+strand(p);if(seen.has(id))return;seen.add(id);
   l.w.forEach((h,i)=>{const xy=l.at[i],dk=h+'|'+xy,d=deg.get(dk)||{i:h,xy,m:new Set(),e:new Set()};d.m.add(p.mode);l.e.forEach((e,k)=>{if(e&&(l.pts[k]===xy||l.pts[k-1]===xy))d.e.add(e[0])});deg.set(dk,d)})}));
- hubs=[...deg.values()].map(d=>{const i=d.i;let n=0,wide=null;d.e.forEach(k=>{const e=edges.get(k);e.l.forEach(s=>n+=modeOf(s)===2?.3:1);if(!wide||e.l.length>wide.l.length)wide=e});return{i,xy:d.xy,n,m:d.m,wide}}).sort((a,b)=>b.n-a.n);dirty=true}
+ hubs=[...deg.values()].map(d=>{const i=d.i;let n=0;d.e.forEach(k=>edges.get(k).l.forEach(s=>n+=modeOf(s)===2?.3:1));return{i,xy:d.xy,n,m:d.m,e:[...d.e]}}).sort((a,b)=>b.n-a.n);dirty=true}
 
 // Übergänge: welche Linie fährt am Ende eines Teilstücks auf welchem weiter. Daraus folgen Bögen und Reihenfolge
 let joins=[];
@@ -138,7 +138,7 @@ function arrangeLines(){
     W.set(s+'|'+t,(W.get(s+'|'+t)||0)+v);W.set(t+'|'+s,(W.get(t+'|'+s)||0)-v)}))});
   b.pin.forEach(o=>o.forEach((s,i)=>o.slice(i+1).forEach(t=>{W.set(s+'|'+t,(W.get(s+'|'+t)||0)+1000);W.set(t+'|'+s,(W.get(t+'|'+s)||0)-1000)})));
   for(let k=0;k<b.l.length*b.l.length;k++){let done=true;for(let i=1;i<b.l.length;i++)if((W.get(b.l[i-1]+'|'+b.l[i])||0)<0){[b.l[i-1],b.l[i]]=[b.l[i],b.l[i-1]];done=false}if(done)break}});
- edges.forEach(e=>e.l=e.sec.l)}
+ edges.forEach(e=>e.l=e.sec.l);laneKey=''}
 
 // ---- Tarifzonen: Flächen zwischen den Halten geschätzt. Halte mit zwei Zonen (M/1) liegen genau auf der Grenze ----
 let zones=null;
@@ -189,10 +189,32 @@ let C={};function colors(){C={bg:css('--bg'),fg:css('--fg'),mute:css('--mute'),c
 // Strichfarbe einer Linie; Schwarz (S8) und Weiß (Tram 16, 28) an den Hintergrund anpassen
 function stroke(s){if(s==='R')return C.regio;const l=D.linien[s];if(l[2]==='FFFFFF')return'#'+l[4];if(l[2]==='000000')return C.dark?'#ffcc00':'#000';return'#'+l[2]}
 const lw=()=>Math.max(1.4,Math.min(5,detail()*55));
-// Seitlicher Platz einer Linie im Bündel; nur eingeschaltete zählen
+// Spuren: Jede Linie behält auf gerader Strecke ihren seitlichen Platz, auch wenn neben ihr eine dazukommt oder abzweigt.
+// Das längste Bündel liegt mittig auf dem Weg, die anstoßenden richten sich nach ihm. Nur eingeschaltete Linien zählen
 const beside=e=>e.l.filter(s=>on[modeOf(s)]);
-function shift(e,s){if(!e)return 0;const l=beside(e),i=l.indexOf(s);return i<0?0:(i-(l.length-1)/2)*(lw()+.6)}
-function drawBase(){const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.fillStyle=C.bg;b.fillRect(0,0,W,H);b.lineCap='round';
+const shift=(e,s)=>e&&e.sec.lane?(e.sec.lane.get(s)||0)*(lw()+.6):0;
+let laneKey='';
+function lanes(){laneKey=JSON.stringify(on);const S=new Map();
+ edges.forEach(e=>{const b=e.sec;let o=S.get(b);if(!o){S.set(b,o={b,l:beside(e),w:0,to:new Map()});b.lane=null}o.w+=Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])*o.l.length});
+ joins.forEach(j=>{const a=S.get(j.e.sec),c=S.get(j.f.sec);if(a===c||j.ee===j.fe||!on[modeOf(j.s)])return;
+  const ax=j.e.q[0]-j.e.p[0],ay=j.e.q[1]-j.e.p[1],cx=j.f.q[0]-j.f.p[0],cy=j.f.q[1]-j.f.p[1];
+  if((ax*cx+ay*cy)/(Math.hypot(ax,ay)*Math.hypot(cx,cy))<.995)return;          // nur geradeaus, im Bogen darf neu verteilt werden
+  a.to.set(c,(a.to.get(c)||0)+1);c.to.set(a,(c.to.get(a)||0)+1)});
+ const rest=new Set([...S.values()].filter(o=>o.l.length)),mid=o=>{o.b.lane=new Map(o.l.map((s,i)=>[s,i-(o.l.length-1)/2]));rest.delete(o)};
+ while(rest.size){let best=null,from=null,n=0;
+  rest.forEach(o=>o.to.forEach((k,t)=>{if(!t.b.lane)return;const v=o.l.filter(s=>t.b.lane.has(s)).length*1e6+Math.min(o.w,9e5);if(v>n){n=v;best=o;from=t}}));
+  if(!best){rest.forEach(o=>{if(!best||o.w>best.w)best=o});mid(best);continue}
+  // gemeinsame Linien behalten ihre Spur, neue kommen in Lücken oder außen dazu
+  const L=best.l.map(s=>from.b.lane.has(s)?from.b.lane.get(s):null);
+  for(let i=1;i<L.length;i++)if(L[i]!==null){let k=i-1;while(k>=0&&L[k]===null)k--;if(k<0)continue;const need=i-k-1,gap=L[i]-L[k]-1;
+   if(gap<need-1e-6){const d=need-gap;if(L.length-i<=k+1)for(let m=i;m<L.length;m++){if(L[m]!==null)L[m]+=d}else for(let m=0;m<=k;m++)if(L[m]!==null)L[m]-=d}
+   for(let m=1;m<=need;m++)L[k+m]=L[k]+m*(L[i]-L[k])/(need+1)}
+  let a=L.findIndex(v=>v!==null);if(a<0){mid(best);continue}for(let m=a-1;m>=0;m--)L[m]=L[m+1]-1;for(let m=1;m<L.length;m++)if(L[m]===null)L[m]=L[m-1]+1;
+  best.b.lane=new Map(best.l.map((s,i)=>[s,L[i]]));rest.delete(best)}}
+// Breite eines Halts quer zum breitesten Bündel, in Spuren
+function span(h){let e=null;h.e.forEach(k=>{const x=edges.get(k);if(!e||beside(x).length>beside(e).length)e=x});if(!e||!e.sec.lane||!e.sec.lane.size)return{lo:0,hi:0,n:0,nx:0,ny:0};
+ const L=Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])||1,v=[...e.sec.lane.values()];return{lo:Math.min(...v),hi:Math.max(...v),n:v.length,nx:-(e.q[1]-e.p[1])/L,ny:(e.q[0]-e.p[0])/L}}
+function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.fillStyle=C.bg;b.fillRect(0,0,W,H);b.lineCap='round';
  if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=6;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k];b.fill(zones.paths[k])}b.restore()}
  const w=lw(),big=C.dark?.95:.9;
  // Jede Linie in einem Zug: Teilstücke dort verbinden, wo wirklich Züge weiterfahren, mit einem Bogen ohne Ecken
@@ -223,16 +245,17 @@ function drawBase(){const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0
  vis.forEach(h=>{const tram=h.m.size===1&&h.m.has(2);if(tram&&detail()<.045)return;const x=sx(h.xy[0]),y=sy(h.xy[1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
   const r=Math.max(1.6,Math.min(6,detail()*(tram?40:70)));
   // Halt quer über alle Linien des breitesten Bündels
-  const e=h.wide,k=e?Math.max(0,(beside(e).length-1)/2*(w+.6)-r*.3):0,L=e?Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])||1:1,ux=e?-(e.q[1]-e.p[1])/L*k:0,uy=e?(e.q[0]-e.p[0])/L*k:0;
-  [[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(x-ux,y-uy);b.lineTo(x+ux+.01,y+uy);b.strokeStyle=c;b.lineWidth=z;b.stroke()})});
+  const v=span(h),k=r*.3,A=v.n>1?v.lo*(w+.6)+k:v.lo*(w+.6),B=v.n>1?v.hi*(w+.6)-k:A;
+  [[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(x+v.nx*A,y+v.ny*A);b.lineTo(x+v.nx*B+.01,y+v.ny*B);b.strokeStyle=c;b.lineWidth=z;b.stroke()})});
  b.font='600 12px Raleway,system-ui,sans-serif';b.textBaseline='middle';b.lineJoin='round';
  vis.forEach(h=>{const tram=h.m.size===1&&h.m.has(2);if(detail()<(tram?(on[0]||on[1]?.14:.05):h.n>=6?.012:.028))return;const x0=sx(h.xy[0]),y0=sy(h.xy[1]);if(x0<-80||x0>W+80||y0<-20||y0>H+20)return;
   const spot=x0.toFixed()+'|'+y0.toFixed();if(named.has(spot)||named.has(h.i))return;named.add(spot);        // Hbf und Hauptbahnhof (U) liegen im Plan übereinander
 
   const t=D.halte[h.i][0].replace(/^München /,'').replace(/ \(.*\)$/,'').replace(/^.*, /,''),tw=b.measureText(t).width;
   // neben das Linienbündel: rechts oben, sonst rechts unten, links oben, links unten
-  const e=h.wide,n=e?beside(e).length*(w+.6)/2:0,L=e?Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])||1:1,ox=e?Math.abs(e.q[1]-e.p[1])/L*n+6:7,oy=e?Math.abs(e.q[0]-e.p[0])/L*n+9:9;
-  for(const [fx,fy] of [[1,-1],[1,1],[-1,-1],[-1,1]]){const x=fx>0?x0+ox:x0-ox-tw,y=y0+fy*oy,k=[x-3,y-8,x+tw+3,y+8];
+  const v=span(h),g=w+.6,c=[v.lo*g,v.hi*g],X=c.map(k=>v.nx*k),Y=c.map(k=>v.ny*k),pad=Math.max(1.6,Math.min(6,detail()*70));
+  const L=Math.min(...X)-pad-3,Rr=Math.max(...X)+pad+3,O=Math.min(...Y)-pad-6,U=Math.max(...Y)+pad+7;
+  for(const [fx,fy] of [[1,-1],[1,1],[-1,-1],[-1,1]]){const flat=Math.abs(v.nx)>.9,x=fx>0?x0+(flat?Rr:Math.max(...X)*.4+4):x0+(flat?L:Math.min(...X)*.4-4)-tw,y=y0+(flat?fy*7:fy<0?O:U),k=[x-3,y-8,x+tw+3,y+8];
    if(boxes.some(o=>k[0]<o[2]&&k[2]>o[0]&&k[1]<o[3]&&k[3]>o[1]))continue;boxes.push(k);named.add(h.i);
    b.lineWidth=rings?2.5:4;b.strokeStyle=rings?(C.dark?'rgba(0,0,0,.65)':'rgba(255,255,255,.75)'):C.bg;b.strokeText(t,x,y);b.fillStyle=C.mute;b.fillText(t,x,y);break}});dirty=false}
 

@@ -32,7 +32,7 @@ Jeder Push auf `main` veröffentlicht.
   Fahrplan, taggenau bis 31.03.2027, danach eine frühere Woche mit Hinweis. **Nach jedem Fahrplanwechsel neu erzeugen.** Dem MVV-Datensatz fehlen
   die Gegenrichtung der S5 sowie RB32, 41, 42, 47, 60, 63, 67, 69, 73, 77, RE2 und RE62. Keine fremden Kartenbilder. Nur der **Streckenplan**, keine geografische Ansicht
   (Wunsch des Nutzers, außer die Umlandpläne kämen dazu). Unten führt ein Link zur Echtzeitkarte der S-Bahn (nicht oben).
-  Die Reihenfolge der Linien im Bündel ist in den amtlichen Plänen abgemessen (`BUNDLES`), nicht selbst ausgedacht (Wunsch des Nutzers). Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
+  Linien laufen gerade: Jede behält auf gerader Strecke ihre Spur (`lanes` in `karte.html`). Die Reihenfolge der Linien im Bündel ist in den amtlichen Plänen abgemessen (`BUNDLES`), nicht selbst ausgedacht (Wunsch des Nutzers). Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
   Tarifzonen als Ringe zuschaltbar (Zone je Halt aus der MVV-Liste, dazwischen Flächen mit 45-Grad-Ecken).
   Tramhalte dürfen neben dem gleichnamigen Bahnhof liegen, je Linie eigene Ketten in `TRAM`. Züge sind halbtransparent.
   Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
