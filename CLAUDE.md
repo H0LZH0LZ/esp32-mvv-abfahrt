@@ -38,9 +38,11 @@ Jeder Push auf `main` veröffentlicht.
   Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
   der Karte; nachgezeichnet). Linien laufen durch und haben runde Bögen, Nummernschilder überdecken sich nie (Wunsch des Nutzers).
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
-  **Vier Karten als Tabs** (Wunsch des Nutzers,
-  sonst zu voll; `VIEWS` in `karte.html`): „U, S, Tram“, „Regio“ (`?karte=regio`, Start mit dem MVV-Gebiet), „Bus“ (`bus`: 50 bis 199, nur München, und ExpressBus),
-  „Nacht“ (`nacht`: Nachtbus und Nachttram). Das Bahnnetz liegt blass darunter. Bus zeigt Nummern erst beim Hineinzoomen. Der Knopf „Fahrzeuge“ blendet
+  **Drei Karten als Tabs** (Wunsch des Nutzers,
+  sonst zu voll; `VIEWS` in `karte.html`): „Bahn & Tram“ mit U, S, Tram und R zum Ein- und Ausschalten (Regio ist auf Wunsch des Nutzers keine eigene Karte;
+  aus = blass, neben der S-Bahn ein gemeinsamer Strich, sonst in Planfarben, allein eingeschaltet überall; `?karte=regio` öffnet nur Regio), „Bus“
+  (`bus`: 50 bis 199, nur München, und ExpressBus), „Nacht“ (`nacht`: Nachtbus und Nachttram). Bei Bus und Nacht liegt das Bahnnetz blass darunter.
+  Bus zeigt Nummern erst beim Hineinzoomen. Gewählte Knöpfe auf der Karte sind dunkelgrau (Wunsch des Nutzers). Der Knopf „Fahrzeuge“ blendet
   die Fahrzeuge aus, dann stehen feste Liniennummern an den Strecken (`labels`). Farben, gemeinsame Striche und Reihenfolge der Regionalzüge stammen aus dem
   amtlichen Plan M bis 14 (`REGIO_FARBEN`, `REGIO_BUNDLES`). Der Zug nach Hof heißt im Datensatz RE23, im Plan RE2. Ihre Halte verteilt `buses()` in `karte_plan.py` selbst zwischen den festen Halten. Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
   Tarifzonen M bis 14; was der Haltestellenliste fehlt, steht in `ZONEN` (aus dem Plan M bis 14). `OHNE_FAHRTEN`: Strecken, die im GTFS fehlen, gestrichelt
