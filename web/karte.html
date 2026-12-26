@@ -15,7 +15,7 @@ html,body{height:100%}body{display:flex;flex-direction:column;overflow:hidden;mi
 h1{flex:none;padding-left:16px;gap:8px}h1 .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1 button{width:44px;margin:0;padding:0;flex:none;background:var(--card2);color:var(--fg);border-color:var(--line);font-size:14px}h1 button:hover{background:var(--hov);filter:none}
 #warn{flex:none;margin:0;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px}
-#maps{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line)}#maps button{flex:1;margin:0;min-height:44px;background:none;color:var(--mute);border:0;border-bottom:3px solid transparent;border-radius:0;font-size:15px}#maps button:hover{background:var(--hov);filter:none}#maps button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--acc)}
+#maps{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line)}#maps button{flex:1;padding:0 4px;margin:0;min-height:44px;background:none;color:var(--mute);border:0;border-bottom:3px solid transparent;border-radius:0;font-size:15px}#maps button:hover{background:var(--hov);filter:none}#maps button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--acc)}
 #wrap{position:relative;flex:1;min-height:0;background:var(--bg)}
 #map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#map:active{cursor:grabbing}
 .ov{position:absolute;display:flex;gap:6px}.ov button{width:auto;min-width:44px;margin:0;padding:0 12px;background:var(--card);color:var(--fg);border-color:var(--line);font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
@@ -40,7 +40,7 @@ footer{flex:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));opacit
 footer a{display:inline-block}
 </style></head><body>
 <h1><span class="t" id="t"></span><button type="button" id="langBtn"></button><button type="button" id="themeBtn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></h1>
-<nav id="maps"><button type="button" data-k="bahn"></button><button type="button" data-k="bus"></button></nav>
+<nav id="maps"><button type="button" data-k="bahn"></button><button type="button" data-k="regio"></button><button type="button" data-k="bus"></button><button type="button" data-k="nacht"></button></nav>
 <p id="warn"></p>
 <div id="wrap">
 <canvas id="map" tabindex="0"></canvas>
@@ -56,12 +56,14 @@ let en=false;try{const l=localStorage.getItem('mvv-abfahrt.lang');en=l?l==='en':
 if(/^(de|en)$/.test(q.get('lang')||''))en=q.get('lang')==='en';
 const LIVE='https://s-bahn-muenchen-live.de/?mode=schematic';
 const T=(d,e)=>en?e:d,MODES=[[1,'U-Bahn','U-Bahn'],[0,'S-Bahn','S-Bahn'],[2,'Tram','Tram'],[4,'Regio','Regional'],[3,'Stadt- und MetroBus','City bus'],[5,'ExpressBus','Express bus'],[6,'Nachtlinien','Night lines']];
-// Zwei Karten: Bahn & Tram und Bus & Nacht (dort liegt das Bahnnetz blass darunter). pick: gewählte Ebenen, on: gerade sichtbare
-let rings=false,busMap=q.get('karte')==='bus',on={},D=null,count=0,old=false;
-const pick={0:true,1:true,2:true,4:true,3:null,5:null,6:null},onMap=m=>(m===3||m>4)===busMap;
-try{const a=JSON.parse(localStorage.getItem('mvv-abfahrt.karte')||'{}'),b=JSON.parse(localStorage.getItem('mvv-abfahrt.bus')||'{}');[0,1,2,4].forEach(m=>{if(m in a)pick[m]=!!a[m]});[3,5,6].forEach(m=>{if(typeof b[m]==='boolean')pick[m]=b[m]});rings=localStorage.getItem('mvv-abfahrt.zonen')==='1'}catch(e){}
-// Ohne eigene Wahl: nachts von 1 bis 5 Uhr die Nachtlinien, sonst die Tagbusse. 7: Nachttram, gehört auf der Buskarte zu N
-function layers(){const h=Math.floor(wall(simNow()).sec%86400/3600),dark=h>=1&&h<5;MODES.forEach(([m])=>on[m]=onMap(m)&&(pick[m]===null?(m===6)===dark:pick[m]));on[7]=on[6]}
+// Vier Karten: welche Ebenen sie zeigen (own) und welche blass darunter liegen (back). 7: Nachttram, gehört zur Nachtkarte.
+// pick: gewählte Ebenen, on: gerade sichtbare. FIT: Ausschnitt beim Start, sonst Zone M
+const VIEWS={bahn:{de:'U, S, Tram',en:'U, S, tram',own:[1,0,2],back:[]},regio:{de:'Regio',en:'Regional',own:[4],back:[0],fit:[-60,-44,60,68]},
+ bus:{de:'Bus',en:'Bus',own:[3,5],back:[0,1,2,4]},nacht:{de:'Nacht',en:'Night',own:[6,7],back:[0,1,2,4]}};
+let rings=false,view=VIEWS[q.get('karte')]?q.get('karte'):'bahn',on={},D=null,count=0,old=false;
+const pick={0:true,1:true,2:true,3:true,5:true},onMap=m=>VIEWS[view].own.includes(m),under=m=>VIEWS[view].back.includes(m);
+try{const a=JSON.parse(localStorage.getItem('mvv-abfahrt.ebenen')||'{}');for(const m in pick)if(typeof a[m]==='boolean')pick[m]=a[m];rings=localStorage.getItem('mvv-abfahrt.zonen')==='1'}catch(e){}
+function layers(){const own=VIEWS[view].own;if(own.every(m=>pick[m]===false))own.forEach(m=>pick[m]=true);[0,1,2,3,4,5,6,7].forEach(m=>on[m]=onMap(m)&&pick[m]!==false)}
 const shows=p=>on[p.mode]||on[7]&&modeOf(strand(p))===7;
 
 // ---- Zeit: Wanduhr in München, im Zeitraffer 30-fach ----
@@ -116,7 +118,7 @@ function net(){const n=new Map(),deg=new Map();
  const hrs=new Map();n.forEach(o=>o.h.forEach((v,s)=>{const x=hrs.get(s)||new Set();v.forEach(i=>x.add(i));hrs.set(s,x)}));part=new Set([...hrs].filter(([s,v])=>v.size<12&&modeOf(s)<3).map(([s])=>s));
  arrangeLines();
  const seen=new Set();used.forEach(({p})=>p.legs.forEach((l,li)=>{const id=p.way[li]+'|'+strand(p)+(isBus(p.mode)?'B':'');if(seen.has(id))return;seen.add(id);
-  l.w.forEach((h,i)=>{const xy=l.at[i],dk=h+'|'+xy,d=deg.get(dk)||{i:h,xy,m:new Set(),e:new Set()};d.m.add(p.mode);d.m.add(modeOf(strand(p)));l.e.forEach((e,k)=>{if(e&&(l.pts[k]===xy||l.pts[k-1]===xy))d.e.add(e[0])});deg.set(dk,d)})}));
+  l.w.forEach((h,i)=>{const xy=l.at[i],dk=h+'|'+xy,d=deg.get(dk)||{i:h,xy,m:new Set(),e:new Set()};if(i===0||i===l.w.length-1)d.m.add(modeOf(strand(p)));l.e.forEach((e,k)=>{if(e&&(l.pts[k]===xy||l.pts[k-1]===xy))d.e.add(e[0])});deg.set(dk,d)})}));
  ohne.forEach(o=>o.h.forEach(h=>{const k=h+'|'+XY[h];if(!deg.has(k))deg.set(k,{i:h,xy:XY[h],m:new Set([4]),e:new Set(),no:o.l.join(', ')})}));
  hubs=[...deg.values()].map(d=>{const i=d.i;let n=0;d.e.forEach(k=>edges.get(k).all.forEach(s=>n+=modeOf(s)===2?.3:modeOf(s)===3||modeOf(s)>4?.05:1));return{i,xy:d.xy,n:n||1,m:d.m,e:[...d.e],no:d.no}}).sort((a,b)=>b.n-a.n);dirty=true}
 
@@ -199,9 +201,8 @@ const ZC={l:['#ffffff','#f7f3cd','#f2d3d0','#ddeaf7','#d2ddc7','#feebd3','#d3daf
 let W=0,H=0,dpr=1,scale=.03,cx=0,cy=0,dirty=true,base=document.createElement('canvas');
 const detail=()=>scale*1.5;                                 // im Plan ist mehr Platz, darum früher Einzelheiten
 const sx=x=>(x-cx)*scale+W/2,sy=y=>(y-cy)*scale+H/2;
-// Start: Zone M füllt das Bild
-const FIT=[-21,-18,20,21];
-function home(){const[l,o,r,u]=FIT.map(v=>v*UNIT);scale=Math.min(W/(r-l),H/(u-o));cx=(l+r)/2;cy=(o+u)/2;dirty=true}
+// Start: Zone M füllt das Bild, bei den Regionalzügen das MVV-Gebiet
+function home(){const[l,o,r,u]=(VIEWS[view].fit||[-21,-18,20,21]).map(v=>v*UNIT);scale=Math.min(W/(r-l),H/(u-o));cx=(l+r)/2;cy=(o+u)/2;dirty=true}
 function size(){const r=cv.getBoundingClientRect(),first=!W;W=r.width;H=r.height;dpr=Math.min(3,devicePixelRatio||1);[cv,base].forEach(c=>{c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)});if(first)home();dirty=true}
 function zoom(f,x=W/2,y=H/2){const s=Math.max(.0015,Math.min(1.2,scale*f)),k=1/scale-1/s;cx+=(x-W/2)*k;cy+=(y-H/2)*k;scale=s;dirty=true}
 const css=n=>getComputedStyle(doc).getPropertyValue(n).trim();
@@ -233,7 +234,7 @@ function lanes(){laneKey=JSON.stringify(on);const S=new Map();
    for(let m=1;m<=need;m++)L[k+m]=L[k]+m*(L[i]-L[k])/(need+1)}
   let a=L.findIndex(v=>v!==null);if(a<0){mid(best);continue}for(let m=a-1;m>=0;m--)L[m]=L[m+1]-1;for(let m=1;m<L.length;m++)if(L[m]===null)L[m]=L[m-1]+1;
   best.b.lane=new Map(best.l.map((s,i)=>[s,L[i]]));rest.delete(best)}}
-const rank=h=>[0,1,4].some(m=>h.m.has(m)&&(on[m]||busMap&&m<2))?0:h.m.has(2)&&on[2]?1:2,dotAt=[0,.045,.07];
+const rank=h=>[0,1,4].some(m=>h.m.has(m)&&(on[m]||view!=='regio'&&m<2&&under(m)))?0:h.m.has(2)&&on[2]?1:2,dotAt=[0,.045,.07];
 // Isar und Seen, selbst entworfen und nur zur Orientierung: Fluss als Weg, Seen als [links, oben, rechts, unten, Name]
 const ISAR=[[44,-38.5],[8,-38.5],[5.5,-36],[5.5,-9.9],[2.6,-7],[2.6,3.4],[-8.2,14.2],[-8.2,41],[-5,44.2],[-5,57]];
 const LAKES=[[-40.4,21.5,-37.4,38.5,'Ammersee'],[-23.6,29,-19.6,38.5,'Starnberger See'],[-31.5,46.5,-27.5,50.5,'Staffelsee'],[-20.5,55,-16.5,58.5,'Kochelsee'],[4,50.5,7,56,'Tegernsee'],[19,50.5,22.5,53.5,'Schliersee'],[60.5,21.5,68.5,28.5,'Chiemsee'],[-56,48,-52.5,56,'Forggensee']];
@@ -251,8 +252,8 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=ZN-1;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k];b.fill(zones.paths[k])}b.restore()}
  water(b);
  const w=lw(),big=C.dark?.95:.9;
- // Buskarte: Bahnnetz blass zur Orientierung
- if(busMap){b.lineJoin='round';b.strokeStyle=C.fg;for(const[m,a,k]of[[2,.1,.9],[4,.1,1.2],[0,.16,1.7]]){b.globalAlpha=a;b.lineWidth=w*k;b.beginPath();edges.forEach(e=>{if(!e.all.some(s=>{const x=modeOf(s);return m?x===m:x<2}))return;b.moveTo(sx(e.p[0]),sy(e.p[1]));b.lineTo(sx(e.q[0]),sy(e.q[1]))});b.lineCap='butt';b.stroke()}b.lineCap='round';b.globalAlpha=1}
+ // Übrige Karten: Bahnnetz blass zur Orientierung
+ if(VIEWS[view].back.length){b.lineJoin='round';b.strokeStyle=C.fg;for(const[m,a,k]of[[2,.1,.9],[4,.1,1.2],[0,.16,1.7]]){b.globalAlpha=a;b.lineWidth=w*k;b.beginPath();edges.forEach(e=>{if(!e.all.some(s=>{const x=modeOf(s);return under(x)&&(m?x===m:x<2)}))return;b.moveTo(sx(e.p[0]),sy(e.p[1]));b.lineTo(sx(e.q[0]),sy(e.q[1]))});b.lineCap='butt';b.stroke()}b.lineCap='round';b.globalAlpha=1}
  // Jede Linie in einem Zug: Teilstücke dort verbinden, wo wirklich Züge weiterfahren, mit einem Bogen ohne Ecken
  const segs=[],seg=new Map(),arcs=[],R=Math.max(5,Math.min(30,detail()*420));
  edges.forEach(e=>{const x1=sx(e.p[0]),y1=sy(e.p[1]),x2=sx(e.q[0]),y2=sy(e.q[1]);
@@ -277,7 +278,7 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  b.globalAlpha=1;
  // Halte und Namen, wichtige zuerst, ohne Überlappung
  if(rings){b.textAlign='center';b.textBaseline='middle';b.font='700 15px Raleway,system-ui,sans-serif';const set=[];zones.tags.forEach(([x,y,z])=>{const X=sx(x),Y=sy(y);if(set.some(t=>Math.hypot(t[0]-X,t[1]-Y)<34))return;set.push([X,Y]);b.beginPath();b.arc(X,Y,14,0,7);b.fillStyle=ZT[z];b.fill();b.lineWidth=1.5;b.strokeStyle='#fff';b.stroke();b.fillStyle='#fff';b.fillText(zname(z),X,Y+1)});b.textAlign='left'}
- const boxes=[],named=new Set(),vis=hubs.filter(h=>[...h.m].some(m=>on[m]||busMap&&m<2));
+ const boxes=[],named=new Set(),vis=hubs.filter(h=>[...h.m].some(m=>on[m]||m<2&&under(m)));
  // Tramhalt und Bahnhof desselben Namens mit einem Steg verbinden
  if(detail()>=.045){const first=new Map();b.strokeStyle=C.mute;b.lineWidth=1.5;b.globalAlpha=.4;vis.forEach(h=>{const f=first.get(h.i);if(!f){first.set(h.i,h);return}b.beginPath();b.moveTo(sx(f.xy[0]),sy(f.xy[1]));b.lineTo(sx(h.xy[0]),sy(h.xy[1]));b.stroke()});b.globalAlpha=1}
  vis.forEach(h=>{const rk=rank(h),tram=rk>0;if(detail()<dotAt[rk])return;const x=sx(h.xy[0]),y=sy(h.xy[1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
@@ -286,7 +287,7 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
   const v=span(h),k=r*.3,A=v.n>1?v.lo*(w+.6)+k:v.lo*(w+.6),B=v.n>1?v.hi*(w+.6)-k:A;
   [[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(x+v.nx*A,y+v.ny*A);b.lineTo(x+v.nx*B+.01,y+v.ny*B);b.strokeStyle=c;b.lineWidth=z;b.stroke()})});
  b.font='600 12px Raleway,system-ui,sans-serif';b.textBaseline='middle';b.lineJoin='round';
- vis.forEach(h=>{const rk=rank(h);if(detail()<(rk===2?(busMap?.14:.2):rk?(on[0]||on[1]?.14:.05):h.n>=6?.012:.028))return;const x0=sx(h.xy[0]),y0=sy(h.xy[1]);if(x0<-80||x0>W+80||y0<-20||y0>H+20)return;
+ vis.forEach(h=>{const rk=rank(h);if(detail()<(rk===2?.14:rk?(on[0]||on[1]?.14:.05):h.n>=6||on[4]?.012:.028))return;const x0=sx(h.xy[0]),y0=sy(h.xy[1]);if(x0<-80||x0>W+80||y0<-20||y0>H+20)return;
   const spot=x0.toFixed()+'|'+y0.toFixed();if(named.has(spot)||named.has(h.i))return;named.add(spot);        // Hbf und Hauptbahnhof (U) liegen im Plan übereinander
 
   const t=D.halte[h.i][0].replace(/^München /,'').replace(/ \(.*\)$/,'').replace(/^.*, /,''),tw=b.measureText(t).width;
@@ -319,7 +320,7 @@ function frame(){const now=simNow(),{day,sec}=wall(now);
  if(Math.abs(sec-activeAt)>(fast?5:1)){activeAt=sec;active=trips.filter(t=>t.s<=sec+(fast?6:2)&&t.s+t.p.dur>=sec).sort((a,b)=>ORDER[a.p.mode]-ORDER[b.p.mode]);
   $('time').textContent=hm(sec);if(sel||selStop!==null)info(sec)}
  g.setTransform(1,0,0,1,0,0);g.drawImage(base,0,0);g.setTransform(dpr,0,0,dpr,0,0);g.textAlign='center';g.textBaseline='middle';
- const big=detail()>.034,s=Math.min(1.25,Math.max(.8,detail()/.05)),h=big?15*s:8,fs=big?10.5*s:0;shown=[];count=0;
+ const big=detail()>{bahn:.034,regio:.02,bus:.085,nacht:.034}[view],s=Math.min(1.25,Math.max(.8,detail()/.05)),h=big?15*s:8,fs=big?10.5*s:0;shown=[];count=0;
  active.forEach(t=>{if(!shows(t.p))return;const p=place(t,sec);if(!p)return;count++;if(p.x<-30||p.x>W+30||p.y<-30||p.y>H+30){t.o=null;return}
   p.t=t;p.l=D.linien[t.p.line];p.w=big?Math.max(24,8+p.l[0].length*7)*s:p.l[1]===4?11:isBus(p.l[1])?6:8;shown.push(p)});
  // Nummern überdecken sich nie: Schild auf der Linie, sonst daneben, sonst nur ein Punkt
@@ -363,7 +364,7 @@ function info(sec){
   show([el('b',{textContent:D.halte[selStop][0]}),...(D.zonen[selStop]==null?[]:[el('span',{className:'zone',textContent:'Zone '+zname(D.zonen[selStop])})])],rows,!hubs.some(h=>h.i===selStop&&h.m.has(1))?null:el('a',{className:'lift',target:'_blank',rel:'noopener',
    href:'https://www.mvg.de/ueber-die-mvg/unser-engagement/barrierefreiheit/zoom.html'+(en?'?lang=en':''),textContent:T('Aufzüge und Rolltreppen: Status bei der MVG ↗','Lifts and escalators: status at MVG ↗')}))}}
 function tap(x,y){let best=null,d=22;shown.forEach(p=>{const k=Math.hypot(p.x-x,p.y-y);if(k<=d){d=k;best=p.t}});let st=null,ds=d<10?0:20;
- if(!best||d>=10)hubs.forEach(h=>{if(![...h.m].some(m=>on[m]||busMap&&m<2)||detail()<dotAt[rank(h)])return;const k=Math.hypot(sx(h.xy[0])-x,sy(h.xy[1])-y);if(k<ds&&k<d){ds=k;st=h.i}});
+ if(!best||d>=10)hubs.forEach(h=>{if(![...h.m].some(m=>on[m]||m<2&&under(m))||detail()<dotAt[rank(h)])return;const k=Math.hypot(sx(h.xy[0])-x,sy(h.xy[1])-y);if(k<ds&&k<d){ds=k;st=h.i}});
  sel=st===null?best:null;selStop=st;$('info').scrollTop=0;if(sel||st!==null)info(wall(simNow()).sec);else close()}
 
 // ---- Bedienung: ziehen, zwei Finger, Rad, Tasten ----
@@ -379,31 +380,34 @@ cv.addEventListener('pointerup',e=>{if(!pt.delete(e.pointerId)||pt.size||moved>6
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)),...at(e))},{passive:false});
 cv.addEventListener('keydown',e=>{const s=60/scale,k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(k){cx+=k[0];cy+=k[1];dirty=true}else if(e.key==='+')zoom(1.4);else if(e.key==='-')zoom(1/1.4);else if(e.key==='Escape')close();else return;e.preventDefault()});
 $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);$('home').onclick=home;
-$('fast').onclick=()=>{if(fast){fast=false;t0=r0=Date.now()}else{t0=simNow();r0=Date.now();fast=true}activeAt=-1;close();layers();dirty=true;texts()};
+$('fast').onclick=()=>{if(fast){fast=false;t0=r0=Date.now()}else{t0=simNow();r0=Date.now();fast=true}activeAt=-1;close();texts()};
 // Bekannte Zeichen der Verkehrsmittel, nachgezeichnet (Wunsch des Nutzers); Marken der jeweiligen Inhaber
 const box=(w,c,x)=>`<svg viewBox="0 0 ${w} 44" width="${w}" height="44" aria-hidden="true"><rect width="${w}" height="44" rx="3" fill="${c}"/>${x}</svg>`,pen='fill="none" stroke="#fff" stroke-width="6.8"',word=(x,z,t)=>`<text x="${x}" y="${22+z*.355}" text-anchor="middle" font-size="${z}" font-weight="700" fill="#fff" font-family="Raleway,system-ui,sans-serif">${t}</text>`;
 const SIGN={0:`<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#408335"/><path ${pen} d="M31.6 15.2C28.8 11.4 25.3 10.2 21.9 10.2c-5 0-8.3 2.4-8.3 6 0 4 3.9 4.9 8.4 5.8 5 1 8.8 2.2 8.8 6.3 0 3.6-3.4 5.7-8.4 5.7-3.7 0-7.5-1.3-10.2-5"/></svg>`,
  1:box(44,'#0065ae',`<path ${pen} d="M13.8 8.5V24.6a8.2 8.2 0 0 0 16.4 0V8.5"/>`),2:box(60,'#d82020',word(30,21,'Tram')),4:box(44,'#36387d',word(22,31,'R')),3:box(48,'#005262',word(24,19,'Bus')),
  5:`<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#2b8a7d"/>${word(22,29,'X')}</svg>`,6:box(44,'#1b2350',word(22,29,'N'))};
 MODES.forEach(([m])=>{const b=el('button',{type:'button',className:'sign',innerHTML:SIGN[m]});
- b.onclick=()=>{const was=on[m];MODES.forEach(([k])=>{if(onMap(k))pick[k]=on[k]});pick[m]=!was;layers();try{localStorage.setItem(busMap?'mvv-abfahrt.bus':'mvv-abfahrt.karte',JSON.stringify(pick))}catch(e){}if(sel&&!shows(sel.p))close();dirty=true;activeAt=-1;texts()};$('modes').append(b)});
+ b.onclick=()=>{pick[m]=!on[m];layers();try{localStorage.setItem('mvv-abfahrt.ebenen',JSON.stringify(pick))}catch(e){}if(sel&&!shows(sel.p))close();dirty=true;activeAt=-1;texts()};$('modes').append(b)});
 layers();
-document.querySelectorAll('#maps button').forEach(b=>b.onclick=()=>{busMap=b.dataset.k==='bus';if(tripDay!==null)net();layers();close();if(busMap)q.set('karte','bus');else q.delete('karte');try{history.replaceState(null,'','?'+q)}catch(e){}dirty=true;activeAt=-1;texts()});
+document.querySelectorAll('#maps button').forEach(b=>b.onclick=()=>{const fit=VIEWS[view].fit;view=b.dataset.k;if(tripDay!==null)net();layers();if(fit!==VIEWS[view].fit)home();close();if(view!=='bahn')q.set('karte',view);else q.delete('karte');try{history.replaceState(null,'','?'+q)}catch(e){}dirty=true;activeAt=-1;texts()});
 {const z=el('button',{type:'button',id:'zoneBtn'});z.onclick=()=>{rings=!rings;try{localStorage.setItem('mvv-abfahrt.zonen',rings?'1':'0')}catch(e){}dirty=true;texts()};$('modes').append(z);}
 
 // ---- Texte, Sprache, Darstellung ----
 // Bekannte Lücken im Datensatz des MVV nennen
-const gap=()=>busMap?T(' Linienwege vereinfacht. Münchner Busse, ExpressBus und Nachtlinien, ohne Regionalbusse.',' Routes simplified. Munich buses, express buses and night lines, without regional buses.'):D&&D.einseitig.length?T(' In den Daten des MVV fehlen die Gegenrichtung der '+D.einseitig.join(', ')+' und die Fahrten von zwölf Regionallinien, darunter RE2, RB60 und RB67. Gestrichelt: fährt nur zeitweise oder hat keine Fahrten in den Daten.',' The MVV data lacks the return direction of '+D.einseitig.join(', ')+' and the trips of twelve regional lines, among them RE2, RB60 and RB67. Dashed: runs only at certain times or has no trips in the data.'):'';
+const gap=()=>view==='bus'?T(' Linienwege vereinfacht, ohne Regionalbusse. Nummern erscheinen beim Hineinzoomen.',' Routes simplified, without regional buses. Numbers appear when you zoom in.')
+ :view==='nacht'?T(' Nachtbusse und Nachttrams fahren etwa von 0:15 bis 5:30 Uhr. Linienwege der Busse vereinfacht.',' Night buses and night trams run from about 0:15 to 5:30 a.m. Bus routes simplified.')
+ :view==='regio'?T(' Von zwölf Linien, darunter RE2, RB60 und RB67, fehlen die Fahrten in den Daten des MVV. Ihre Strecken sind, soweit eingezeichnet, gestrichelt.',' The MVV data lacks the trips of twelve lines, among them RE2, RB60 and RB67. Their tracks, where shown, are dashed.')
+ :T(' Gestrichelte Linien fahren nur zeitweise.',' Dashed lines run only at certain times.')+(D&&D.einseitig.length?T(' In den Daten des MVV fehlt die Gegenrichtung der '+D.einseitig.join(', ')+'.',' The MVV data lacks the return direction of '+D.einseitig.join(', ')+'.'):'');
 function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München','Munich timetable map');$('t').textContent=T('Fahrplankarte','Timetable map');
  $('langBtn').textContent=en?'DE':'EN';$('langBtn').setAttribute('aria-label',en?'Deutsch':'English');$('themeBtn').setAttribute('aria-label',T('Hell oder dunkel','Light or dark'));
  $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.','<b>Old timetable:</b> the data has expired, an earlier week is shown.')
   :T('<b>Nach Fahrplan berechnet, nicht live.</b> Verspätungen und Ausfälle sind nicht zu sehen.'+gap(),'<b>Calculated from the timetable, not live.</b> Delays and cancellations are not shown.'+gap());
- [...$('modes').children].slice(0,MODES.length).forEach((b,i)=>{const n=MODES[i][en?2:1];b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',on[MODES[i][0]]);b.style.display=onMap(MODES[i][0])?'':'none'});
- document.querySelectorAll('#maps button').forEach(b=>{const k=b.dataset.k==='bus';b.textContent=k?T('Bus & Nacht','Bus & night'):T('Bahn & Tram','Rail & tram');b.setAttribute('aria-pressed',k===busMap)});
+ [...$('modes').children].slice(0,MODES.length).forEach((b,i)=>{const n=MODES[i][en?2:1];b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',on[MODES[i][0]]);b.style.display=onMap(MODES[i][0])&&VIEWS[view].own.length>1&&view!=='nacht'?'':'none'});
+ document.querySelectorAll('#maps button').forEach(b=>{const v=VIEWS[b.dataset.k];b.textContent=T(v.de,v.en);b.setAttribute('aria-pressed',b.dataset.k===view)});
  $('maps').setAttribute('aria-label',T('Karte wählen','Choose map'));$('modes').setAttribute('aria-label',T('Verkehrsmittel','Modes'));
  $('zoneBtn').textContent=T('Zonen','Zones');$('zoneBtn').title=T('Tarifzonen','Fare zones');$('zoneBtn').setAttribute('aria-pressed',rings);
  $('fast').textContent=fast?T('Jetzt','Now'):T('Zeitraffer','Time-lapse');$('fast').setAttribute('aria-pressed',fast);
- [['zin','Vergrößern','Zoom in'],['zout','Verkleinern','Zoom out'],['home','Zone M zeigen','Show zone M']].forEach(([i,d,e])=>{$(i).title=T(d,e);$(i).setAttribute('aria-label',T(d,e))});
+ [['zin','Vergrößern','Zoom in'],['zout','Verkleinern','Zoom out'],['home',view==='regio'?'MVV-Gebiet zeigen':'Zone M zeigen',view==='regio'?'Show MVV area':'Show zone M']].forEach(([i,d,e])=>{$(i).title=T(d,e);$(i).setAttribute('aria-label',T(d,e))});
  cv.setAttribute('role','application');cv.setAttribute('aria-label',T('Karte. Pfeiltasten verschieben, Plus und Minus zoomen.','Map. Arrow keys move, plus and minus zoom.'));
  $('foot').innerHTML=T('Privates Projekt, kein offizielles Angebot. ','Private project, not an official service. ')
   // Echtzeit gibt es nur dort. Für eine eigene bräuchte es einen Schlüssel von geOps
