@@ -226,7 +226,7 @@ let C={};function colors(){C={bg:css('--bg'),fg:css('--fg'),mute:css('--mute'),c
 const BUS=[3,5,6,8],isBus=m=>BUS.includes(m),busC={3:['#2f7d8c','#4fa9b8'],5:['#2b8a7d','#45b5a5'],6:['#33468c','#8496e6'],8:['#8a70b3','#a58ccb'],7:['#d82020','#f05050']};
 const mix=(c,k)=>'#'+[0,2,4].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+255*k).toString(16).padStart(2,'0')).join(''),luma=c=>[.3,.59,.11].reduce((a,f,i)=>a+f*parseInt(c.slice(i*2,i*2+2),16),0);
 function stroke(s){if(s==='R')return C.regio;if(MODE[s])return busC[MODE[s]][C.dark?1:0];const l=D.linien[s];if(l[1]===4&&C.dark&&luma(l[2])<95)return mix(l[2],.38);if(l[2]==='FFFFFF')return'#'+l[4];if(l[2]==='000000')return'#f0aa00';return'#'+l[2]}
-const lw=()=>Math.max(1.6,Math.min(6.5,detail()*75))*(solo()?.8:1);
+const lw=()=>Math.max(1.6,Math.min(11,detail()*75))*(solo()?.8:1);
 // Spuren: Jede Linie behält auf gerader Strecke ihren seitlichen Platz, auch wenn neben ihr eine dazukommt oder abzweigt.
 // Das längste Bündel liegt mittig auf dem Weg, die anstoßenden richten sich nach ihm. Nur eingeschaltete Linien zählen
 const beside=e=>e.l.filter(s=>on[modeOf(s)]);
@@ -266,32 +266,48 @@ function water(b){const X=v=>sx(v*UNIT),Y=v=>sy(v*UNIT),u=UNIT*scale;b.save();b.
 function span(h){let e=null,l=[];h.e.forEach(k=>{const x=edges.get(k),n=beside(x).filter(s=>h.s.has(s));if(!e||n.length>l.length){e=x;l=n}});if(!e||!e.sec.lane||!e.sec.lane.size)return{lo:0,hi:0,n:0,nx:0,ny:0};
  // nur über die Linien, die hier halten, durchfahrende bleiben frei
  if(!l.length)l=[...e.sec.lane.keys()];const L=Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1])||1,v=l.map(s=>e.sec.lane.get(s)||0);return{lo:Math.min(...v),hi:Math.max(...v),n:v.length,nx:-(e.q[1]-e.p[1])/L,ny:(e.q[0]-e.p[0])/L}}
-// Ohne Fahrzeuge: feste Liniennummern an den Strecken. Je Linie zuerst an den Enden, dann in Abständen; nie übereinander
-function labels(segs,boxes){const by=new Map(),out=[],h=15,step=300,ends=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[]).get(g.s)).push(g)});
+// Liniennummern stehen in der Linie, längs zur Strecke; Schilder sind allein den Fahrzeugen vorbehalten (Wunsch des Nutzers). Je Linie zuerst an den Enden, dann in Abständen; nie übereinander
+function labels(segs,boxes,b,w,cross,stops){const by=new Map(),out=[],fs=Math.max(9,Math.min(10.5,w*.95)),h=Math.max(fs+1,w),gap=2*Math.max(1.6,Math.min(6,detail()*40)),step=300,ends=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[]).get(g.s)).push(g)});
  joins.forEach(j=>[[j.e,j.ee],[j.f,j.fe]].forEach(([e,k])=>ends.set(j.s+'@'+e.k+'#'+k,1)));
- const todo=[...by].map(([s,l])=>{const c=[];l.forEach(g=>{const end=!ends.has(g.s+'@'+g.e.k+'#0')||!ends.has(g.s+'@'+g.e.k+'#1'),n=g.len>90?Math.max(3,Math.round(g.len/150)):1;
+ const todo=[...by].map(([s,l])=>{const c=[];l.forEach(g=>{const end=!ends.has(g.s+'@'+g.e.k+'#0')||!ends.has(g.s+'@'+g.e.k+'#1'),n=g.len>90?Math.max(3,Math.round(g.len/150)):1;b.font='800 '+fs+'px Raleway,system-ui,sans-serif';
    for(let i=0;i<n;i++){const t=(i+.5)/n;c.push({x:g.a[0]+(g.b[0]-g.a[0])*t,y:g.a[1]+(g.b[1]-g.a[1])*t,g,end,m:Math.abs(t-.5)})}});c.sort((p,q)=>q.end-p.end||q.g.len-p.g.len||p.m-q.m);return{s,c,at:[],i:0}}).sort((p,q)=>ORDER[modeOf(q.s)]-ORDER[modeOf(p.s)]||p.c.length-q.c.length);
  // reihum je Linie ein Schild, bis keins mehr passt. Jeder Platz wird nur einmal geprüft
  for(let more=true;more;){more=false;for(const o of todo){while(o.i<o.c.length){const p=o.c[o.i++],bus=MODE[o.s]&&o.s!=='R',me=bus?[...p.g.e.n.get(o.s)]:0;
    // auf einem gemeinsamen Strich zählt, ob die Linien des Teilstücks in der Nähe schon stehen
    if(o.at.some(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<(bus?me.every(x=>q[2].includes(x))?step:60:step)))continue;
-   const n=[...p.g.e.n.get(o.s)].map(i=>D.linien[i][0]).sort((x,y)=>x.localeCompare(y,'de',{numeric:true})),l=MODE[o.s]?['',...D.linien[n.length&&[...p.g.e.n.get(o.s)][0]].slice(1)]:[...D.linien[o.s]];if(o.s==='R')l.splice(1,4,4,'36387D','36387D','FFFFFF');l[0]=o.s==='R'&&n.length>4?'R':MODE[o.s]&&o.s!=='R'?n.slice(0,3).join(' ')+(n.length>3?' +'+(n.length-3):''):n.map((x,i)=>i?'/'+(n[i-1].slice(0,2)===x.slice(0,2)?x.replace(/^\D+/,''):x):x).join('');const w=Math.max(24,8+l[0].length*7),k=[p.x-w/2-2,p.y-h/2-2,p.x+w/2+2,p.y+h/2+2];
-   if(boxes.hit(k))continue;boxes.add(k);o.at.push([p.x,p.y,me]);out.push({x:p.x,y:p.y,l,w,h});more=true;break}}}
+   const n=[...p.g.e.n.get(o.s)].map(i=>D.linien[i][0]).sort((x,y)=>x.localeCompare(y,'de',{numeric:true})),l=MODE[o.s]?['',...D.linien[n.length&&[...p.g.e.n.get(o.s)][0]].slice(1)]:[...D.linien[o.s]];if(o.s==='R')l.splice(1,4,4,'36387D','36387D','FFFFFF');l[0]=o.s==='R'&&n.length>4?'R':MODE[o.s]&&o.s!=='R'?n.slice(0,3).join(' ')+(n.length>3?' +'+(n.length-3):''):n.map((x,i)=>i?'/'+(n[i-1].slice(0,2)===x.slice(0,2)?x.replace(/^\D+/,''):x):x).join('');const tw=b.measureText(l[0]).width+4;
+   // zwischen zwei Halte soll sie passen; ist überall zu wenig Platz, darf eine je Linie über einen Halt reichen
+   if(tw+gap>p.g.len&&!p.late){p.late=true;o.c.push(p);continue}if(p.late&&(view==='nacht'?tw>p.g.len*6:o.at.length||tw>p.g.len*2.6))continue;
+   const ux=(p.g.b[0]-p.g.a[0])/p.g.len,uy=(p.g.b[1]-p.g.a[1])/p.g.len,k=[];for(let i=0,m=Math.ceil(tw/h);i<=m;i++){const d=(i/m-.5)*(tw-h*.8);k.push([p.x+ux*d-h/2,p.y+uy*d-h/2,p.x+ux*d+h/2,p.y+uy*d+h/2])}
+   if(k.some(q=>boxes.hit(q)))continue;
+   // nicht auf Halte und nicht dorthin, wo eine andere Linie quert
+   if(!p.late&&k.some(q=>stops.hit(q)||view!=='bus'&&cross(q,g=>Math.abs((g.b[0]-g.a[0])*uy-(g.b[1]-g.a[1])*ux)>.2*g.len)))continue;k.forEach(q=>boxes.add(q));o.at.push([p.x,p.y,me]);let a=Math.atan2(uy,ux);if(a>1.5||a<-1.6)a+=Math.PI;out.push({x:p.x,y:p.y,t:l[0],s:o.s,w:tw,a,fs});more=true;break}}}
  return out}
 // Belegte Rechtecke in Kacheln
 function taken(){const Z=120,G=new Map(),cells=(k,f)=>{for(let x=Math.floor(k[0]/Z);x<=Math.floor(k[2]/Z);x++)for(let y=Math.floor(k[1]/Z);y<=Math.floor(k[3]/Z);y++)if(f(x+'|'+y))return true;return false};
  return{hit:k=>cells(k,c=>(G.get(c)||[]).some(q=>k[0]<q[2]&&k[2]>q[0]&&k[1]<q[3]&&k[3]>q[1])),add:k=>{cells(k,c=>{(G.get(c)||G.set(c,[]).get(c)).push(k)})}}}
 // Wie viele Linien laufen durch das Rechteck k? Raster aus Kacheln, damit nicht jede Linie geprüft werden muss
 function crossing(segs){const Z=80,grid=new Map();segs.forEach(g=>{const n=Math.max(1,Math.ceil(g.len/40)),seen=new Set();for(let i=0;i<=n;i++){const k=Math.floor((g.a[0]+(g.b[0]-g.a[0])*i/n)/Z)+'|'+Math.floor((g.a[1]+(g.b[1]-g.a[1])*i/n)/Z);if(!seen.has(k)){seen.add(k);(grid.get(k)||grid.set(k,[]).get(k)).push(g)}}});
- return k=>{const hit=new Set();for(let x=Math.floor(k[0]/Z);x<=Math.floor(k[2]/Z);x++)for(let y=Math.floor(k[1]/Z);y<=Math.floor(k[3]/Z);y++)(grid.get(x+'|'+y)||[]).forEach(g=>{if(hit.has(g))return;
-  let a=0,b=1;const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1];for(const[p,q]of[[-dx,g.a[0]-k[0]],[dx,k[2]-g.a[0]],[-dy,g.a[1]-k[1]],[dy,k[3]-g.a[1]]]){if(!p){if(q<0)return;continue}const t=q/p;if(p<0)a=Math.max(a,t);else b=Math.min(b,t)}if(a<b)hit.add(g)});return hit.size}}
+ return(k,f)=>{const hit=new Set();for(let x=Math.floor(k[0]/Z);x<=Math.floor(k[2]/Z);x++)for(let y=Math.floor(k[1]/Z);y<=Math.floor(k[3]/Z);y++)(grid.get(x+'|'+y)||[]).forEach(g=>{if(hit.has(g))return;
+  let a=0,b=1;const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1];for(const[p,q]of[[-dx,g.a[0]-k[0]],[dx,k[2]-g.a[0]],[-dy,g.a[1]-k[1]],[dy,k[3]-g.a[1]]]){if(!p){if(q<0)return;continue}const t=q/p;if(p<0)a=Math.max(a,t);else b=Math.min(b,t)}if(a<b)hit.add(g)});return f?[...hit].filter(f).length:hit.size}}
+// Nummer in der Linie: Ist der Strich dick genug, steht sie hell oder dunkel darin, sonst unterbricht sie ihn in seiner Farbe
+function inline(b,x,y,p,w){const md=modeOf(p.s),bus=isBus(md),tram=md===2||md===7,hex=v=>{v=v.replace('#','');return v.length===3?[...v].map(z=>z+z).join(''):v},c=hex(stroke(p.s)),lh=w*(bus?.85:tram?.8:1);
+ // der Ton, den die durchscheinende Linie auf dem Hintergrund ergibt, sonst wäre die Stelle dunkler
+ const al=md===8?.7:bus?.8:tram?.62:C.dark?.95:.9,bg=hex(C.bg),fill=[0,2,4].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*al+parseInt(bg.slice(i,i+2),16)*(1-al)).toString(16).padStart(2,'0')).join(''),lum=luma(c);
+ b.save();b.translate(x,y);b.rotate(p.a);b.font='800 '+p.fs+'px Raleway,system-ui,sans-serif';
+ if(lh>=7.5){b.fillStyle='#'+fill;b.fillRect(-p.w/2-2,-lh/2,p.w+4,lh);b.fillStyle=luma(fill)>150?'#111':'#fff';b.fillText(p.t,0,.6)}
+ else{const f=lum>120&&!C.dark?.62:1;if(!rings){b.fillStyle=C.bg;b.fillRect(-p.w/2,-lh/2-.6,p.w,lh+1.2)}
+  b.lineJoin='round';b.lineWidth=2.5;b.strokeStyle=C.bg;b.strokeText(p.t,0,.6);b.fillStyle=C.dark&&lum<95?mix(c,.4):'rgb('+[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)*f|0)+')';b.fillText(p.t,0,.6)}
+ b.restore()}
 // Liniennummern und Namen für die ganze Karte in dieser Vergrößerung, in Bildpunkten ab der Kartenmitte. Sie hängen nicht vom
 // Ausschnitt ab, darum bleiben sie beim Verschieben stehen
 let netNo=0,fontOk=0,text={};
-function layoutText(b,vis,w){const key=[scale,laneKey,view,cars,netNo,fontOk].join('|');if(text.key===key)return text;const segs=[];
+function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&detail()<.05,netNo,fontOk].join('|');if(text.key===key)return text;const segs=[];
  edges.forEach(e=>{const x1=e.p[0]*scale,y1=e.p[1]*scale,x2=e.q[0]*scale,y2=e.q[1]*scale,len=Math.hypot(x2-x1,y2-y1);if(len<.01)return;const ux=(x2-x1)/len,uy=(y2-y1)/len;
   beside(e).forEach(s=>{const o=shift(e,s);segs.push({s,e,len,a:[x1-uy*o,y1+ux*o],b:[x2-uy*o,y2+ux*o]})})});
- const boxes=taken(),tags=cars?[]:labels(segs,boxes),cross=crossing(segs),named=new Set(),names=[];b.font='600 12px Raleway,system-ui,sans-serif';
+ const boxes=taken(),cross=crossing(segs),stops=taken(),rs=Math.max(1.6,Math.min(6,detail()*40));
+ vis.forEach(h=>{if(detail()<dotAt[rank(h)])return;const v=span(h);for(let i=v.lo;i<=v.hi+.01;i++){const x=h.xy[0]*scale+v.nx*i*(w+.6),y=h.xy[1]*scale+v.ny*i*(w+.6);stops.add([x-rs,y-rs,x+rs,y+rs])}});
+ const tags=view==='bus'&&cars&&detail()<.05?[]:labels(segs,boxes,b,w,cross,stops),named=new Set(),names=[];b.font='600 12px Raleway,system-ui,sans-serif';
  vis.forEach(h=>{const rk=rank(h);if(detail()<(rk===3?.03:rk===2?.14:rk?(on[0]||on[1]?.14:.05):h.n>=6||solo()?.012:.028))return;const x0=h.xy[0]*scale,y0=h.xy[1]*scale;
   const spot=x0.toFixed()+'|'+y0.toFixed();if(named.has(spot)||named.has(h.i))return;named.add(spot);        // Hbf und Hauptbahnhof (U) liegen im Plan übereinander
 
@@ -350,12 +366,12 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  if(detail()>=.045){const first=new Map();b.strokeStyle=C.mute;b.lineWidth=1.5;b.globalAlpha=.4;vis.forEach(h=>{const f=first.get(h.i);if(!f){first.set(h.i,h);return}b.beginPath();b.moveTo(sx(f.xy[0]),sy(f.xy[1]));b.lineTo(sx(h.xy[0]),sy(h.xy[1]));b.stroke()});b.globalAlpha=1}
  const dots=new Set();                                        // Hbf und Hauptbahnhof (U) liegen übereinander: ein Punkt genügt
  vis.forEach(h=>{const rk=rank(h),tram=rk>0;if(detail()<dotAt[rk]||dots.has(h.xy+''))return;dots.add(h.xy+'');const x=sx(h.xy[0]),y=sy(h.xy[1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
-  const r=Math.max(1.6,Math.min(6,detail()*[70,40,26,60][rk]));
+  const r=Math.max(1.6,Math.min(Math.max(6,w*.68),detail()*[70,40,26,60][rk]));
   // Halt quer über alle Linien des breitesten Bündels
   const v=span(h),k=r*.3,A=v.n>1?v.lo*(w+.6)+k:v.lo*(w+.6),B=v.n>1?v.hi*(w+.6)-k:A;
   [[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(x+v.nx*A,y+v.ny*A);b.lineTo(x+v.nx*B+.01,y+v.ny*B);b.strokeStyle=c;b.lineWidth=z;b.stroke()})});
  const tx=layoutText(b,vis,w),ox=W/2-cx*scale,oy=H/2-cy*scale;b.textAlign='center';b.textBaseline='middle';
- tx.tags.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x>-90&&x<W+90&&y>-10&&y<H+10)badge(b,x,y,p.l,p.w,p.h,10.5,true)});
+ tx.tags.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x>-90&&x<W+90&&y>-90&&y<H+90)inline(b,x,y,p,w)});
  b.font='600 12px Raleway,system-ui,sans-serif';b.textAlign='left';b.lineJoin='round';b.lineWidth=rings?2.5:3;
  tx.names.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x>W+4||x+p.w<-4||y<-10||y>H+10)return;b.strokeStyle=rings?(C.dark?'rgba(0,0,0,.65)':'rgba(255,255,255,.75)'):C.bg;b.globalAlpha=.8;b.strokeText(p.t,x,y);b.globalAlpha=1;b.fillStyle=C.mute;b.fillText(p.t,x,y)});dirty=false}
 
