@@ -45,7 +45,7 @@ Jeder Push auf `main` veröffentlicht.
   blass darunter. Weitere Arbeit an den Bussen hat der Nutzer zurückgestellt. Bus zeigt Nummern erst beim Hineinzoomen. Busse stehen in `web/karte-busse.json`
   (lädt erst mit der Bus- oder Nachtkarte). `tools/karte_bus.py` ordnet sie an: 45 Grad, keine spitzen Winkel, richtige Isarseite. Je Busart ein
   gemeinsamer Strich. Im Umland ein Punkt je Gemeinde (8.000 Einzelhalte waren unlesbar und zu langsam). Zonen, Fahrzeuge und Umland sind grau, eingeschaltet dunkelgrau (Wunsch des Nutzers). Der Knopf „Fahrzeuge“ blendet
-  die Fahrzeuge aus. Liniennummern stehen immer längs in der Linie (`labels`, `inline`), Schilder haben nur Fahrzeuge (Wunsch des Nutzers, damit man Zug und Linie unterscheidet). Farben, gemeinsame Striche und Reihenfolge der Regionalzüge stammen aus dem
+  die Fahrzeuge aus. Liniennummern stehen immer längs in der Linie und unterbrechen sie (`labels`, `inline`), Schilder haben nur Fahrzeuge (Wunsch des Nutzers, damit man Zug und Linie unterscheidet). Farben, gemeinsame Striche und Reihenfolge der Regionalzüge stammen aus dem
   amtlichen Plan M bis 14 (`REGIO_FARBEN`, `REGIO_BUNDLES`). Der Zug nach Hof heißt im Datensatz RE23, im Plan RE2.  Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
   Tarifzonen M bis 14; was der Haltestellenliste fehlt, steht in `ZONEN` (aus dem Plan M bis 14). `OHNE_FAHRTEN`: Strecken, die im GTFS fehlen, gestrichelt
   ohne Züge. Gestrichelt sind auch Abschnitte von S-, U-Bahnen und Trams, die unter zwölf Stunden am Tag befahren werden (`dashed`). Isar und Seen (`ISAR`, `LAKES`) sind selbst entworfen.

@@ -305,15 +305,12 @@ function taken(){const Z=120,G=new Map(),cells=(k,f)=>{for(let x=Math.floor(k[0]
 function crossing(segs){const Z=80,grid=new Map();segs.forEach(g=>{const n=Math.max(1,Math.ceil(g.len/40)),seen=new Set();for(let i=0;i<=n;i++){const k=Math.floor((g.a[0]+(g.b[0]-g.a[0])*i/n)/Z)+'|'+Math.floor((g.a[1]+(g.b[1]-g.a[1])*i/n)/Z);if(!seen.has(k)){seen.add(k);(grid.get(k)||grid.set(k,[]).get(k)).push(g)}}});
  return(k,f)=>{const hit=new Set();for(let x=Math.floor(k[0]/Z);x<=Math.floor(k[2]/Z);x++)for(let y=Math.floor(k[1]/Z);y<=Math.floor(k[3]/Z);y++)(grid.get(x+'|'+y)||[]).forEach(g=>{if(hit.has(g))return;
   let a=0,b=1;const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1];for(const[p,q]of[[-dx,g.a[0]-k[0]],[dx,k[2]-g.a[0]],[-dy,g.a[1]-k[1]],[dy,k[3]-g.a[1]]]){if(!p){if(q<0)return;continue}const t=q/p;if(p<0)a=Math.max(a,t);else b=Math.min(b,t)}if(a<b)hit.add(g)});return f?[...hit].filter(f).length:hit.size}}
-// Nummer in der Linie: Ist der Strich dick genug, steht sie hell oder dunkel darin, sonst unterbricht sie ihn in seiner Farbe
-function inline(b,x,y,p,w){const md=modeOf(p.s),bus=isBus(md),tram=md===2||md===7,hex=v=>{v=v.replace('#','');return v.length===3?[...v].map(z=>z+z).join(''):v},c=hex(stroke(p.s)),lh=w*(bus?.85:tram?TRAM_W:1);
- // der Ton, den die durchscheinende Linie auf dem Hintergrund ergibt, sonst wäre die Stelle dunkler
- const al=md===8?.7:bus?.8:tram?.75:C.dark?.95:.9,bg=hex(C.bg),fill=[0,2,4].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*al+parseInt(bg.slice(i,i+2),16)*(1-al)).toString(16).padStart(2,'0')).join(''),lum=luma(c);
- b.save();b.translate(x,y);b.rotate(p.a);b.font='800 '+p.fs+'px Raleway,system-ui,sans-serif';
- if(lh>=7.5){b.fillStyle='#'+fill;b.fillRect(-p.w/2-2,-lh/2,p.w+4,lh);b.fillStyle=luma(fill)>150?'#111':'#fff';b.fillText(p.t,0,.6)}
- else{const f=lum>120&&!C.dark?.62:1;if(!rings){b.fillStyle=C.bg;b.fillRect(-p.w/2,-lh/2-.6,p.w,lh+1.2)}
-  b.lineJoin='round';b.lineWidth=2.5;b.strokeStyle=C.bg;b.strokeText(p.t,0,.6);b.fillStyle=C.dark&&lum<95?mix(c,.4):'rgb('+[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)*f|0)+')';b.fillText(p.t,0,.6)}
- b.restore()}
+// Nummer in der Linie: Sie unterbricht den Strich und steht in dessen Farbe (Wunsch des Nutzers, bei allen Linien gleich)
+function inline(b,x,y,p,w){const md=modeOf(p.s),k=stroke(p.s).slice(1),c=k.length===3?[...k].map(v=>v+v).join(''):k,lum=luma(c),lh=w*(isBus(md)?.85:md===2||md===7?TRAM_W:1),f=lum>120&&!C.dark?.62:1;
+ b.save();b.translate(x,y);b.rotate(p.a);b.font='800 '+p.fs+'px Raleway,system-ui,sans-serif';b.fillStyle=C.bg;b.fillRect(-p.w/2,-lh/2-.6,p.w,lh+1.2);
+ // Rand nur bei dünnen Strichen, bei dicken liefe er in die Nachbarlinie
+ if(lh<p.fs*.85){b.lineJoin='round';b.lineWidth=2.5;b.strokeStyle=C.bg;b.strokeText(p.t,0,.6)}
+ b.fillStyle=C.dark&&lum<95?mix(c,.4):'rgb('+[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)*f|0)+')';b.fillText(p.t,0,.6);b.restore()}
 // Liniennummern und Namen für die ganze Karte in dieser Vergrößerung, in Bildpunkten ab der Kartenmitte. Sie hängen nicht vom
 // Ausschnitt ab, darum bleiben sie beim Verschieben stehen
 let netNo=0,fontOk=0,text={};
@@ -348,7 +345,7 @@ function gangways(b,pills){if(detail()<.045)return;const by=new Map(),u=UNIT*sca
  by.forEach(l=>{if(l.length<2)return;l.sort((p,q)=>Math.hypot(q.to[0]-q.from[0],q.to[1]-q.from[1])-Math.hypot(p.to[0]-p.from[0],p.to[1]-p.from[1]));const tree=[[l[0].from,l[0].to]],rest=l.slice(1);
   while(rest.length){let best=null;rest.forEach((p,i)=>{const s=[p.from,p.to];tree.forEach(t=>{const tryIt=(a,c)=>{const x=Math.abs(a[0]-c[0]),y=Math.abs(a[1]-c[1]),d=Math.hypot(x,y),k=d+1.5*Math.min(x,y);if(!best||k<best.k)best={k,d,i,a,c,slant:Math.min(x,y)}};pts(s).forEach(q=>tryIt(q,near(q,...t)));pts(t).forEach(q=>tryIt(near(q,...s),q))})});
    const p=rest.splice(best.i,1)[0];tree.push([p.from,p.to]);if(best.d<1)continue;
-   if(best.slant<p.r*1.5?best.d>1.35*u:Math.abs(best.a[0]-best.c[0])+Math.abs(best.a[1]-best.c[1])>1.05*u){thin.push([best.a,best.c]);continue}
+   if(best.slant<p.r*1.5?best.d>1.35*u:Math.abs(best.a[0]-best.c[0])+Math.abs(best.a[1]-best.c[1])>1.05*u){if(best.d<2*u)thin.push([best.a,best.c]);continue}
    // Stege laufen waagerecht oder senkrecht, sonst einmal um die Ecke
    let{a,c}=best;const X=Math.abs(a[0]-c[0]),Y=Math.abs(a[1]-c[1]);if(Math.min(X,Y)<p.r*1.5){const m=[(a[0]+c[0])/2,(a[1]+c[1])/2];if(X<Y){a=[m[0],a[1]];c=[m[0],c[1]]}else{a=[a[0],m[1]];c=[c[0],m[1]]}tree.push([a,c]);main.push([a,c])}
    else{const[o,n]=a[1]>c[1]?[a,c]:[c,a],e=[o[0],n[1]];tree.push([o,e],[e,n]);main.push([o,e,n])}}});
