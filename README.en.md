@@ -71,6 +71,7 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Contains or uses:
 | Display font | Fira Sans Condensed | SIL OFL 1.1 |
 | Web page font | Raleway | SIL OFL 1.1 |
 | Timetable data | MVV GmbH, MVG mbH | rights with the providers |
+| Stops and lines of the demo | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS version 20261222, retrieved on 26 December 2026, modified | CC BY |
 | Line colours | MVV network maps, tram 29: [Traewelling/line-colors](https://github.com/Traewelling/line-colors) | |
 
 Inspiration: [ttgo-departure-board](https://github.com/johannesmutter95/ttgo-departure-board) (GPL-3.0), no code taken from it.

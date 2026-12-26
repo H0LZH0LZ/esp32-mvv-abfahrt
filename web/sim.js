@@ -14,6 +14,15 @@ window.TafelSim = function () {
   self.set = function (k, v) { if (k in idx) { ex.set(idx[k], v | 0); } };
   self.net = function (ssid, ap) { put(ssid); ex.netinfo(ssid ? 1 : 0, ap ? 1 : 0); };
   self.stops = function (l) { ex.stopsNew(); l.forEach(function (s) { put(s.id, s.name, s.lines, s.dirs); ex.stopAdd(s.modes, s.walk); }); ex.stopsSet(); };
+  /* Linien einer Haltestelle: [[Linie, Verkehrsmittel, Ziel, Takt in Minuten, Gleis], …], Abfahrtsminute je Fahrtziel fest gewürfelt */
+  self.services = function (id, list) {
+    put(id); ex.demoNew();
+    list.forEach(function (s) {
+      var h = 7, t = id + s[0] + s[2];
+      for (var i = 0; i < t.length; i++) { h = (h * 31 + t.charCodeAt(i)) >>> 0; }
+      put(id, s[0], s[2], s[4]); ex.demoLine(s[1], s[3], h % s[3]);
+    });
+  };
   self.press = function (key, long) { ex.button(key === 'boot' ? 1 : 0, long ? 1 : 0, now(), ms()); };
   self.current = function () { return ex.current(); };
   self.info = function () { return { deps: ex.count(), live: ex.live(), age: ex.age(now()), dark: ex.dark(now(), ms()) }; };

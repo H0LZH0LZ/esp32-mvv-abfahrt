@@ -4,10 +4,10 @@ Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem LILYGO T-Display-
 
 Der vollständige Auftrag steht in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Diesen Stand nach jedem Schritt aktualisieren.
 
-## Stand (26.12.2026): Version 1.0.0 fertig gebaut, noch nicht am Gerät getestet
+## Stand (26.12.2026): Version 1.0.0 fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
 Anzeige, Auswertung, Firmware, Weboberfläche, Demo, Projektseite und automatischer Bau sind da.
-Geprüft am PC: Tests, echte Abfragen beider Quellen, Webseiten in Chromium. **Offen:** Test am Board durch den Nutzer,
-Pages-Quelle auf „GitHub Actions“ stellen, Übernahme nach `main` (erst das veröffentlicht).
+Geprüft am PC: Tests, echte Abfragen beider Quellen, Webseiten in Chromium. **Offen:** Test am Board durch den Nutzer.
+Jeder Push auf `main` veröffentlicht.
 
 ### Aufbau
 - `firmware/core/`: Zeichnen (`tafel`, `draw`, `colors`), Auswertung (`parse`), Zeit (`zeit`), Einstellungen (`settings.h`). Kein Arduino.
@@ -24,7 +24,8 @@ Pages-Quelle auf „GitHub Actions“ stellen, Übernahme nach `main` (erst das 
 - MVG ist umschaltbare Reserve. Ihr Impressum duldet maßvolle private, nicht kommerzielle Nutzung (kein Data-Mining).
   Für EFA gibt es keine ausdrückliche Regel. **TRIAS** ist beim MVV erst „demnächst“ verfügbar (geschlossene Beta), das alte PDF
   mit den Bedingungen ist nicht mehr abrufbar. Sobald TRIAS offen ist: als dritte Zeile in `SOURCES` (`parse.cpp`) ergänzen.
-- Echte Daten in der Demo gehen nicht: Die Server erlauben keine Abfragen von fremden Seiten (CORS).
+- Echtzeit in der Demo geht nicht: Die Server erlauben keine Abfragen von fremden Seiten (CORS). Haltestellen, Linien und Takte
+  der Demo kommen aus den offenen MVV-Daten (`web/haltestellen.json`, erzeugt mit `tools/make_demo_stops.py`, nach Fahrplanwechsel erneuern).
 - Zwei Ansichten, **Dunkelblau** und **Schwarz**, keine hellen (Wunsch des Nutzers). Je Spalte immer eine feste Schriftgröße,
   lange Ziele laufen durch (Wunsch des Nutzers).
 - Linienfarben aus den Netzplänen 2027 des MVV. U7 und U8 diagonal geteilt (links unten nach rechts oben), S8 ohne Rahmen.

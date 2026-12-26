@@ -39,6 +39,14 @@ EXPORT(stopAdd)   void stopAdd_(int modes, int walk) {
   copyText(s.dirs, sizeof(s.dirs), p);
   s.modes = uint8_t(modes); s.walk = uint8_t(walk);
 }
+// Linien einer Haltestelle für die Beispielabfahrten; text: Kennung, Linie, Ziel, Gleis
+EXPORT(demoNew)   void demoNew_() { demoClear(text); }
+EXPORT(demoLine)  void demoLine_(int mode, int every, int offset) {
+  const char* id = text;
+  const char* line = id + strlen(id) + 1;
+  const char* dest = line + strlen(line) + 1;
+  demoAdd(id, line, dest, dest + strlen(dest) + 1, uint8_t(mode), uint16_t(every), uint16_t(offset));
+}
 EXPORT(stopsSet)  void stopsSet_() { tafel.setStops(list, listN); }
 EXPORT(current)   int current_() { return tafel.current(); }
 EXPORT(count)     int count_() { return tafel.stopCount() ? tafel.count(tafel.current()) : 0; }

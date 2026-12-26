@@ -71,6 +71,7 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Darin enthalten oder verwendet
 | Schrift Display | Fira Sans Condensed | SIL OFL 1.1 |
 | Schrift Webseiten | Raleway | SIL OFL 1.1 |
 | Fahrplandaten | MVV GmbH, MVG mbH | Rechte bei den Anbietern |
+| Haltestellen und Linien der Demo | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS-Version 20261222, abgerufen am 26.12.2026, bearbeitet | CC BY |
 | Linienfarben | Netzpläne des MVV, Tram 29: [Traewelling/line-colors](https://github.com/Traewelling/line-colors) | |
 
 Anregung: [ttgo-departure-board](https://github.com/johannesmutter95/ttgo-departure-board) (GPL-3.0), ohne übernommenen Code.

@@ -1,12 +1,45 @@
 /* Demo: beantwortet die Anfragen der Einstellungsseite im Browser (statt firmware/web.cpp) */
 (function () {
   window.DEMO = true;
-  var real = window.fetch, t0 = Date.now(), sim = new TafelSim(), nets = ['FRITZ!Box Demo'], appass = 0, scanAt = 0, findAt = 0, query = '';
+  var real = window.fetch, t0 = Date.now(), sim = new TafelSim(), nets = ['FRITZ!Box Demo'], appass = 0, scanAt = 0, query = '';
   var stops = JSON.parse(JSON.stringify(DEMO_STOPS)), log = [];
   var found = [['FRITZ!Box Demo', -52, 0], ['Werkstatt', -64, 0], ['Gast', -83, 1]];
-  var ALL = [['de:09162:2', 'Marienplatz'], ['de:09162:1', 'Sendlinger Tor'], ['de:09162:6', 'Hauptbahnhof (U, Tram)'], ['de:09162:100', 'München Hbf'],
-    ['de:09162:5', 'Ostbahnhof'], ['de:09162:70', 'Münchner Freiheit'], ['de:09162:10', 'Pasing'], ['de:09162:1110', 'Giesing'],
-    ['de:09178:2680', 'Freising', 'Freising'], ['de:09184:2590', 'Gräfelfing', 'Gräfelfing'], ['de:09184:2580', 'Lochham', 'Gräfelfing']];
+  // Alle MVV-Haltestellen mit ihren Linien (web/haltestellen.json), geladen erst bei der ersten Suche
+  var haltestellen = null, hits = null;
+  function data() {
+    return haltestellen || (haltestellen = real.call(window, 'haltestellen.json').then(function (r) { if (!r.ok) { throw 0; } return r.json(); }).then(function (d) {
+      d.text = d.halte.map(function (h) { return [plain(h[1]), plain(h[2])]; });
+      return d;
+    }).catch(function (e) { haltestellen = null; throw e; }));
+  }
+  function plain(s) {
+    return s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/hauptbahnhof/g, 'hbf').replace(/strasse|str\./g, 'str').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  // Alle Wörter müssen in Name oder Ort vorkommen; ganzer Name vor Namensanfang vor Rest, München bevorzugt
+  function find(d) {
+    var l = match(d, plain(query)), short = plain(query).replace(/\b(bahnhof|bf)\b/g, '').trim();
+    return l.length ? l : match(d, short);   // „Weßling Bahnhof“ heißt beim MVV nur „Weßling“
+  }
+  function match(d, q) {
+    var words = q.split(' '), out = [];
+    if (!q) { return []; }
+    d.text.forEach(function (t, i) {
+      var all = ' ' + t[1] + ' ' + t[0];
+      if (!words.every(function (w) { return all.indexOf(w) >= 0; })) { return; }
+      var score = t[0] === q || t[1] + ' ' + t[0] === q ? 0 : t[0].indexOf(q) === 0 ? 1 : (' ' + t[0]).indexOf(' ' + q) >= 0 ? 2 : t[0].indexOf(q) >= 0 ? 3 : 4;
+      out.push([score * 2 + (t[1] === 'muenchen' ? 0 : 3), -d.halte[i][3].length, i]);
+    });
+    out.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
+    return out.slice(0, 12).map(function (o) { var h = d.halte[o[2]]; return { id: h[0], name: h[1], place: h[2] }; });
+  }
+  function services(id) {
+    return data().then(function (d) {
+      var h = d.halte.filter(function (x) { return x[0] === id; })[0], l = [];
+      for (var i = 0; h && i < h[3].length; i += 4) { var n = d.linien[h[3][i]]; l.push([n[0], n[1], d.ziele[h[3][i + 1]], h[3][i + 2], h[3][i + 3]]); }
+      if (l.length) { sim.services(id, l); }
+    }).catch(function () {});
+  }
   function say(t) { log.push(new Date().toTimeString().slice(0, 8) + '  ' + t); }
   function net() { sim.net(nets[0] || '', !nets.length); }
   function config() { var p = {}; sim.keys().forEach(function (k) { p[k] = sim.param(k); }); return { p: p }; }
@@ -16,13 +49,21 @@
       case '/api/config': d.forEach(function (v, k) { sim.set(k, v); }); return config();
       case '/api/defaults': sim.keys().forEach(function (k) { if (k !== 'lang') { sim.set(k, sim.param(k)[3]); } }); return config();
       case '/api/stops':
-        if (d.has('list')) { stops = JSON.parse(d.get('list')); sim.stops(stops); }
+        if (d.has('list')) {
+          var old = stops.map(function (x) { return x.id; });
+          stops = JSON.parse(d.get('list'));
+          // erst die Linien laden, dann anzeigen
+          return Promise.all(stops.filter(function (x) { return old.indexOf(x.id) < 0; }).map(function (x) { return services(x.id); }))
+            .then(function () { sim.stops(stops); return { stops: stops, cur: sim.current() }; });
+        }
         return { stops: stops, cur: sim.current() };
       case '/api/find':
-        if (q.has('q')) { query = q.get('q').toLowerCase(); findAt = Date.now(); say('Suche: ' + query); }
-        if (Date.now() - findAt < 600) { return { running: 1 }; }
-        return { running: 0, failed: 0, stops: ALL.filter(function (s) { return (s[1] + ' ' + (s[2] || 'München')).toLowerCase().indexOf(query) >= 0; })
-          .map(function (s) { return { id: s[0], name: s[1], place: s[2] || 'München' }; }) };
+        if (q.has('q')) {
+          query = q.get('q'); hits = null; say('Suche: ' + query);
+          data().then(function (d) { hits = { running: 0, failed: 0, stops: find(d) }; say(hits.stops.length + ' Treffer'); })
+            .catch(function () { hits = { running: 0, failed: 1, stops: [] }; });
+        }
+        return hits || { running: 1 };
       case '/api/key': sim.press(d.get('k'), d.get('long') === '1'); return { r: 'ok' };
       case '/api/status':
         var on = nets.length > 0, i = sim.info();
@@ -48,7 +89,9 @@
       var u = new URL(url, 'http://x');
       if (u.pathname === '/api/frame') { return new Response(sim.frame()); }
       if (u.pathname === '/api/log') { return new Response(log.join('\n')); }
-      return new Response(JSON.stringify(answer(u.pathname, u.searchParams, (opt && opt.body) || new URLSearchParams())), { headers: { 'Content-Type': 'application/json' } });
+      return Promise.resolve(answer(u.pathname, u.searchParams, (opt && opt.body) || new URLSearchParams())).then(function (a) {
+        return new Response(JSON.stringify(a), { headers: { 'Content-Type': 'application/json' } });
+      });
     });
   };
 })();

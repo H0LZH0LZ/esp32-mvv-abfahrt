@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NOTE = "ERZEUGT von tools/gen_pages.py, nicht von Hand ändern."
 DEMO = ('<p class="demo" data-i="demo"><b>Demo:</b> Das ist die Seite, die dein Board ausliefert. Hier ist alles simuliert, '
-        'die Abfahrten sind <b>erfundene Beispiele</b>, es wird nichts übertragen.</p>')
+        'die <b>Abfahrtszeiten sind erfunden</b>. Haltestellen und Linien stammen aus den offenen Daten des MVV (CC BY).</p>')
 
 
 def read(p):
@@ -58,6 +58,7 @@ def main():
     demo = demo.replace("<title>MVV-Abfahrtstafel</title>", "<title>MVV-Abfahrtstafel – Demo</title>")
     (site / "demo/index.html").write_text(demo, encoding="utf-8")
     shutil.copy(ROOT / "web/font.woff2", site / "demo/font.woff2")
+    shutil.copy(ROOT / "web/haltestellen.json", site / "demo/haltestellen.json")
 
 
 if __name__ == "__main__":

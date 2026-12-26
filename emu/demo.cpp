@@ -38,22 +38,39 @@ static const Service SERVICES[] = {
   {"", "X30", "Harras", "", M_BUS, 20, 12},
 };
 
-int demoDepartures(const char* id, uint32_t now, Departure* out, int max) {
-  bool known = false;
-  for (const Service& s : SERVICES) known |= *s.stop && !strcmp(s.stop, id);
+struct Extra { char stop[32], line[12], dest[64], platform[6]; uint8_t mode; uint16_t every, offset; };
+static Extra extra[MAX_STOPS * 30];
+static int   extraN = 0;
+
+void demoClear(const char* id) {
   int n = 0;
-  for (const Service& s : SERVICES) {
-    if (strcmp(s.stop, known ? id : "")) continue;
-    const uint32_t step = s.every * 60u;
-    for (uint32_t t = (now - 900) / step * step + s.offset * 60u; t < now + 5400; t += step) {
+  for (int i = 0; i < extraN; i++) if (strcmp(extra[i].stop, id)) extra[n++] = extra[i];
+  extraN = n;
+}
+
+void demoAdd(const char* id, const char* line, const char* dest, const char* platform, uint8_t mode, uint16_t every, uint16_t offset) {
+  if (extraN >= int(sizeof(extra) / sizeof(extra[0])) || !every || mode >= MODE_COUNT) return;
+  Extra& e = extra[extraN++];
+  copyText(e.stop, sizeof(e.stop), id);
+  copyText(e.line, sizeof(e.line), line);
+  copyText(e.dest, sizeof(e.dest), dest);
+  copyText(e.platform, sizeof(e.platform), platform);
+  e.mode = mode; e.every = every; e.offset = offset;
+}
+
+int demoDepartures(const char* id, uint32_t now, Departure* out, int max) {
+  int n = 0;
+  auto add = [&](const char* line, const char* dest, const char* platform, uint8_t mode, uint32_t every, uint32_t offset) {
+    const uint32_t step = every * 60;
+    for (uint32_t t = (now - 900) / step * step + offset * 60; t < now + 5400; t += step) {
       uint32_t h = (t / 60) * 2654435761u;                  // fester „Zufall“ je Fahrt
-      for (const char* p = s.dest; *p; p++) h = (h ^ uint8_t(*p)) * 16777619u;
+      for (const char* p = dest; *p; p++) h = (h ^ uint8_t(*p)) * 16777619u;
       h ^= h >> 15;
       Departure d = {};
-      copyText(d.line, sizeof(d.line), s.line);
-      copyText(d.dest, sizeof(d.dest), s.dest);
-      copyText(d.platform, sizeof(d.platform), s.platform);
-      d.mode      = s.mode;
+      copyText(d.line, sizeof(d.line), line);
+      copyText(d.dest, sizeof(d.dest), dest);
+      copyText(d.platform, sizeof(d.platform), platform);
+      d.mode      = mode;
       d.planned   = t;
       d.cancelled = h % 17 == 0;
       d.realtime  = !d.cancelled;
@@ -64,6 +81,15 @@ int demoDepartures(const char* id, uint32_t now, Departure* out, int max) {
       for (; i > 0 && out[i - 1].expected > d.expected; i--) out[i] = out[i - 1];
       out[i] = d;
     }
+  };
+  bool known = false;
+  for (int i = 0; i < extraN; i++) if (!strcmp(extra[i].stop, id)) {
+    const Extra& e = extra[i];
+    known = true;
+    add(e.line, e.dest, e.platform, e.mode, e.every, e.offset);
   }
+  if (known) return n;
+  for (const Service& s : SERVICES) known |= *s.stop && !strcmp(s.stop, id);
+  for (const Service& s : SERVICES) if (!strcmp(s.stop, known ? id : "")) add(s.line, s.dest, s.platform, s.mode, s.every, s.offset);
   return n;
 }
