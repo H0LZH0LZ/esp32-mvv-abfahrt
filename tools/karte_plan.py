@@ -17,7 +17,7 @@ Pasing -16 0; . -17 -1; Langwied -19 -3; Lochhausen; Gröbenzell; Olching; Estin
 Pasing -16 0; . -17.6 0; Leienfelsstraße -20.2 0; Aubing; Puchheim; Eichenau; Fürstenfeldbruck -37 0; . -41 0; . -43 2; Buchenau -43 4; Schöngeising; Grafrath; Türkenfeld; Geltendorf -43 20
 Pasing -16 0; . -17.6 0; . -19.5 1.9; Westkreuz -19.5 2.8; . -19.5 4; . -20.5 5; Neuaubing -22 5; Freiham; Harthaus; Germering, Germering-Unterpfaffenhofen -33 5; . -35 5; . -36 6; Geisenbrunn -36 7.5; Gilching-Argelsried; Neugilching; Weßling; Steinebach; Seefeld-Hechendorf; Herrsching -36 21
 Westkreuz -19.5 2.8; . -19.5 4; Lochham -19.5 8; Gräfelfing; Planegg; Stockdorf; Gauting; Starnberg Nord; Starnberg; Possenhofen; Feldafing; Tutzing -19.5 36
-Pasing -16 0; . -15.2 0.8; . -10.4 0.8; . -9.6 1.6; Heimeranplatz -9.6 4
+Pasing -16 0; . -15.05 0.95; . -10.25 0.95; . -9.6 1.6; Heimeranplatz -9.6 4
 Donnersbergerbrücke -8 0; . -9.6 1.6; Heimeranplatz -9.6 4; Harras -9.6 9; Mittersendling -9.6 10.8; Siemenswerke -9.6 13.3; Solln -9.6 15.8; Großhesselohe, Isartalbahnhof; Pullach; Höllriegelskreuth; Buchenhain; Baierbrunn; Hohenschäftlarn; Ebenhausen-Schäftlarn; Icking; Wolfratshausen -9.6 37
 Leuchtenbergring 8.5 0; . 11 -2.5; Daglfing 11 -5; Englschalking; Johanneskirchen; Unterföhring; Ismaning; Hallbergmoos 11 -19; . 11 -21; Flughafen, Besucherpark 13 -23
 Berg am Laim 11 0; . 15 -4; Riem 17 -4; Feldkirchen; Heimstetten; Grub; Poing; . 30 -4; Markt Schwaben 32 -6; Ottenhofen; St. Koloman; Aufhausen; Altenerding; Erding 32 -18
@@ -45,7 +45,7 @@ Freising 11.5 -27; . 10 -27; . 7.5 -24.5; . 9 -23; Flughafen, Besucherpark 13 -2
 Petershausen -18 -28; Paindorf; Reichertshausen (Ilm); Pfaffenhofen (Ilm); Rohrbach (Ilm); Baar-Ebenhausen; Ingolstadt Hbf -18 -35; Ingolstadt Nord -18 -36; Ingolstadt Audi; Gaimersheim; Eitensheim; Tauberfeld; Adelschlag; Eichstätt Bahnhof; Dollnstein; Solnhofen; Pappenheim; Treuchtlingen -18 -48; Weißenburg (Bay); Ellingen (Bay); Pleinfeld; Mühlstetten; Georgensgmünd; Unterheckenhofen; Roth; Schwabach; Nürnberg Hbf -18 -60
 Ingolstadt Nord -18 -36; . -16 -38; Kinding (Altmühltal) -16 -44; Allersberg (Rothsee) -16 -52; . -16 -58; Nürnberg Hbf -18 -60
 Landshut Hbf 28 -27; . 29 -27; . 31 -29; Ergoldsbach 31 -30; Neufahrn (Niederbay); Eggmühl; Hagelstadt; Köfering; Obertraubling; Regensburg-Burgweinting; Regensburg Hbf 31 -42; Regenstauf; Maxhütte-Haidhof; Schwandorf 31 -47; Schwarzenfeld (Oberpf); Nabburg; Weiden (Oberpf); Altenstadt (Waldnaab); Wiesau (Oberpf); Marktredwitz; Hof Hbf 31 -59
-Regensburg Hbf 31 -42; . 29 -44; Regensburg-Prüfening 27 -44; Etterzhausen; Undorf; Beratzhausen; Parsberg; Neumarkt (Oberpf); . -2 -44; Nürnberg Hbf -18 -60
+Regensburg Hbf 31 -42; . 29 -44; Regensburg-Prüfening 27 -44; Etterzhausen; Undorf; Beratzhausen; Parsberg; Neumarkt (Oberpf); . 0 -44; . -16 -60; Nürnberg Hbf -18 -60
 Schwandorf 31 -47; . 33 -49; Roding 35 -49; Cham (Oberpf); Furth im Wald; Furth im Wald (Gr); Domazlice; Holysov; Plzen Jizni predmest; Plzen hl.n.; Praha-Smichov; Praha hl.n.; Praha-Holesovice 55 -49
 Landshut Hbf 28 -27; . 29 -27; Wörth (Isar) 36 -27; Dingolfing; Landau (Isar); Wallersdorf; Plattling; Osterhofen (Niederbay); Vilshofen (Niederbay); Passau Hbf 70 -27
 Landshut Hbf 28 -27; . 28 -26; . 30 -24; Landshut Süd 32 -24; Geisenhausen; Vilsbiburg; Aich (Niederbay); . 49 -24; . 52 -21; Egglkofen 52 -20; Neumarkt-St. Veit 52 -15; Rohrbach (Oberbay) 52 -10.5; Mühldorf 52 -6
@@ -131,29 +131,29 @@ TRAM = """
 20 21 29: Hauptbahnhof Nord -5 -1.5; Karlstraße -5.35 -1.85; Stiglmaierplatz -5.7 -2.2; Sandstraße; Hochschule München (Lothstr.) -7.4 -3.9; Leonrodplatz -8.45 -4.95; Heideckstraße; Olympiapark West; Borstei -10 -6.5; Westfriedhof -10.5 -7
 21: Borstei -10 -6.5; Stadtwerke München -10 -7.1; . -10 -7.2; . -10.2 -7.4; . -10.3 -7.4; . -10.5 -7.2; Westfriedhof -10.5 -7
 20 29: Westfriedhof -10.5 -7; Hanauer Straße; Wintrichring; Hugo-Troendle-Straße; Pelkovenstraße; Moosach -13.3 -9.8
-20: Karlsplatz (Stachus) -3.1 1.2; . -4.6 1.2; . -5 0.8; Hauptbahnhof (U, Tram) -5 0
-16 17: Karlsplatz (Stachus) -2 1.4; . -2.2 1.2; . -3.1 1.2; . -4.6 1.2; . -5 0.8; Hauptbahnhof (U, Tram) -5 0
+20: Karlsplatz (Stachus) -3.1 1.5; . -4.2 1.5; . -5 0.7; Hauptbahnhof (U, Tram) -5 0
+16 17: Karlsplatz (Stachus) -1.6 1.5; . -3.1 1.5; . -4.2 1.5; . -5 0.7; Hauptbahnhof (U, Tram) -5 0
 16 17: Hauptbahnhof (U, Tram) -5 0; . -5 -0.6; . -5 -0.9; . -5.3 -1.2; Hauptbahnhof Nord -5.5 -1.2; Hopfenstraße -6.1 -1.2; Hackerbrücke -6.7 -1.2; Deroystraße; Marsstraße; Donnersbergerstraße -8.6 -1.2; . -9 -1.2; Burghausener Straße -9.6 -1.8; Briefzentrum; Steubenplatz; Kriemhildenstraße -12.6 -4.8; . -13.4 -5.6; Romanplatz -13.4 -6
 17: Romanplatz -13.4 -6; Schloss Nymphenburg -13.4 -6.6; Dall'Armistraße -13.4 -7.2; . -13.4 -7.7; . -13.7 -8; Maria-Ward-Straße -13.9 -8; Botanischer Garten; Amalienburgstraße -14.9 -8
-18: Karlsplatz (Stachus) -2 1.4; . -2.2 1.2; . -3.1 1.2; . -4.6 1.2; . -5.4 1.2; Hauptbahnhof Süd -5.7 1.2
-19 29: Hauptbahnhof (U, Tram) -5 0; . -5 0.8; . -5.4 1.2; Hauptbahnhof Süd -5.7 1.2
-18 19 29: Hauptbahnhof Süd -5.7 1.2; Holzkirchner Bahnhof; Hermann-Lingg-Straße; Holzapfelstraße; Schrenkstraße; Trappentreustraße; Barthstraße; Am Lokschuppen; Lautensackstraße -10.6 1.2
-19 29: Lautensackstraße -10.6 1.2; Agnes-Bernauer-Straße; Fürstenrieder Straße -12.4 1.2
-14 19 29: Fürstenrieder Straße -12.4 1.2; Agnes-Bernauer-Platz; Willibaldplatz; Lohensteinstraße; Westbad; Am Knie; Offenbachstraße -15.6 1.2; . -15.8 1.2; . -16 1; Rathaus Pasing -16 0.7; Pasing -16 0
-18: Lautensackstraße -10.6 1.2; Siglstraße; Hans-Thonauer-Straße; Westendstraße -10.6 4; Fachnerstraße; Säulingstraße -10.6 5.6; . -10.6 6; . -11 6.4; Stegener Weg -11.6 6.4; Ammerseestraße -12.9 6.4
-14: Fürstenrieder Straße -12.4 1.2; Laimer Platz -12.4 4; Aindorferstraße -12.4 5.1; . -12.4 5.9; Ammerseestraße -12.9 6.4
+18: Karlsplatz (Stachus) -1.6 1.5; . -3.1 1.5; . -4.6 1.5; . -5.4 1.5; Hauptbahnhof Süd -6.1 1.5
+19 29: Hauptbahnhof (U, Tram) -5 0; . -5 0.7; . -5 1.5; . -5.4 1.5; Hauptbahnhof Süd -6.1 1.5
+18 19 29: Hauptbahnhof Süd -6.1 1.5; Holzkirchner Bahnhof; Hermann-Lingg-Straße; Holzapfelstraße; Schrenkstraße; Trappentreustraße; Barthstraße; Am Lokschuppen; Lautensackstraße -10.6 1.5
+19 29: Lautensackstraße -10.6 1.5; Agnes-Bernauer-Straße; Fürstenrieder Straße -12.4 1.5
+14 19 29: Fürstenrieder Straße -12.4 1.5; Agnes-Bernauer-Platz; Willibaldplatz; Lohensteinstraße; Westbad; Am Knie; Offenbachstraße -15.6 1.5; . -15.8 1.5; . -16 1.3; Rathaus Pasing -16 0.7; Pasing -16 0
+18: Lautensackstraße -10.6 1.5; Siglstraße; Hans-Thonauer-Straße; Westendstraße -10.6 4; Fachnerstraße; Säulingstraße -10.6 5.6; . -10.6 6; . -11 6.4; Stegener Weg -11.6 6.4; Ammerseestraße -12.9 6.4
+14: Fürstenrieder Straße -12.4 1.5; Laimer Platz -12.4 4; Aindorferstraße -12.4 5.1; . -12.4 5.9; Ammerseestraße -12.9 6.4
 14 18: Ammerseestraße -12.9 6.4; Senftenauerstraße; Gondrellplatz -14.9 6.4
-16 17 18: Karlsplatz (Stachus) -2 1.4; Sendlinger Tor -1.7 1.7; Müllerstraße -1.1 2.3
-27 28: Karlsplatz (Stachus) -2 1.4; Sendlinger Tor -1.7 1.7
-16 17: Müllerstraße -1.1 2.3; . -0.6 2.8; . 0.2 2.8; Reichenbachplatz 1.1 1.9
-16: Reichenbachplatz 1.1 1.9; . 1.8 1.2; . 2 1; Isartor 2 0.8
-17: Reichenbachplatz 1.1 1.9; . 1.8 1.2; . 2.1 0.9; Isartor 2.2 0.9
-18: Müllerstraße -1.1 2.3; . -0.6 2.8; Fraunhoferstraße 0.3 3.7; . 1.6 5; Eduard-Schmid-Straße 2.2 5; Mariahilfplatz 3.3 5; Ostfriedhof 4.5 5; St.-Martins-Platz 5.8 5; . 6.5 5; Werinherstraße 7 5.5; . 7.4 5.9; Giesing 7.4 6.4; Chiemgaustraße 7.4 7.5; Schwanseestraße 7.4 8.6
-27 28: Karlsplatz (Stachus) -2 1.4; . -2.2 1.2; . -2.5 0.9; Ottostraße -2.5 -1.7; Karolinenplatz; Pinakotheken; Schellingstraße; Nordendstraße; Elisabethplatz; Kurfürstenplatz -2.5 -7.6
-28: Kurfürstenplatz -2.5 -7.6; . -2.5 -7.8; . -2.5 -8.2; Clemensstraße -2.5 -8.5
-12: Kurfürstenplatz -3.1 -8; . -2.7 -8; . -2.5 -8.2; Clemensstraße -2.5 -8.5
+16 17 18: Karlsplatz (Stachus) -1.6 1.5; Sendlinger Tor -1.15 1.95; Müllerstraße -0.7 2.4
+27 28: Karlsplatz (Stachus) -1.6 1.5; Sendlinger Tor -1.15 1.95
+16 17: Müllerstraße -0.7 2.4; . -0.5 2.6; . 0.4 2.6; Reichenbachplatz 1.1 1.9
+16: Reichenbachplatz 1.1 1.9; . 1.6 1.4; . 2 1; Isartor 2 0.85
+17: Reichenbachplatz 1.1 1.9; . 1.6 1.4; Isartor 2.1 1.4
+18: Müllerstraße -0.7 2.4; . -0.5 2.6; Fraunhoferstraße 0.6 3.7; . 1.9 5; Eduard-Schmid-Straße 2.4 5; Mariahilfplatz 3.4 5; Ostfriedhof 4.5 5; St.-Martins-Platz 5.8 5; . 6.5 5; Werinherstraße 7 5.5; . 7.4 5.9; Giesing 7.4 6.4; Chiemgaustraße 7.4 7.5; Schwanseestraße 7.4 8.6
+27 28: Karlsplatz (Stachus) -1.6 1.5; . -2.5 0.6; Ottostraße -2.5 -1.7; Karolinenplatz; Pinakotheken; Schellingstraße; Nordendstraße; Elisabethplatz; Kurfürstenplatz -2.5 -7.6
+28: Kurfürstenplatz -2.5 -7.6; . -2.5 -8; Clemensstraße -2.5 -8.5
+12: Kurfürstenplatz -3.1 -8; . -2.5 -8; Clemensstraße -2.5 -8.5
 12 28: Clemensstraße -2.5 -8.5; Karl-Theodor-Straße -2.5 -9.2; Scheidplatz -2.5 -10
-27: Kurfürstenplatz -2.5 -7.6; . -2.5 -7.8; . -2.7 -8; . -3.1 -8; Hohenzollernplatz -4 -8
+27: Kurfürstenplatz -2.5 -7.6; . -2.5 -8; . -3.1 -8; Hohenzollernplatz -4 -8
 12: Kurfürstenplatz -3.1 -8; Hohenzollernplatz -4 -8
 12 27: Hohenzollernplatz -4 -8; Nordbad -5 -8
 12: Nordbad -5 -8; . -5.4 -8; Barbarastraße -6.4 -7; Infanteriestraße -7.4 -6; Leonrodplatz -8.45 -4.95; Fasaneriestraße -8.95 -4.45; . -9.2 -4.2; Albrechtstraße -9.7 -4.2; Rotkreuzplatz -10.5 -4.2; . -10.8 -4.2; . -11.1 -4.5; Volkartstraße -11.1 -5.1; . -11.1 -5.7; . -11.4 -6; Neuhausen -11.6 -6; Renatastraße; Hubertusstraße; Romanplatz -13.4 -6
@@ -162,19 +162,19 @@ TRAM = """
 23: Münchner Freiheit 0 -8.9; Potsdamer Straße 0 -9.6; . 0 -10.9; Parzivalplatz 0 -11.2
 12 23: Parzivalplatz 0 -11.2; Schwabinger Tor; Am Münchner Tor; Anni-Albers-Straße; Domagkstraße; Schwabing Nord 0 -16.2
 21: Karlsplatz (Stachus) -3.1 -1; . -4.5 -1; Hauptbahnhof Nord -5 -1.5
-20 29: Karlsplatz (Stachus) -3.1 1.2; . -2.85 0.95; . -2.85 -0.75; . -3.1 -1; . -4.5 -1; Hauptbahnhof Nord -5 -1.5
+20 29: Karlsplatz (Stachus) -3.1 1.5; . -2.85 1.25; . -2.85 -0.75; . -3.1 -1; . -4.5 -1; Hauptbahnhof Nord -5 -1.5
 19: Karlsplatz (Stachus) -3.1 -1; . -4.5 -1; . -4.6 -1; . -5 -0.6; Hauptbahnhof (U, Tram) -5 0
 19 21: Karlsplatz (Stachus) -3.1 -1; Lenbachplatz -1.2 -1; Marienplatz (Theatinerstraße) -0.4 -1; Nationaltheater; Kammerspiele; Maxmonument 2 -1; Maximilianeum 2.6 -1; Max-Weber-Platz 3.2 -1
 21: Max-Weber-Platz 3.2 -1; . 3.8 -1; . 4.2 -1; Flurstraße 5 -1; Grillparzerstraße 6.6 -1; Einsteinstraße; Vogelweideplatz; Riedenburger Straße 9 -1; . 10.4 -1; . 11 -0.4; Berg am Laim 11 0
-16: Isartor 2 0.8; Mariannenplatz 2 -0.55; Maxmonument 2 -1; Lehel 2 -2; Nationalmuseum/Haus der Kunst; Paradiesstraße; Tivolistraße 2 -5; . 2 -6; . 2.4 -6.4; Mauerkircherstraße 2.8 -6.4; Herkomerplatz 3.8 -6.4
+16: Isartor 2 0.85; Mariannenplatz 2 -0.55; Maxmonument 2 -1; Lehel 2 -2; Nationalmuseum/Haus der Kunst; Paradiesstraße; Tivolistraße 2 -5; . 2 -6; . 2.4 -6.4; Mauerkircherstraße 2.8 -6.4; Herkomerplatz 3.8 -6.4
 16 17: Herkomerplatz 3.8 -6.4; Effnerplatz 4.6 -6.4; Arabellastraße; Arabellapark/Klinikum Bogenh. 6 -6.4; Cosimabad 6.9 -6.4; . 7.1 -6.4; . 7.5 -6.8; Schlösselgarten 7.5 -7.4; Prinz-Eugen-Park; Taimerhofstraße; Regina-Ullmann-Straße; Fritz-Meyer-Weg; St. Emmeram 7.5 -12
-17: Herkomerplatz 3.8 -6.4; . 3.6 -6.4; . 3.2 -6; Bundesfinanzhof 3.2 -5.5; Sternwartstraße; Holbeinstraße; Friedensengel/Villa Stuck 3.2 -2.9; Max-Weber-Platz 3.2 -1; Wiener Platz 3.2 -0.55; Am Gasteig 3.2 0.5; . 3.2 0.6; . 2.9 0.9; Deutsches Museum 2.7 0.9; Isartor 2.2 0.9
+17: Herkomerplatz 3.8 -6.4; . 3.6 -6.4; . 3.2 -6; Bundesfinanzhof 3.2 -5.5; Sternwartstraße; Holbeinstraße; Friedensengel/Villa Stuck 3.2 -2.9; Max-Weber-Platz 3.2 -1; Wiener Platz 3.2 -0.55; Am Gasteig 3.2 0.5; . 3.2 1; . 2.8 1.4; Deutsches Museum 2.6 1.4; Isartor 2.1 1.4
 19: Max-Weber-Platz 3.2 -1; . 3.8 -1; . 4.2 -1; . 4.7 -0.5; Wörthstraße 4.7 -0.4; . 4.7 0.5; . 5.1 0.9; Ostbahnhof 6 0.9; Haidenauplatz 7.6 0.9; . 8 0.9; . 9 1.9; Ampfingstraße 9.4 1.9; Schlüsselbergstraße; Baumkirchner Straße; Mutschellestraße 13.2 1.9; . 15.6 1.9; . 16 2.3; Kreillerstraße 16 3; St.-Veit-Straße 16 4.6
 19 25: Max-Weber-Platz (Johannispl.) 3.8 -1; . 4.2 -1; . 4.7 -0.5; Wörthstraße 4.7 -0.4
 25: Max-Weber-Platz 3.2 -1; . 3.8 -1; . 4.2 -1; . 4.7 -0.5; Wörthstraße 4.7 -0.4
 19: Riedenburger Straße 9 -1; . 10.4 -1; . 11 -0.4; Berg am Laim 11 0
 19: Grillparzerstraße 6.6 -1; . 7.6 0; Haidenauplatz 7.6 0.9
-27: Fraunhoferstraße 0.3 3.7; . 1.6 5; Eduard-Schmid-Straße 2.2 5
+27: Fraunhoferstraße 0.6 3.7; . 1.9 5; Eduard-Schmid-Straße 2.4 5
 25: Max-Weber-Platz 3.2 -1; Max-Weber-Platz (Johannispl.) 3.8 -1; . 4.2 -1; . 4.7 -0.5; Wörthstraße 4.7 -0.4; . 4.7 0.5; Rosenheimer Platz 4.7 0.9; Regerplatz; Carl-Amery-Platz 4.7 3.6; . 4.7 4.8; Ostfriedhof 4.5 5; Silberhornstraße 3.5 6; Tegernseer Landstraße; Wettersteinplatz 2 7.5; Kurzstraße; Südtiroler Straße; Tiroler Platz; Authariplatz; Theodolindenplatz; Klinikum Harlaching; Menterschwaige; Großhesseloher Brücke; Schilcherweg; Grünwald, Bavariafilmplatz; Grünwald, Robert-Koch-Straße; Grünwald, Parkplatz; Grünwald, Ludwig-Thoma-Straße; Grünwald, Derbolfinger Pl. -7.5 17
 """
 
