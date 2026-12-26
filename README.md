@@ -1,23 +1,18 @@
-# ESP32 MVV-Abfahrtstafel
+# MVV-Abfahrtstafel
 
 🇩🇪 **Deutsch** · 🇬🇧 [English](README.en.md)
 
 Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem **LILYGO T-Display-S3**: S-Bahn, U-Bahn, Tram, Bus und Regionalzug deiner Haltestelle, mit Verspätungen und Ausfällen in Echtzeit.
 
-![Abfahrtstafel mit Beispieldaten](docs/img/tafel.gif)
-
 Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zeigen erfundene Beispieldaten.
 
-> **Stand:** Version 1.0.0 ist am PC geprüft, aber noch nicht auf dem Board bestätigt.
+![Abfahrtstafel mit Beispieldaten](docs/img/tafel.gif)
 
-**[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/)**
+**[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de)**
 
-| Dunkelblau | Schwarz |
-|---|---|
-| ![](docs/img/blau.png) | ![](docs/img/schwarz.png) |
-| ![](docs/img/fussweg.png) | ![](docs/img/schwarz-5.png) |
+> **Stand:** Die Firmware ist am PC geprüft, aber noch nicht am Board getestet.
 
-## Was sie kann
+## Funktionen
 
 - Bis zu acht Haltestellen, Wechsel per Taste oder automatisch
 - Vier oder fünf Abfahrten: Linie in ihrer Farbe, Ziel, Gleis, Minuten oder Uhrzeit
@@ -27,7 +22,12 @@ Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zei
 - Bei einer Störung zählen die letzten Daten weiter, ihr Alter steht oben
 - Nachtabschaltung, Deutsch und Englisch
 
-## Installieren und einrichten
+| Dunkelblau | Schwarz |
+|---|---|
+| ![](docs/img/blau.png) | ![](docs/img/schwarz.png) |
+| ![](docs/img/fussweg.png) | ![](docs/img/schwarz-5.png) |
+
+## Installation
 
 1. [Projektseite](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/#installation) in Chrome oder Edge am PC öffnen, Board anschließen, „Firmware installieren“.
 2. Mit dem Handy das WLAN **MVV-Abfahrt** wählen und auf der Seite, die sich öffnet (`http://192.168.4.1`), dein Heimnetz speichern.
@@ -35,12 +35,81 @@ Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zei
 
 Bei einem Update das Löschen **nicht** ankreuzen, dann bleiben die Einstellungen erhalten.
 
-## Tasten
+## Bedienung
 
 | Taste | kurz | lang |
 |---|---|---|
 | BOOT | nächste Haltestelle | WLAN-Info, Setup-WLAN öffnen |
 | KEY | Filter: alle, S-Bahn, U-Bahn, Tram, Bus, Zug | Display dunkel |
+
+### Einstellungen im Browser
+
+Im Heimnetz unter `http://mvv-abfahrt.local`, im Setup-WLAN unter `http://192.168.4.1`. Ohne Board kannst du alles in der [Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de) ausprobieren.
+
+| Einstellung | Bedeutung | Standard |
+|---|---|---|
+| **Je Haltestelle** |  |  |
+| Name auf dem Display | frei wählbar, zum Beispiel kürzer | Name aus der Suche |
+| Verkehrsmittel | S-Bahn, U-Bahn, Tram, Bus, Zug, einzeln an oder aus | alle |
+| Nur diese Linien | mit Komma getrennt, zum Beispiel `S1, U3`; ein Minus davor blendet eine Linie aus: `-52` | alle |
+| Nur diese Richtungen | Zielname oder ein Teil davon, zum Beispiel `Flughafen, Freising` | alle |
+| Fußweg zur Haltestelle | 0 bis 30 Minuten | aus |
+| **Für alle** |  |  |
+| Automatisch wechseln | nächste Haltestelle nach 15 bis 120 Sekunden | aus |
+| Zu Fuß nicht mehr erreichbar | abdunkeln oder ausblenden, wirkt nur mit eingetragenem Fußweg | abdunkeln |
+| Aussehen | Dunkelblau: eine Zeile je Abfahrt. Schwarz: Linie als Farbfläche, darunter Uhrzeit und Gleis | Dunkelblau |
+| Schriftgröße | groß mit 4 oder klein mit 5 Abfahrten | groß |
+| Abfahrt anzeigen als | Minuten oder Uhrzeit | Minuten |
+| Lange Zielnamen | laufen lassen oder kürzen | laufen lassen |
+| Datenquelle | MVV, als Reserve MVG (kennt keine Regionalzüge) | MVV |
+| Helligkeit | 5 bis 100 % | 80 % |
+| Bild um 180° drehen | für die USB-Buchse auf der anderen Seite | aus |
+| Nachtabschaltung | mit Beginn, Ende und Helligkeit (0 bis 50 %). Bei 0 ist das Display aus und die Abfragen ruhen, ein Tastendruck weckt es für eine Minute | aus; 23 bis 5:30 Uhr, Display aus |
+| Sprache | Deutsch oder Englisch, wechselt mit der Sprache der Seite | Deutsch |
+
+Änderungen wirken sofort und bleiben gespeichert. „Anzeige auf Standard zurücksetzen“ lässt Haltestellen und WLAN stehen, „Alles löschen“ nicht.
+
+**WLAN:** Bis zu 8 Netze lassen sich speichern, das Board nimmt das stärkste. Der ESP32 kann nur 2,4 GHz. Für das Setup-WLAN kannst du ein Passwort festlegen (8 bis 63 Zeichen). Vergessen? `BOOT` lang drücken, das Display zeigt es an.
+
+**Sicherheit:** Die Seite hat kein eigenes Passwort: Wer im selben WLAN ist, kann die Einstellungen ändern. Gespeicherte WLAN-Passwörter zeigt sie nie an.
+
+## Daten
+
+Die Tafel fragt die Fahrplanauskunft des MVV (EFA) ab, je Haltestelle höchstens alle 30 Sekunden, umschaltbar auf die Schnittstelle der MVG. Beide sind nicht als öffentliche Schnittstelle zugesagt und können sich ändern. Bitte nur privat und nicht kommerziell nutzen. Die angekündigte offizielle TRIAS-Schnittstelle des MVV war im Dezember 2026 noch nicht offen.
+
+## Hardware
+
+Gebraucht wird nur das [LILYGO T-Display-S3](https://github.com/Xinyuan-LilyGO/T-Display-S3) und ein USB-C-Datenkabel, zu verdrahten ist nichts. **Nicht geeignet** sind die Versionen AMOLED, Pro und Long, sie haben andere Displays. Die Touch-Version sollte gehen, der Touchscreen wird aber nicht benutzt.
+
+| | |
+|---|---|
+| Chip | ESP32-S3R8, 16 MB Flash, 8 MB PSRAM |
+| Display | 1,9″-LCD, ST7789, 320 × 170 Pixel, 8-Bit-Parallelbus |
+| Daten D0 bis D7 | GPIO 39, 40, 41, 42, 45, 46, 47, 48 |
+| WR / RD / DC / CS / RST | GPIO 8 / 9 / 7 / 6 / 5 |
+| Hintergrundlicht / Display-Strom | GPIO 38 / 15 |
+| Tasten BOOT / KEY | GPIO 0 / 14 |
+
+## Technik
+
+**Daten:** Das Board fragt die Fahrplanauskunft des MVV (EFA) ab, je Haltestelle höchstens alle 30 Sekunden. Nach Fehlern wartet es länger, bei dunklem Display fragt es gar nicht. Es prüft das Zertifikat des Servers. Zwischen den Abfragen rechnet es die Minuten selbst weiter.
+
+**Reserve:** Auf der Einstellungsseite lässt sich auf die Schnittstelle der MVG umschalten. Für beide Schnittstellen gibt es keine Zusage, dass sie bleiben, wie sie sind.
+
+**Aufbau:** Anzeigen, Abfragen und Weboberfläche laufen in getrennten Tasks und halten sich nicht auf. Der Kern (Zeichnen, Auswertung, Bedienung) kennt keine Hardware. Derselbe Code läuft auf dem Board, in den Tests am PC und als WebAssembly auf der Projektseite.
+
+**Datenschutz:** Übertragen wird nur die Kennung der Haltestelle oder dein Suchbegriff, an MVV oder MVG. Die Uhrzeit kommt von Zeitservern der PTB, von pool.ntp.org oder Google.
+
+## Fehlersuche
+
+| Was du siehst | Was hilft |
+|---|---|
+| Kein Anschluss im Browser, Installation bricht ab | `BOOT` halten, Board neu einstecken, `BOOT` loslassen, noch einmal versuchen. Anderes USB-Kabel probieren. |
+| „Kein WLAN“ | Der ESP32 kann nur 2,4 GHz. `BOOT` lang drücken und im Setup-WLAN Name und Passwort prüfen. |
+| `mvv-abfahrt.local` öffnet sich nicht | `BOOT` lang drücken, das Display zeigt die IP-Adresse. Diese im Browser eingeben. |
+| „Keine Daten“ | Meist eine Störung beim Server. Das Protokoll auf der Einstellungsseite nennt den Grund. Dauert es länger, die Datenquelle umschalten. |
+| „Gerade keine Abfahrten“ | Filter der Haltestelle prüfen, nachts fährt oft wirklich nichts. |
+| Die Zeiten weichen vom Aushang ab | Es zählt die Echtzeit. Ohne Echtzeitdaten steht die geplante Zeit da. |
 
 ## Selbst bauen
 
@@ -53,9 +122,19 @@ bash tools/build_web.sh      # alles, Ergebnis in site/
 
 Nach jedem Push auf `main` baut GitHub Actions Firmware, Demo und Projektseite. Der Kern in `firmware/core/` kennt keine Hardware und läuft unverändert auf dem Board, in den Tests und im Browser.
 
-## Daten
+### Aufbau
 
-Die Tafel fragt die Fahrplanauskunft des MVV (EFA) ab, je Haltestelle höchstens alle 30 Sekunden, umschaltbar auf die Schnittstelle der MVG. Beide sind nicht als öffentliche Schnittstelle zugesagt und können sich ändern. Bitte nur privat und nicht kommerziell nutzen. Die angekündigte offizielle TRIAS-Schnittstelle des MVV war im Dezember 2026 noch nicht offen.
+| Pfad | Inhalt |
+|---|---|
+| `firmware/core/` | Kern ohne Hardware: `tafel` und `draw` Anzeige, `parse` Auswertung der Antworten, `zeit` Zeitrechnung, `colors` Linienfarben, `settings.h` Einstellungen |
+| `firmware/` | `main` Anzeige und Tasten, `feed` Abfragen, `net` WLAN, `web` Schnittstelle, `store` Speicher, `board.h` Pins |
+| `web/` | Einstellungsseite, Projektseite, ESP Web Tools |
+| `emu/` | Anzeige als WebAssembly und erfundene Beispieldaten |
+| `tests/`, `tools/` | Tests mit gespeicherten Antworten von MVV und MVG, Bau der Seiten, Schriften und Bilder |
+
+### Version
+
+Die letzte Stelle zählt von selbst: Jeder Commit mit einer Änderung an Code oder Webseite erhöht sie um eins, reine Text- und Doku-Änderungen nicht. Für einen größeren Schritt setzt man die Grundversion `FIRMWARE_VERSION` in `firmware/config.h` von Hand, zum Beispiel auf `1.3.0`. `python3 tools/version.py` zeigt die aktuelle Nummer.
 
 ## Herkunft und Lizenzen
 

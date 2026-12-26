@@ -44,6 +44,8 @@ h1 .ver{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(-
 
 /* Abschnitte: fette Überschrift, Inhalt als Karte, aufklappbar */
 h2{display:flex;align-items:center;min-height:52px;margin:0;padding:0;font-size:18px;font-weight:700;scroll-margin-top:calc(env(safe-area-inset-top) + 64px)}
+h2 .num{margin-right:8px;color:var(--mute);font-weight:600}
+h2 .num~span{margin-right:auto}
 h2.coll{cursor:pointer;justify-content:space-between;user-select:none;-webkit-tap-highlight-color:transparent}
 h2.coll::after{content:"";width:8px;height:8px;margin:0 10px 4px 0;border:solid var(--acc);border-width:0 2px 2px 0;transition:transform .2s;transform:rotate(-135deg) translate(-2px,-2px)}
 .grp.closed>h2.coll::after{transform:rotate(45deg)}
@@ -158,12 +160,12 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  <a href="#bedienung"><span data-l="de">Bedienung</span><span data-l="en">Operation</span></a>
  <a href="#technik"><span data-l="de">Technik</span><span data-l="en">How it works</span></a>
  <a href="#fehlersuche"><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></a>
- <a href="#herkunft"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licences</span></a>
+ <a href="#herkunft"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span></a>
 </nav>
 <div id="shade"></div>
 
 <main>
-<h1><span><span data-l="de">MVV-Abfahrtstafel</span><span data-l="en">MVV departure board</span><span class="ver">v<span class="fwver">1.0.0</span></span></span></h1>
+<h1><span><span data-l="de">MVV-Abfahrtstafel</span><span data-l="en">MVV departure board</span><span class="ver">v<span class="fwver">__VERSION__</span></span></span></h1>
 
 <div class="grp"><h2 id="projekt-h"><span data-l="de">Projekt</span><span data-l="en">Project</span> <button type="button" id="allBtn" data-open="1"></button></h2>
 <section class="intro">
@@ -183,7 +185,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <a class="row" href="https://www.mvv-muenchen.de/service-hilfe/mvv-content-fuer-entwickler" target="_blank" rel="noopener"><span><span data-l="de">MVV für Entwickler</span><span data-l="en">MVV for developers</span><span class="note"><span data-l="de">Datenangebote des Verkehrsverbunds</span><span data-l="en">Data offered by the transport association</span></span></span><span>↗</span></a>
 </section></div>
 
-<div class="grp"><h2 id="ueberblick" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Überblick</span><span data-l="en">Overview</span></h2>
+<div class="grp"><h2 id="ueberblick" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">1</span><span data-l="de">Überblick</span><span data-l="en">Overview</span></h2>
 <section class="doc">
 <div data-l="de">
 <ul><li>Bis zu acht Haltestellen, Wechsel per Taste oder automatisch</li>
@@ -209,7 +211,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </div>
 </section></div>
 
-<div class="grp"><h2 id="hardware" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Hardware</span><span data-l="en">Hardware</span></h2>
+<div class="grp"><h2 id="hardware" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">2</span><span data-l="de">Hardware</span><span data-l="en">Hardware</span></h2>
 <section class="doc">
 <div data-l="de">
 <p>Du brauchst nur ein <b>LILYGO T-Display-S3</b> (ESP32-S3, 16 MB Flash, 8 MB PSRAM, 1,9"-LCD mit 320 × 170 Pixeln) und ein USB-C-Datenkabel. Zu verdrahten ist nichts.</p>
@@ -223,7 +225,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </div>
 </section></div>
 
-<div class="grp"><h2 id="installation" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Installation</span><span data-l="en">Installation</span></h2>
+<div class="grp"><h2 id="installation" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">3</span><span data-l="de">Installation</span><span data-l="en">Installation</span></h2>
 <section class="doc">
 <div data-l="de">
 <p>Das geht direkt von dieser Seite, in <b>Chrome oder Edge am PC</b>.</p><div class="step"><b class="n">1</b><div>Board mit einem USB-Datenkabel an den PC anschließen.</div></div><div class="step"><b class="n">2</b><div>Auf <b>„Firmware installieren“</b> klicken und den Anschluss wählen (meist „USB JTAG/serial debug unit“).</div></div><div class="step"><b class="n">3</b><div>Installieren und ein bis zwei Minuten warten. Danach das Board einmal ab- und wieder anstecken.</div></div><esp-web-install-button manifest="manifest.json">
@@ -245,7 +247,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </div>
 </section></div>
 
-<div class="grp"><h2 id="bedienung" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Bedienung</span><span data-l="en">Operation</span></h2>
+<div class="grp"><h2 id="bedienung" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">4</span><span data-l="de">Bedienung</span><span data-l="en">Operation</span></h2>
 <section class="doc">
 <div data-l="de">
 <div class="tw"><table><tr><th>Taste</th><th>kurz</th><th>lang (0,7 s)</th></tr><tr><td><kbd>BOOT</kbd></td><td>nächste Haltestelle</td><td>WLAN-Info zeigen, Setup-WLAN für 5 Minuten öffnen</td></tr><tr><td><kbd>KEY</kbd></td><td>Filter: alle, S-Bahn, U-Bahn, Tram, Bus, Zug</td><td>Display dunkel schalten</td></tr></table></div>
@@ -257,9 +259,51 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <p>The filter only offers what currently runs at the stop. If the display is dark, the first press just wakes it.</p>
 <p>Everything else is set in the browser at <code>http://mvv-abfahrt.local</code>. Try it in the <a href="demo/">demo</a>.</p>
 </div>
+    <!-- einstellungen-tab -->
+    <h3><span data-l="de">Alle Einstellungen im Überblick</span><span data-l="en">All settings at a glance</span></h3>
+    <div class="tw" data-l="de"><table><thead><tr><th>Einstellung</th><th>Bedeutung</th><th>Standard</th></tr></thead><tbody>
+     <tr><td colspan="3"><b>Je Haltestelle</b></td></tr>
+     <tr><td data-th="Einstellung">Name auf dem Display</td><td data-th="Bedeutung">frei wählbar, zum Beispiel kürzer</td><td data-th="Standard">Name aus der Suche</td></tr>
+     <tr><td data-th="Einstellung">Verkehrsmittel</td><td data-th="Bedeutung">S-Bahn, U-Bahn, Tram, Bus, Zug, einzeln an oder aus</td><td data-th="Standard">alle</td></tr>
+     <tr><td data-th="Einstellung">Nur diese Linien</td><td data-th="Bedeutung">mit Komma getrennt, zum Beispiel <code>S1, U3</code>; ein Minus davor blendet eine Linie aus: <code>-52</code></td><td data-th="Standard">alle</td></tr>
+     <tr><td data-th="Einstellung">Nur diese Richtungen</td><td data-th="Bedeutung">Zielname oder ein Teil davon, zum Beispiel <code>Flughafen, Freising</code></td><td data-th="Standard">alle</td></tr>
+     <tr><td data-th="Einstellung">Fußweg zur Haltestelle</td><td data-th="Bedeutung">0 bis 30 Minuten</td><td data-th="Standard">aus</td></tr>
+     <tr><td colspan="3"><b>Für alle</b></td></tr>
+     <tr><td data-th="Einstellung">Automatisch wechseln</td><td data-th="Bedeutung">nächste Haltestelle nach 15 bis 120 Sekunden</td><td data-th="Standard">aus</td></tr>
+     <tr><td data-th="Einstellung">Zu Fuß nicht mehr erreichbar</td><td data-th="Bedeutung">abdunkeln oder ausblenden, wirkt nur mit eingetragenem Fußweg</td><td data-th="Standard">abdunkeln</td></tr>
+     <tr><td data-th="Einstellung">Aussehen</td><td data-th="Bedeutung">Dunkelblau: eine Zeile je Abfahrt. Schwarz: Linie als Farbfläche, darunter Uhrzeit und Gleis</td><td data-th="Standard">Dunkelblau</td></tr>
+     <tr><td data-th="Einstellung">Schriftgröße</td><td data-th="Bedeutung">groß mit 4 oder klein mit 5 Abfahrten</td><td data-th="Standard">groß</td></tr>
+     <tr><td data-th="Einstellung">Abfahrt anzeigen als</td><td data-th="Bedeutung">Minuten oder Uhrzeit</td><td data-th="Standard">Minuten</td></tr>
+     <tr><td data-th="Einstellung">Lange Zielnamen</td><td data-th="Bedeutung">laufen lassen oder kürzen</td><td data-th="Standard">laufen lassen</td></tr>
+     <tr><td data-th="Einstellung">Datenquelle</td><td data-th="Bedeutung">MVV, als Reserve MVG (kennt keine Regionalzüge)</td><td data-th="Standard">MVV</td></tr>
+     <tr><td data-th="Einstellung">Helligkeit</td><td data-th="Bedeutung">5 bis 100 %</td><td data-th="Standard">80 %</td></tr>
+     <tr><td data-th="Einstellung">Bild um 180° drehen</td><td data-th="Bedeutung">für die USB-Buchse auf der anderen Seite</td><td data-th="Standard">aus</td></tr>
+     <tr><td data-th="Einstellung">Nachtabschaltung</td><td data-th="Bedeutung">mit Beginn, Ende und Helligkeit (0 bis 50 %). Bei 0 ist das Display aus und die Abfragen ruhen, ein Tastendruck weckt es für eine Minute</td><td data-th="Standard">aus; 23 bis 5:30 Uhr, Display aus</td></tr>
+     <tr><td data-th="Einstellung">Sprache</td><td data-th="Bedeutung">Deutsch oder Englisch, wechselt mit der Sprache der Seite</td><td data-th="Standard">Deutsch</td></tr>
+    </tbody></table></div>
+    <div class="tw" data-l="en"><table><thead><tr><th>Setting</th><th>Meaning</th><th>Default</th></tr></thead><tbody>
+     <tr><td colspan="3"><b>Per stop</b></td></tr>
+     <tr><td data-th="Setting">Name on the display</td><td data-th="Meaning">free text, for example a shorter one</td><td data-th="Default">name from the search</td></tr>
+     <tr><td data-th="Setting">Modes</td><td data-th="Meaning">S-Bahn, U-Bahn, tram, bus, train, each on or off</td><td data-th="Default">all</td></tr>
+     <tr><td data-th="Setting">Only these lines</td><td data-th="Meaning">separated by commas, for example <code>S1, U3</code>; a leading minus hides a line: <code>-52</code></td><td data-th="Default">all</td></tr>
+     <tr><td data-th="Setting">Only these directions</td><td data-th="Meaning">destination or part of it, for example <code>Flughafen, Freising</code></td><td data-th="Default">all</td></tr>
+     <tr><td data-th="Setting">Walking time to the stop</td><td data-th="Meaning">0 to 30 minutes</td><td data-th="Default">off</td></tr>
+     <tr><td colspan="3"><b>For all stops</b></td></tr>
+     <tr><td data-th="Setting">Switch automatically</td><td data-th="Meaning">next stop after 15 to 120 seconds</td><td data-th="Default">off</td></tr>
+     <tr><td data-th="Setting">Out of reach on foot</td><td data-th="Meaning">dim or hide, only applies with a walking time set</td><td data-th="Default">dim</td></tr>
+     <tr><td data-th="Setting">Look</td><td data-th="Meaning">dark blue: one line per departure. Black: line number as a colour block, time and platform below</td><td data-th="Default">dark blue</td></tr>
+     <tr><td data-th="Setting">Font size</td><td data-th="Meaning">large with 4 or small with 5 departures</td><td data-th="Default">large</td></tr>
+     <tr><td data-th="Setting">Show departures as</td><td data-th="Meaning">minutes or time</td><td data-th="Default">minutes</td></tr>
+     <tr><td data-th="Setting">Long destinations</td><td data-th="Meaning">scroll or shorten</td><td data-th="Default">scroll</td></tr>
+     <tr><td data-th="Setting">Data source</td><td data-th="Meaning">MVV, with MVG as a fallback (has no regional trains)</td><td data-th="Default">MVV</td></tr>
+     <tr><td data-th="Setting">Brightness</td><td data-th="Meaning">5 to 100 %</td><td data-th="Default">80 %</td></tr>
+     <tr><td data-th="Setting">Turn the picture by 180°</td><td data-th="Meaning">for the USB socket on the other side</td><td data-th="Default">off</td></tr>
+     <tr><td data-th="Setting">Switch off at night</td><td data-th="Meaning">with start, end and brightness (0 to 50 %). At 0 the display is off and requests pause, any button wakes it for a minute</td><td data-th="Default">off; 23:00 to 5:30, display off</td></tr>
+     <tr><td data-th="Setting">Language</td><td data-th="Meaning">German or English, follows the language of the page</td><td data-th="Default">German</td></tr>
+    </tbody></table></div>
 </section></div>
 
-<div class="grp"><h2 id="technik" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Technik</span><span data-l="en">How it works</span></h2>
+<div class="grp"><h2 id="technik" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">5</span><span data-l="de">Technik</span><span data-l="en">How it works</span></h2>
 <section class="doc">
 <div data-l="de">
 <p><b>Daten:</b> Das Board fragt die Fahrplanauskunft des MVV (EFA) ab, je Haltestelle höchstens alle 30 Sekunden. Nach Fehlern wartet es länger, bei dunklem Display fragt es gar nicht. Es prüft das Zertifikat des Servers. Zwischen den Abfragen rechnet es die Minuten selbst weiter.</p>
@@ -275,7 +319,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </div>
 </section></div>
 
-<div class="grp"><h2 id="fehlersuche" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></h2>
+<div class="grp"><h2 id="fehlersuche" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">6</span><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></h2>
 <section class="doc">
 <div data-l="de">
 <div class="tw"><table><tr><th>Was du siehst</th><th>Was hilft</th></tr><tr><td>Kein Anschluss im Browser, Installation bricht ab</td><td><kbd>BOOT</kbd> halten, Board neu einstecken, <kbd>BOOT</kbd> loslassen, noch einmal versuchen. Anderes USB-Kabel probieren.</td></tr><tr><td>„Kein WLAN“</td><td>Der ESP32 kann nur 2,4 GHz. <kbd>BOOT</kbd> lang drücken und im Setup-WLAN Name und Passwort prüfen.</td></tr><tr><td><code>mvv-abfahrt.local</code> öffnet sich nicht</td><td><kbd>BOOT</kbd> lang drücken, das Display zeigt die IP-Adresse. Diese im Browser eingeben.</td></tr><tr><td>„Keine Daten“</td><td>Meist eine Störung beim Server. Das Protokoll auf der Einstellungsseite nennt den Grund. Dauert es länger, die Datenquelle umschalten.</td></tr><tr><td>„Gerade keine Abfahrten“</td><td>Filter der Haltestelle prüfen, nachts fährt oft wirklich nichts.</td></tr><tr><td>Die Zeiten weichen vom Aushang ab</td><td>Es zählt die Echtzeit. Ohne Echtzeitdaten steht die geplante Zeit da.</td></tr></table></div>
@@ -285,7 +329,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </div>
 </section></div>
 
-<div class="grp"><h2 id="herkunft" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licences</span></h2>
+<div class="grp"><h2 id="herkunft" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span></h2>
 <section class="doc">
 <div data-l="de">
 <p class="warn"><b>Kein offizielles Angebot.</b> Dieses private Projekt gehört nicht zu MVV, MVG oder S-Bahn München. Es verwendet keine Logos. Maßgeblich sind die Auskünfte der Verkehrsunternehmen; für Richtigkeit gibt es keine Gewähr.</p>
