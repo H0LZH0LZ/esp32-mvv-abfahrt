@@ -28,6 +28,13 @@ Jeder Push auf `main` veröffentlicht.
   der Demo kommen aus den offenen MVV-Daten (`web/haltestellen.json`, erzeugt mit `tools/make_demo_stops.py`, nach Fahrplanwechsel erneuern).
 - **In meiner Nähe:** Browser geben den Standort nur https-Seiten. Das Gerät (http) führt darum über `naehe/` auf der Projektseite
   (`web/naehe.html`) und bekommt die Auswahl per Adresse zurück; ein Einmal-Kennwort im Browser verhindert untergeschobene Links.
+- **Fahrplankarte** (`web/karte.html`, Daten `web/karte-daten.json` aus `tools/make_map.py`): S-Bahn, U-Bahn, Tram und Regio nach
+  Fahrplan, taggenau bis 31.03.2027, danach eine frühere Woche mit Hinweis. **Nach jedem Fahrplanwechsel neu erzeugen.** Dem MVV-Datensatz fehlen
+  die Gegenrichtung der S5 sowie RE2 und RB60. Keine fremden Kartenbilder. Standard ist der **Streckenplan** (Wunsch des Nutzers), umschaltbar auf
+  die echte Lage. Das Plan-Layout in `tools/karte_plan.py` ist selbst entworfen, nicht vom geschützten Plan des MVV übernehmen.
+  Reihenfolge der Knöpfe: U-Bahn, S-Bahn, Tram, Regio (Wunsch des Nutzers).
+- **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
+  öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
 - Zwei Ansichten, **Dunkelblau** und **Schwarz**, keine hellen (Wunsch des Nutzers). Je Spalte immer eine feste Schriftgröße,
   lange Ziele laufen durch (Wunsch des Nutzers).
 - Linienfarben aus den Netzplänen 2027 des MVV. U7 und U8 diagonal geteilt (links unten nach rechts oben), S8 ohne Rahmen.
@@ -79,7 +86,7 @@ Das neue Projekt bleibt trotzdem **eigenständig**: Übernommener Code wird hine
 ### Projektseite (GitHub Pages)
 - Adresse `https://h0lzh0lz.github.io/<repository>/`, gleicher Aufbau und gleiches Aussehen wie meine anderen Projektseiten (Code aus `esp32-mini-cpu`): Kopfleiste, Seitenmenü mit Sprache und Darstellung, aufklappbare Abschnitte, Kacheln, hell/dunkel/automatisch, Schrift Raleway.
 - Abschnitte: Projekt, Links & Dokumente, Überblick, Hardware, Installation, Bedienung, Technik, Fehlersuche, Herkunft und Lizenzen.
-- **Links & Dokumente** in fester Reihenfolge: Demo, GitHub, Schnellstart (PDF), „Installieren“ (Im Browser, Arduino IDE, PlatformIO), „Vorbilder und Quellen“. Die Demo steht nur dort als Kachel, kein eigener Knopf.
+- **Links & Dokumente** in fester Reihenfolge: Demo (hier danach die Fahrplankarte), GitHub, Schnellstart (PDF), „Installieren“ (Im Browser, Arduino IDE, PlatformIO), „Vorbilder und Quellen“. Die Demo steht nur dort als Kachel, kein eigener Knopf.
 - **Schnellstart:** zweiseitige PDFs `docs/Schnellstart.pdf` und `docs/Quick-start.pdf`, Quelle `docs/schnellstart/`, Schrift Raleway. Ändern sich Bedienung oder Einstellungen: Texte dort anpassen und `node tools/make_schnellstart.js` laufen lassen.
 - **Querformat ist Standard** (Wunsch des Nutzers): Grundeinstellung, Demo, Bilder und Anleitungen zeigen das Display quer, USB-Buchse rechts, KEY oben, BOOT unten.
 - **Board in Demo und README:** Die Demo bekommt es über `web/board.css` (nur dort, nicht in der Firmware). README-Bilder liegen mit Board in `docs/readme/`: Bild in `docs/img/` ändern, dann `python3 tools/make_board_images.py`.

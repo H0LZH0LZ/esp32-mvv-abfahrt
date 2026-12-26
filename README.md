@@ -8,7 +8,7 @@ Privates Projekt, **kein offizielles Angebot** von MVV oder MVG. Alle Bilder zei
 
 ![Abfahrtstafel mit Beispieldaten](docs/readme/tafel.gif)
 
-**[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de)**
+**[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang=de)** · **[Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de)** · **[Fahrplankarte](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/karte/?lang=de)**
 
 > **Stand:** Die Firmware ist am PC geprüft, aber noch nicht am Board getestet.
 
@@ -158,7 +158,7 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Darin enthalten oder verwendet
 | Schrift Display | Fira Sans Condensed | SIL OFL 1.1 |
 | Schrift Webseiten | Raleway | SIL OFL 1.1 |
 | Fahrplandaten | MVV GmbH, MVG mbH | Rechte bei den Anbietern |
-| Haltestellen und Linien für Demo und „In meiner Nähe“ | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS-Version 20261222, abgerufen am 26.12.2026, bearbeitet | CC BY |
+| Haltestellen und Linien für Demo, Fahrplankarte und „In meiner Nähe“ | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS-Version 20261222, abgerufen am 26.12.2026, bearbeitet | CC BY |
 | Linienfarben | Netzpläne des MVV, Tram 29: [Traewelling/line-colors](https://github.com/Traewelling/line-colors) | |
 
 Anregung: [ttgo-departure-board](https://github.com/johannesmutter95/ttgo-departure-board) (GPL-3.0), ohne übernommenen Code.

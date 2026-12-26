@@ -4,6 +4,7 @@
   firmware/webpage.h     Einstellungsseite des Geräts (gzip) und Schrift
   <site>/demo/           dieselbe Einstellungsseite mit simuliertem Gerät
   <site>/naehe/          „In meiner Nähe“: Zwischenseite für das Gerät
+  <site>/karte/          Fahrplankarte
   <site>/sim.js          Tafel als WebAssembly für die Projektseite
 
 Aufruf:  python3 tools/gen_pages.py                      nur firmware/webpage.h
@@ -64,6 +65,9 @@ def main():
     (site / "naehe").mkdir(exist_ok=True)
     (site / "naehe/index.html").write_text(
         read("web/naehe.html").replace("/*CSS*/", css).replace("/*NAEHE*/", read("web/naehe.js")), encoding="utf-8")
+    (site / "karte").mkdir(exist_ok=True)
+    (site / "karte/index.html").write_text(read("web/karte.html").replace("/*CSS*/", css), encoding="utf-8")
+    shutil.copy(ROOT / "web/karte-daten.json", site / "karte/karte-daten.json")
     shutil.copy(ROOT / "web/haltestellen.json", site / "demo/haltestellen.json")
 
 
