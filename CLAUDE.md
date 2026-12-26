@@ -37,8 +37,8 @@ Jeder Push auf `main` veröffentlicht.
   Tramhalte dürfen neben dem gleichnamigen Bahnhof liegen, je Linie eigene Ketten in `TRAM`. Züge sind halbtransparent.
   Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
   der Karte; nachgezeichnet). Linien laufen durch und haben runde Bögen, Nummernschilder überdecken sich nie (Wunsch des Nutzers).
-- **Start der Karte ist Zone M** (Wunsch des Nutzers), Rest über Zoom. Zusätzliche Ebenen, anfangs aus: Bus (50 bis 199, nur München), X (ExpressBus), N
-  (Nachtbus). Ihre Halte verteilt `buses()` in `karte_plan.py` selbst zwischen den festen Halten. Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
+- **Start der Karte ist Zone M** (Wunsch des Nutzers), Rest über Zoom. **Zwei Karten** (Wunsch des Nutzers, sonst zu voll), Umschalter
+  oben: „Bahn & Tram“ und „Bus & Nacht“ (`?karte=bus`) mit Bus (50 bis 199, nur München), X (ExpressBus) und N (Nachtbus und Nachttram); dort liegt das Bahnnetz blass darunter. Ihre Halte verteilt `buses()` in `karte_plan.py` selbst zwischen den festen Halten. Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
   Tarifzonen M bis 14; was der Haltestellenliste fehlt, steht in `ZONEN` (aus dem Plan M bis 14). `OHNE_FAHRTEN`: Strecken, die im GTFS fehlen, gestrichelt
   ohne Züge. Gestrichelt sind auch S-, U-Bahnen und Trams, die unter zwölf Stunden am Tag fahren. Isar und Seen (`ISAR`, `LAKES`) sind selbst entworfen.
 - **Barrierefreiheit zurückgestellt: vor der Umsetzung den Nutzer fragen.** Idee: nur beim Antippen eines Halts zeigen. Steht nicht im GTFS, nur in den PDFs.
