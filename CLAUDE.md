@@ -35,6 +35,8 @@ Jeder Push auf `main` veröffentlicht.
   Reihenfolge der Knöpfe: U-Bahn, S-Bahn, Tram, Regio (Wunsch des Nutzers).
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
   öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
+- **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber
+  ohne CORS. Die Karte verlinkt darum nur; das Board könnte es selbst abfragen (noch nicht gebaut).
 - Zwei Ansichten, **Dunkelblau** und **Schwarz**, keine hellen (Wunsch des Nutzers). Je Spalte immer eine feste Schriftgröße,
   lange Ziele laufen durch (Wunsch des Nutzers).
 - Linienfarben aus den Netzplänen 2027 des MVV. U7 und U8 diagonal geteilt (links unten nach rechts oben), S8 ohne Rahmen.

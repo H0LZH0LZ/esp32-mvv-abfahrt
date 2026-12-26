@@ -29,6 +29,7 @@ h1 button{width:44px;margin:0;padding:0;flex:none;background:var(--card2);color:
 #info li span:nth-last-child(1){margin-left:auto;font-variant-numeric:tabular-nums lining-nums;font-weight:600}#info li.done{opacity:.55}
 @media(max-width:600px){#info{max-height:45%}}
 #themeBtn{display:flex;align-items:center;justify-content:center}
+.lift{display:flex;align-items:center;min-height:44px;margin-top:6px;font-size:14px}
 .ln{flex:none;min-width:40px;padding:2px 6px;text-align:center;font-size:13px;font-weight:700;border:2px solid transparent;font-variant-numeric:lining-nums}
 footer{flex:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));opacity:1;margin:0!important;background:var(--card);border-top:1px solid var(--line);line-height:1.5}
 footer a{display:inline-block}
@@ -174,8 +175,10 @@ const el=(n,o,...k)=>{const e=document.createElement(n);Object.assign(e,o||{});e
 function tag(l){const e=el('span',{className:'ln',textContent:l[0]});e.style.background=l[2]===l[3]?'#'+l[2]:`linear-gradient(to bottom right,#${l[2]} 50%,#${l[3]} 50%)`;e.style.color='#'+l[4];
  e.style.borderRadius=l[1]===0?'99px':l[1]===1?'0':'4px';if(l[2]==='FFFFFF')e.style.borderColor='#'+l[4];return e}
 const close=()=>{sel=selStop=null;$('info').hidden=true};
-function show(head,rows){const u=el('ul',{},...rows),b=el('button',{type:'button',textContent:'✕'});b.setAttribute('aria-label',T('Schließen','Close'));b.onclick=close;
- const box=$('info'),sc=box.scrollTop;box.replaceChildren(el('header',{},...head,b),u,el('small',{textContent:T('Laut Fahrplan, ohne Verspätungen','According to the timetable, without delays')}));box.hidden=false;box.scrollTop=sc}
+// Nur neu aufbauen, wenn sich etwas geändert hat, sonst ginge ein Tippen in der Tafel verloren
+function show(head,rows,link){const sig=(en?'e':'d')+[...head,...rows].map(e=>e.className+e.textContent).join('|');if(sig===show.sig&&!$('info').hidden)return;show.sig=sig;
+ const u=el('ul',{},...rows),b=el('button',{type:'button',textContent:'✕'});b.setAttribute('aria-label',T('Schließen','Close'));b.onclick=close;
+ const box=$('info'),sc=box.scrollTop;box.replaceChildren(el('header',{},...head,b),u,el('small',{textContent:T('Laut Fahrplan, ohne Verspätungen','According to the timetable, without delays')}));if(link)box.append(link);box.hidden=false;box.scrollTop=sc}
 function info(sec){
  if(sel){const p=sel.p,pos=place(sel,sec);if(!pos){close();return}
   const rows=[];for(let i=Math.max(0,pos.next-1);i<p.stops.length;i++)rows.push(el('li',{className:i<pos.next?'done':''},el('span',{textContent:D.halte[p.stops[i]][0]}),el('span',{textContent:hm(sel.s+(i<p.stops.length-1?p.dep[i]:p.arr[i]))})));
@@ -183,7 +186,9 @@ function info(sec){
  else if(selStop!==null){const l=[];trips.forEach(t=>{if(!on[t.p.mode]||t.s>sec+7200||t.s+t.p.dur<sec)return;const i=t.p.stops.indexOf(selStop);if(i<0||i===t.p.stops.length-1)return;const d=t.s+t.p.dep[i];if(d>=sec&&d<sec+7200)l.push([d,t])});
   l.sort((a,b)=>a[0]-b[0]);const rows=l.slice(0,10).map(([d,t])=>el('li',{},tag(D.linien[t.p.line]),el('span',{textContent:D.ziele[t.p.dest]}),el('span',{textContent:hm(d)})));
   if(!rows.length)rows.push(el('li',{textContent:T('In den nächsten zwei Stunden fährt hier nichts.','Nothing departs here in the next two hours.')}));
-  show([el('b',{textContent:D.halte[selStop][0]})],rows)}}
+  // Zustand der Aufzüge und Rolltreppen: Die MVG lässt keine Abfrage von fremden Seiten zu, darum nur ein Link
+  show([el('b',{textContent:D.halte[selStop][0]})],rows,!hubs.find(h=>h.i===selStop).m.has(1)?null:el('a',{className:'lift',target:'_blank',rel:'noopener',
+   href:'https://www.mvg.de/ueber-die-mvg/unser-engagement/barrierefreiheit/zoom.html'+(en?'?lang=en':''),textContent:T('Aufzüge und Rolltreppen: Status bei der MVG ↗','Lifts and escalators: status at MVG ↗')}))}}
 function tap(x,y){let best=null,d=22;shown.forEach(p=>{const k=Math.hypot(p.x-x,p.y-y);if(k<=d){d=k;best=p.t}});let st=null,ds=d<10?0:20;
  if(!best||d>=10)hubs.forEach(h=>{if(![...h.m].some(m=>on[m])||(h.m.size===1&&h.m.has(2)&&detail()<.06))return;const k=Math.hypot(sx(XY[h.i][0])-x,sy(XY[h.i][1])-y);if(k<ds&&k<d){ds=k;st=h.i}});
  sel=st===null?best:null;selStop=st;$('info').scrollTop=0;if(sel||st!==null)info(wall(simNow()).sec);else close()}
@@ -195,7 +200,9 @@ cv.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;c
  if(pt.size===1){moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(moved>6){cx-=(n[0]-o[0])/scale;cy-=(n[1]-o[1])/scale;dirty=true}}
  else{const z=[...pt].find(([k])=>k!==e.pointerId)[1],a=Math.hypot(o[0]-z[0],o[1]-z[1]),b=Math.hypot(n[0]-z[0],n[1]-z[1]);
   cx-=(n[0]-o[0])/2/scale;cy-=(n[1]-o[1])/2/scale;if(a>8)zoom(b/a,(n[0]+z[0])/2,(n[1]+z[1])/2)}pt.set(e.pointerId,n)});
-cv.addEventListener('pointerup',e=>{if(pt.delete(e.pointerId)&&!pt.size&&moved<=6)tap(...at(e))});cv.addEventListener('pointercancel',e=>pt.delete(e.pointerId));
+let tapped=[0,0,0],tapT=0;                                          // Doppeltippen vergrößert; die Infotafel wartet so lange, sonst finge sie das zweite Tippen ab
+cv.addEventListener('pointerup',e=>{if(!pt.delete(e.pointerId)||pt.size||moved>6)return;const[x,y]=at(e),n=performance.now();
+ if(n-tapped[0]<350&&Math.hypot(x-tapped[1],y-tapped[2])<30){clearTimeout(tapT);tapped=[0,0,0];zoom(2,x,y)}else{tapped=[n,x,y];tapT=setTimeout(()=>tap(x,y),280)}});cv.addEventListener('pointercancel',e=>pt.delete(e.pointerId));
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)),...at(e))},{passive:false});
 cv.addEventListener('keydown',e=>{const s=60/scale,k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(k){cx+=k[0];cy+=k[1];dirty=true}else if(e.key==='+')zoom(1.4);else if(e.key==='-')zoom(1/1.4);else if(e.key==='Escape')close();else return;e.preventDefault()});
 $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);$('home').onclick=home;
