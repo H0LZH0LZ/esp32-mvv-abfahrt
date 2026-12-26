@@ -318,8 +318,8 @@ function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&d
   // neben das Linienbündel: rechts oben, sonst rechts unten, links oben, links unten
   const v=span(h),g=w+.6,c=[v.lo*g,v.hi*g],X=c.map(k=>v.nx*k),Y=c.map(k=>v.ny*k),pad=Math.max(1.6,Math.min(6,detail()*70));
   const L=Math.min(...X)-pad-3,Rr=Math.max(...X)+pad+3,O=Math.min(...Y)-pad-6,U=Math.max(...Y)+pad+7;
-  let best=null;for(const [fx,fy] of [[1,-1],[1,1],[-1,-1],[-1,1],[1,0],[-1,0]]){const flat=Math.abs(v.nx)>.9||!fy,x=fx>0?x0+(flat?Rr:Math.max(...X)*.4+4):x0+(flat?L:Math.min(...X)*.4-4)-tw,y=y0+(flat?fy*7:fy<0?O:U),k=[x-3,y-8,x+tw+3,y+8];
-   if(boxes.hit(k))continue;const n=cross(k)+(stops.hit([k[0]+4,k[1]+3,k[2]-4,k[3]-3])?3:0);if(!best||n<best.n)best={n,x,y,k};if(!n)break}
+  let best=null;for(const [fx,fy] of [[1,-1],[1,1],[-1,-1],[-1,1],[1,0],[-1,0],[1,-2],[1,2],[-1,-2],[-1,2]]){const flat=Math.abs(v.nx)>.9||!fy,x=fx>0?x0+(flat?Rr:Math.max(...X)*.4+4):x0+(flat?L:Math.min(...X)*.4-4)-tw,far=Math.abs(fy)===2,y=y0+(far?Math.sign(fy)*(w*1.6+10):flat?fy*7:fy<0?O:U),k=[x-3,y-8,x+tw+3,y+8];
+   if(far&&detail()<.09)continue;if(boxes.hit(k))continue;const n=cross(k)+(stops.hit([k[0]+4,k[1]+3,k[2]-4,k[3]-3])?3:0);if(!best||n<best.n)best={n,x,y,k};if(!n)break}
   // lieber erst beim Hineinzoomen als quer über Linien und Halte
   if(best&&best.n<(rk===0||view==='bus'||view==='nacht'?14:4)){boxes.add(best.k);named.add(h.i);names.push({t,x:best.x,y:best.y,w:tw})}});
  return text={key,tags,names}}
@@ -344,6 +344,7 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  // Liegt auf dem Knick ein Halt, bleibt der Bogen so klein, dass der Punkt noch auf der Linie sitzt
  const stopAt=new Set(vis.map(h=>h.xy+'')),r0=Math.max(1.6,Math.min(6,detail()*40));
  const links=new Map(),link=(g,k,to,end,c)=>(links.get(g)||links.set(g,[[],[]]).get(g))[k].push({to,end,c}),plain=[];
+ const mids=new Map();                                         // je Knick und Linie die Mitte des Bogens
  const note=(g,k,v)=>{const n=k?'ub':'ua';g[n]=g[n]===undefined?v:Math.min(g[n],v)},rest=g=>g.len+(g.ua||0)+(g.ub||0);
  const J=joins.map(j=>{const g=seg.get(j.s+'@'+j.e.k),h=seg.get(j.s+'@'+j.f.k);if(!g||!h)return null;const ge=j.ee,he=j.fe,p=ge?g.b:g.a,q=he?h.b:h.a;
    // Fahrtrichtung zum Übergang hin; je stärker Knick oder Versatz, desto früher beginnt der Bogen
@@ -351,15 +352,17 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
    if(cos<-.2)return null;const end=ge?j.e.q:j.e.p,bend=cos>.998?0:MODE[j.s]&&stopAt.has(end+'')?Math.min(R,r0*1.9):R;if(!bend&&jump<.3){plain.push([g,ge,h,he]);return null}
    // Der Bogen setzt an, wo sich die beiden geraden Stücke schneiden. Sonst holte die Linie vor der Kurve zur Gegenseite aus
    const det=G[1]*K[0]-G[0]*K[1];if(Math.abs(det)>.1){const dx=q[0]-p[0],dy=q[1]-p[1],u=(dy*K[0]-dx*K[1])/det,v=(dy*G[0]-dx*G[1])/det;
-    if(Math.abs(u)<R*4+20&&Math.abs(v)<R*4+20){note(g,ge,u);note(h,he,v);return{g,h,ge,he,p,q,G,K,cos,u,v,bend,want:Math.max(bend,Math.min(R*2.2,jump*1.6))}}}
-   return{g,h,ge,he,p,q,G,K,cos,want:Math.max(bend,Math.min(R*2.2,jump*1.6))}}).filter(Boolean);
+    if(Math.abs(u)<R*4+20&&Math.abs(v)<R*4+20){note(g,ge,u);note(h,he,v);return{at:end+'',g,h,ge,he,p,q,G,K,cos,u,v,bend,want:Math.max(bend,Math.min(R*2.2,jump*1.6))}}}
+   return{at:end+'',g,h,ge,he,p,q,G,K,cos,want:Math.max(bend,Math.min(R*2.2,jump*1.6))}}).filter(Boolean);
  // je Ende eines Teilstücks gilt ein Maß, auch wenn sich die Linie dort verzweigt
  const put=(g,k,v)=>{const n=k?'tb':'ta';g[n]=g[n+'0']?Math.max(g[n],v):v;g[n+'0']=1};
  // was zwischen den Schnittpunkten übrig bleibt, teilen sich die Bögen an beiden Enden
  J.forEach(j=>{if(j.u===undefined)return;const r=Math.min(j.bend,rest(j.g)*.48,rest(j.h)*.48);if(r>=Math.min(j.bend,2)){j.X=1;j.ta=r-j.u;j.tb=r-j.v}});
  J.forEach(j=>{put(j.g,j.ge,j.X?j.ta:Math.min(j.want,j.g.len*.48));put(j.h,j.he,j.X?j.tb:Math.min(j.want,j.h.len*.48))});
  J.forEach(j=>{const ta=j.g[j.ge?'tb':'ta'],tb=j.h[j.he?'tb':'ta'],P=[j.p[0]-j.G[0]*ta,j.p[1]-j.G[1]*ta],Q=[j.q[0]-j.K[0]*tb,j.q[1]-j.K[1]*tb],d=Math.hypot(P[0]-Q[0],P[1]-Q[1]),k=d*(.36+.12*Math.max(0,1-j.cos));
-  const c=[P[0]+j.G[0]*k,P[1]+j.G[1]*k,Q[0]+j.K[0]*k,Q[1]+j.K[1]*k];arcs.push({s:j.g.s,p:P,q:Q,c});link(j.g,j.ge,j.h,j.he,c);link(j.h,j.he,j.g,j.ge,[c[2],c[3],c[0],c[1]])});
+  const c=[P[0]+j.G[0]*k,P[1]+j.G[1]*k,Q[0]+j.K[0]*k,Q[1]+j.K[1]*k];arcs.push({s:j.g.s,p:P,q:Q,c});
+  if(j.cos<.998){const m=mids.get(j.at)||mids.set(j.at,new Map()).get(j.at);m.set(j.g.s,m.has(j.g.s)?null:[(P[0]+3*c[0]+3*c[2]+Q[0])/8,(P[1]+3*c[1]+3*c[3]+Q[1])/8])}
+  link(j.g,j.ge,j.h,j.he,c);link(j.h,j.he,j.g,j.ge,[c[2],c[3],c[0],c[1]])});
  plain.forEach(([g,k,h,l])=>{link(g,k,h,l);link(h,l,g,k)});const dash=Math.max(4,w*2);
  const by=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[[],[]]).get(g.s))[0].push(g)});arcs.forEach(a=>by.get(a.s)[1].push(a));
  [...by].sort((a,c)=>ORDER[modeOf(a[0])]-ORDER[modeOf(c[0])]).forEach(([s,[gs,as]])=>{const md=modeOf(s),tram=md===2||md===7,bus=isBus(md);b.beginPath();
@@ -383,7 +386,12 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
   const r=Math.max(1.6,Math.min(Math.max(6,w*.68),detail()*[70,40,26,60][rk]));
   // Halt quer über alle Linien des breitesten Bündels
   const v=span(h),k=r*.3,A=v.n>1?v.lo*(w+.6)+k:v.lo*(w+.6),B=v.n>1?v.hi*(w+.6)-k:A;
-  [[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(x+v.nx*A,y+v.ny*A);b.lineTo(x+v.nx*B+.01,y+v.ny*B);b.strokeStyle=c;b.lineWidth=z;b.stroke()})});
+  let from=[x+v.nx*A,y+v.ny*A],to=[x+v.nx*B,y+v.ny*B];
+  // Liegt der Halt in einer Kurve, rückt er auf den Bogen und steht quer dazu
+  const M=mids.get(h.xy+''),mine=[...h.s].filter(q=>on[modeOf(q)]);
+  if(M&&mine.length&&mine.every(q=>M.get(q))){const m=mine.map(q=>M.get(q));let best=[0,m[0],m[0]];m.forEach(p=>m.forEach(q=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>best[0])best=[d,p,q]}));
+   const[d,p,q]=best;if(!d||m.every(t=>Math.abs((t[0]-p[0])*(q[1]-p[1])-(t[1]-p[1])*(q[0]-p[0]))/d<4)){from=p;to=q}}
+  [[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(...from);b.lineTo(to[0]+.01,to[1]);b.strokeStyle=c;b.lineWidth=z;b.stroke()})});
  const tx=layoutText(b,vis,w),ox=W/2-cx*scale,oy=H/2-cy*scale;b.textAlign='center';b.textBaseline='middle';
  tx.tags.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x>-90&&x<W+90&&y>-90&&y<H+90)inline(b,x,y,p,w)});
  b.font='600 12px Raleway,system-ui,sans-serif';b.textAlign='left';b.lineJoin='round';b.lineWidth=rings?2.5:3;
