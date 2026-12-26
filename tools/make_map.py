@@ -16,6 +16,7 @@ Aufbau der Ausgabe (Zeiten in Sekunden):
   regiobuendel  wie buendel, für die Regionalzüge auf ihrer eigenen Karte
   strich   {Linie: Linie}  Regionallinien, die sich im Plan einen Strich teilen
   ohne     [[[Linie, …], [Halt, …]], …]                    Strecken ohne Fahrten im Datensatz
+  umstieg  [[Halt, Halt], …]                               Fußweg zwischen Halten mit verschiedenem Namen
   tramhalte {"Tramlinie|Halt": [x, y]}                      Tramhalt neben dem Bahnhof
   zonen    [z, …]                                           Tarifzone je Halt: 0 = M, 0.5 = M/1, 1 = 1 …, null = außerhalb
   linien   [[Name, Art, Hintergrund, zweite Farbe, Schrift], …]   Art: 0 S, 1 U, 2 Tram, 3 Bus, 4 Regio, 5 ExpressBus, 6 Nachtbus
@@ -367,7 +368,7 @@ def main():
         lines.append([name, mode, *c])
     data = {"quelle": f"Münchner Verkehrs- und Tarifverbund GmbH (MVV), CC BY, GTFS-Version {feed['feed_version']}, bearbeitet",
             "version": feed["feed_version"], "von": first.isoformat(), "tage": n_days, "einseitig": oneway, "halte": [place[s] for s in stops],
-            "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke, "tramhalte": beside, "buendel": bundles, "regiobuendel": regio_bundles, "strich": strand, "ohne": ohne,
+            "plan": [plan[s] for s in stops], "zonen": [zone.get(s) for s in stops], "knicke": knicke, "tramhalte": beside, "buendel": bundles, "regiobuendel": regio_bundles, "strich": strand, "ohne": ohne, "umstieg": [[stop_ix[at[a][0]], stop_ix[at[b][0]]] for a, b in karte_plan.UMSTIEG],
             "linien": lines, "ziele": list(dest_ix), "strecken": list(way_ix), "kalender": list(cal_ix), "muster": out}
     # Busse in eine zweite Datei: gleiche Nummern, die Karte hängt sie beim Öffnen der Buskarte an
     bus_lines = {i for (_, m), i in line_ix.items() if m in BUS}

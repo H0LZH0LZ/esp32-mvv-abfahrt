@@ -18,13 +18,13 @@ Pasing -16 0; . -17.6 0; Leienfelsstraße -20.2 0; Aubing; Puchheim; Eichenau; F
 Pasing -16 0; . -17.6 0; . -19.5 1.9; Westkreuz -19.5 2.8; . -19.5 4; . -20.5 5; Neuaubing -22 5; Freiham; Harthaus; Germering, Germering-Unterpfaffenhofen -33 5; . -35 5; . -36 6; Geisenbrunn -36 7.5; Gilching-Argelsried; Neugilching; Weßling; Steinebach; Seefeld-Hechendorf; Herrsching -36 21
 Westkreuz -19.5 2.8; . -19.5 4; Lochham -19.5 8; Gräfelfing; Planegg; Stockdorf; Gauting; Starnberg Nord; Starnberg; Possenhofen; Feldafing; Tutzing -19.5 36
 Pasing -16 0; . -15.2 0.8; . -10.4 0.8; . -9.6 1.6; Heimeranplatz -9.6 4
-Donnersbergerbrücke -8 0; . -9.6 1.6; Heimeranplatz -9.6 4; Harras -9.6 9; Mittersendling -9.6 11; Siemenswerke -9.6 14.3; Solln -9.6 18; Großhesselohe, Isartalbahnhof; Pullach; Höllriegelskreuth; Buchenhain; Baierbrunn; Hohenschäftlarn; Ebenhausen-Schäftlarn; Icking; Wolfratshausen -9.6 37
+Donnersbergerbrücke -8 0; . -9.6 1.6; Heimeranplatz -9.6 4; Harras -9.6 9; Mittersendling -9.6 10.8; Siemenswerke -9.6 13.3; Solln -9.6 15.8; Großhesselohe, Isartalbahnhof; Pullach; Höllriegelskreuth; Buchenhain; Baierbrunn; Hohenschäftlarn; Ebenhausen-Schäftlarn; Icking; Wolfratshausen -9.6 37
 Leuchtenbergring 8.5 0; . 11 -2.5; Daglfing 11 -5; Englschalking; Johanneskirchen; Unterföhring; Ismaning; Hallbergmoos 11 -19; . 11 -21; Flughafen, Besucherpark 13 -23
 Berg am Laim 11 0; . 15 -4; Riem 17 -4; Feldkirchen; Heimstetten; Grub; Poing; . 30 -4; Markt Schwaben 32 -6; Ottenhofen; St. Koloman; Aufhausen; Altenerding; Erding 32 -18
 Berg am Laim 11 0; . 15 0; Trudering 18 3; Gronsdorf 20.5 5.5; . 22 7; Haar 24 7; Vaterstetten 27 7; Baldham 30 7; Zorneding 33 7; . 35 7; . 36 8; Eglharting 36 10; Kirchseeon 36 14; Grafing-Bahnhof 36 18; . 36 20; . 37 21; Grafing Stadt 39 21; . 41 21; . 42 20; Ebersberg 42 17
 Ostbahnhof 6 0; . 7 1; . 8 2; St.-Martin-Straße 8 4; Giesing 8 6; . 8 10; Perlach 11 13; . 13 15; Neuperlach Süd 14 16; Neubiberg; Ottobrunn; Hohenbrunn; Wächterhof; Höhenkirchen-Siegertsbrunn; Dürrnhaar; Aying; Peiß; Großhelfendorf; Kreuzstraße 14 38
 Giesing 8 6; . 8 10; Fasangarten 8 12; Fasanenpark; Unterhaching; Taufkirchen; Furth; Deisenhofen; Sauerlach; Otterfing; Holzkirchen 8 34
-Solln -9.6 18; . -1.85 25.75; Deisenhofen 8 25.75
+Solln -9.6 15.8; . 0.35 25.75; Deisenhofen 8 25.75
 Kreuzstraße 14 38; . 10 34; Holzkirchen 8 34
 Olympia-Einkaufszentrum -10.5 -10; Georg-Brauchle-Ring -10.5 -8.5; Westfriedhof -10.5 -7; Gern -10.5 -5.6; Rotkreuzplatz -10.5 -4.2; . -10.5 -3.2; . -9.5 -2.2; Maillingerstraße -7.8 -2.2; Stiglmaierplatz -5.7 -2.2; . -5 -2.2; . -4 -1.2; Hauptbahnhof (U, Tram) -4 0
 Hauptbahnhof (U, Tram) -4 0; Sendlinger Tor -2 2; . -1 3; Fraunhoferstraße 0 4; . 1 5; Kolumbusplatz 2 6; Candidplatz; Wettersteinplatz 2 7.5; St.-Quirin-Platz; Mangfallplatz 2 11.5
@@ -32,7 +32,7 @@ Kolumbusplatz 2 6; Silberhornstraße 3.5 6; Untersbergstraße 5.7 6; Giesing 8 6
 Hauptbahnhof (U, Tram) -4 0; . -4 -1.2; Königsplatz -4 -1.7; Theresienstraße; Josephsplatz; Hohenzollernplatz -4 -8; Scheidplatz -4 -10; Milbertshofen -4 -11.3; Frankfurter Ring -4 -12.6; . -4 -13.2; . -4.8 -14; Am Hart -5.2 -14; Harthof; Dülferstraße; Hasenbergl; Feldmoching -10 -14
 Scheidplatz -4 -10; Petuelring; Olympiazentrum; Oberwiesenfeld; Olympia-Einkaufszentrum -10.5 -10; Moosacher St.-Martins-Platz; Moosach -14 -10
 Scheidplatz -4 -10; . -2 -10; Bonner Platz -1 -9; Münchner Freiheit 0 -8; Giselastraße; Universität; Odeonsplatz 0 -2; Marienplatz 0 0; Sendlinger Tor -2 2; Goetheplatz; Poccistraße; Implerstraße -7 7
-Implerstraße -7 7; Brudermühlstraße -7 9; Thalkirchen (Tierpark) -7 11; Obersendling -8 12; . -10.5 14.5; Aidenbachstraße -11.5 14.5; Machtlfinger Straße; Forstenrieder Allee; Basler Straße; Fürstenried West -17.5 14.5
+Implerstraße -7 7; Brudermühlstraße -7 8.8; Thalkirchen (Tierpark) -7 10.6; . -7 11.6; . -7.8 12.4; Obersendling -8.7 12.4; Aidenbachstraße -11.2 12.4; Machtlfinger Straße; Forstenrieder Allee; Basler Straße; Fürstenried West -17.5 12.4
 Implerstraße -7 7; . -9 9; Harras -9.6 9; Partnachplatz; Westpark; Holzapfelkreuth; Haderner Stern; Großhadern; Klinikum Großhadern -18 9
 Münchner Freiheit 0 -8; Dietlindenstraße 1 -9; . 2 -10; Nordfriedhof 2 -11; Alte Heide; Studentenstadt; Freimann; Kieferngarten; Fröttmaning; Garching-Hochbrück; Garching; Garching, Forschungszentrum 2 -21
 Laimer Platz -12.4 4; Friedenheimer Straße; Westendstraße -10.6 4; Heimeranplatz -9.6 4; . -8 4; Schwanthalerhöhe -7.5 3.5; Theresienwiese -6 2; Hauptbahnhof (U, Tram) -4 0; Karlsplatz (Stachus) -2 0; . -2 -1.4; . -1.4 -2; Odeonsplatz 0 -2; Lehel 2 -2; Max-Weber-Platz 3.2 -2; . 5.2 -2; . 6 -2.8; Prinzregentenplatz 6 -3.4; Böhmerwaldplatz; Richard-Strauss-Straße; Arabellapark 6 -5.8
@@ -117,6 +117,9 @@ Berg am Laim; Riem; Feldkirchen; Heimstetten; Grub; Poing; Markt Schwaben; Hörl
 Heimeranplatz; Harras; Mittersendling; Siemenswerke; Solln; Deisenhofen; Sauerlach; Otterfing; Holzkirchen: RB58 RB55
 Landshut Hbf; Landshut Süd; Geisenhausen; Vilsbiburg; Aich (Niederbay); Egglkofen; Neumarkt-St. Veit; Rohrbach (Oberbay); Mühldorf: RB46 RB45 RB44
 """
+
+# Umstieg zu Fuß zwischen Halten mit verschiedenem Namen, im Plan gepunktet
+UMSTIEG = [("Obersendling", "Siemenswerke")]
 
 # Isar im Plan, selbst entworfen, auch in web/karte.html. Die Busse müssen auf ihrer Seite bleiben
 ISAR = [(44, -25.5), (10, -25.5), (8.5, -24), (8.5, -21), (5.5, -18), (5.5, -9.9), (2.6, -7), (2.6, 3.4), (-7.95, 13.95), (-7.95, 41), (-5, 44), (-5, 57)]

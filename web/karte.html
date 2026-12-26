@@ -376,6 +376,8 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  if(rings){b.textAlign='center';b.textBaseline='middle';b.font='700 15px Raleway,system-ui,sans-serif';const set=[];zones.tags.forEach(([x,y,z])=>{const X=sx(x),Y=sy(y);if(set.some(t=>Math.hypot(t[0]-X,t[1]-Y)<34))return;set.push([X,Y]);b.beginPath();b.arc(X,Y,14,0,7);b.fillStyle=ZT[z];b.fill();b.lineWidth=1.5;b.strokeStyle='#fff';b.stroke();b.fillStyle='#fff';b.fillText(zname(z),X,Y+1)});b.textAlign='left'}
  // Tramhalt und Bahnhof desselben Namens mit einem Steg verbinden
  if(detail()>=.045){const first=new Map();b.strokeStyle=C.mute;b.lineWidth=1.5;b.globalAlpha=.4;vis.forEach(h=>{const f=first.get(h.i);if(!f){first.set(h.i,h);return}b.beginPath();b.moveTo(sx(f.xy[0]),sy(f.xy[1]));b.lineTo(sx(h.xy[0]),sy(h.xy[1]));b.stroke()});b.globalAlpha=1}
+ // Umstieg zu Fuß zwischen verschieden benannten Halten: gepunktet wie im Plan
+ if(view==='bahn'&&detail()>=.028){b.strokeStyle=C.fg;b.lineWidth=2.2;b.setLineDash([.1,4.2]);D.umstieg.forEach(u=>{const[a,z]=u.map(i=>vis.find(h=>h.i===i));if(!a||!z)return;b.beginPath();b.moveTo(sx(a.xy[0]),sy(a.xy[1]));b.lineTo(sx(a.xy[0]),sy(z.xy[1]));b.lineTo(sx(z.xy[0]),sy(z.xy[1]));b.stroke()});b.setLineDash([])}
  const dots=new Set();                                        // Hbf und Hauptbahnhof (U) liegen übereinander: ein Punkt genügt
  vis.forEach(h=>{const rk=rank(h),tram=rk>0;if(detail()<dotAt[rk]||dots.has(h.xy+''))return;dots.add(h.xy+'');const x=sx(h.xy[0]),y=sy(h.xy[1]);if(x<-10||x>W+10||y<-10||y>H+10)return;
   const r=Math.max(1.6,Math.min(Math.max(6,w*.68),detail()*[70,40,26,60][rk]));
