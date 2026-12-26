@@ -245,12 +245,14 @@ const TRAM_W=.55,isTram=s=>{const m=modeOf(s);return m===2||m===7};
 function lanes(){laneKey=JSON.stringify(on);const S=new Map(),up=new Map(),root=e=>{while(up.get(e)!==e)e=up.get(e);return e};
  const cosOf=j=>{const ax=j.e.q[0]-j.e.p[0],ay=j.e.q[1]-j.e.p[1],cx=j.f.q[0]-j.f.p[0],cy=j.f.q[1]-j.f.p[1];return(ax*cx+ay*cy)/(Math.hypot(ax,ay)*Math.hypot(cx,cy))};
  // Ein Bündel behält seine Spuren. Fährt eine Linie allein, darf sie in jeder Kurve die Spur wechseln, dort fällt es nicht auf
- edges.forEach(e=>up.set(e,e));joins.forEach(j=>{if(j.e.sec===j.f.sec&&j.ee!==j.fe&&(cosOf(j)>.995||beside(j.e).length>1))up.set(root(j.e),root(j.f))});
+ // Kehrt eine Linie an einem Halt um (S3 und S5 am Ostbahnhof), deckt sie sich auf dem Rückweg erst mit sich selbst
+ const back=new Set();joins.forEach(j=>{if(cosOf(j)*(j.ee===j.fe?-1:1)<-.995)back.add(j.e).add(j.f)});
+ edges.forEach(e=>up.set(e,e));joins.forEach(j=>{if(j.e.sec===j.f.sec&&j.ee!==j.fe&&(cosOf(j)>.995||!back.has(j.e)&&!back.has(j.f)&&(cosOf(j)>.995||beside(j.e).length>1)))up.set(root(j.e),root(j.f))});
  const runs=new Map();edges.forEach(e=>{const t=root(e);e.run=runs.get(t)||runs.set(t,{lane:null}).get(t);const b=e.run,len=Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1]);let o=S.get(b);if(!o)S.set(b,o={b,l:beside(e),w:0,to:new Map()});o.w+=len*o.l.length});
  const whole=new Map();edges.forEach(e=>{whole.set(e.sec,(whole.get(e.sec)||0)+Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1]));S.get(e.run).sec=e.sec});
  const bends=[];joins.forEach(j=>{const a=S.get(j.e.run),c=S.get(j.f.run);if(a===c||!on[modeOf(j.s)])return;
   // sg=-1: Die Bündel sind gegeneinander gerichtet (Ring aus S1 und S8), links ist dort rechts
-  const sg=j.ee===j.fe?-1:1,cos=cosOf(j)*sg,link=(x,y,k)=>{const o=x.to.get(y);if(!o||o.k<k)x.to.set(y,{k:Math.max(k,o?o.k:0),sg})};
+  const c0=cosOf(j)*(j.ee===j.fe?-1:1),turn=c0<-.995,sg=(j.ee===j.fe?-1:1)*(turn?-1:1),cos=turn?1:c0,link=(x,y,k)=>{const o=x.to.get(y);if(!o||o.k<k)x.to.set(y,{k:Math.max(k,o?o.k:0),sg})};
   // im Bogen darf neu verteilt werden; nur ein kurzes Stück einer einzelnen Tram (Schleife der 20) behält auch dort seine Spur
   if(cos<.995){if(cos>.7)bends.push([a,c,sg]);return}
   link(a,c,1);link(c,a,1)});
@@ -287,7 +289,7 @@ function span(h){let e=null,l=[];h.e.forEach(k=>{const x=edges.get(k),n=beside(x
  // auf der anderen Seite des Halts können andere Linien weiterfahren
  h.e.forEach(k=>{const x=edges.get(k);if(x===e||!x.run.lane)return;const M=Math.hypot(x.q[0]-x.p[0],x.q[1]-x.p[1])||1,c=((x.q[0]-x.p[0])*(e.q[0]-e.p[0])+(x.q[1]-x.p[1])*(e.q[1]-e.p[1]))/L/M;if(Math.abs(c)>.995)beside(x).forEach(s=>{if(h.s.has(s))v.push(Math.sign(c)*(x.run.lane.get(s)||0))})});return{lo:Math.min(...v),hi:Math.max(...v),n:new Set(v.map(x=>x.toFixed(2))).size,nx:-(e.q[1]-e.p[1])/L,ny:(e.q[0]-e.p[0])/L}}
 // Liniennummern stehen in der Linie, längs zur Strecke; Schilder sind allein den Fahrzeugen vorbehalten (Wunsch des Nutzers). Je Linie zuerst an den Enden, dann in Abständen; nie übereinander
-function labels(segs,boxes,b,w,cross,stops){const by=new Map(),out=[],fs=Math.max(9,Math.min(10.5,w*.95)),h=Math.max(fs+1,w),gap=2*Math.max(1.6,Math.min(6,detail()*40)),step=300,ends=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[]).get(g.s)).push(g)});
+function labels(segs,boxes,b,w,cross,stops,big){const by=new Map(),out=[],fs=Math.max(9,Math.min(10.5,w*.95)),h=Math.max(fs+1,w),gap=2*Math.max(1.6,Math.min(6,detail()*40)),step=300,ends=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[]).get(g.s)).push(g)});
  joins.forEach(j=>[[j.e,j.ee],[j.f,j.fe]].forEach(([e,k])=>ends.set(j.s+'@'+e.k+'#'+k,1)));
  const todo=[...by].map(([s,l])=>{const c=[];l.forEach(g=>{const end=!ends.has(g.s+'@'+g.e.k+'#0')||!ends.has(g.s+'@'+g.e.k+'#1'),n=g.len>90?Math.max(3,Math.round(g.len/150)):1;b.font='800 '+fs+'px Raleway,system-ui,sans-serif';
    for(let i=0;i<n;i++){const t=(i+.5)/n;c.push({x:g.a[0]+(g.b[0]-g.a[0])*t,y:g.a[1]+(g.b[1]-g.a[1])*t,g,end,m:Math.abs(t-.5)})}});c.sort((p,q)=>q.end-p.end||q.g.len-p.g.len||p.m-q.m);return{s,c,at:[],i:0}}).sort((p,q)=>ORDER[modeOf(q.s)]-ORDER[modeOf(p.s)]||p.c.length-q.c.length);
@@ -299,7 +301,7 @@ function labels(segs,boxes,b,w,cross,stops){const by=new Map(),out=[],fs=Math.ma
    // zwischen zwei Halte soll sie passen; ist überall zu wenig Platz, darf eine je Linie über einen Halt reichen
    if(tw+gap>p.g.len&&!p.late){p.late=true;o.c.push(p);continue}if(p.late&&(view==='nacht'?tw>p.g.len*6:o.at.length||tw>p.g.len*2.6))continue;
    const ux=(p.g.b[0]-p.g.a[0])/p.g.len,uy=(p.g.b[1]-p.g.a[1])/p.g.len,k=[];for(let i=0,m=Math.ceil(tw/h);i<=m;i++){const d=(i/m-.5)*(tw-h*.8);k.push([p.x+ux*d-h/2,p.y+uy*d-h/2,p.x+ux*d+h/2,p.y+uy*d+h/2])}
-   if(k.some(q=>boxes.hit(q)))continue;
+   if(k.some(q=>boxes.hit(q)||view==='bahn'&&isTram(o.s)&&big.hit(q)))continue;                    // Tramnummern nie auf einem Bahnhof
    // nicht auf Halte und nicht dorthin, wo eine andere Linie quert
    if(!p.late&&k.some(q=>stops.hit(q)||view!=='bus'&&cross(q,g=>Math.abs((g.b[0]-g.a[0])*uy-(g.b[1]-g.a[1])*ux)>.2*g.len)))continue;k.forEach(q=>boxes.add(q));o.at.push([p.x,p.y,me]);let a=Math.atan2(uy,ux);if(a>1.5||a<-1.6)a+=Math.PI;out.push({x:p.x,y:p.y,t:l[0],s:o.s,w:tw,a,fs});more=true;break}}}
  return out}
@@ -322,9 +324,9 @@ let netNo=0,fontOk=0,text={};
 function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&detail()<.05,netNo,fontOk].join('|');if(text.key===key)return text;const segs=[];
  edges.forEach(e=>{const x1=e.p[0]*scale,y1=e.p[1]*scale,x2=e.q[0]*scale,y2=e.q[1]*scale,len=Math.hypot(x2-x1,y2-y1);if(len<.01)return;const ux=(x2-x1)/len,uy=(y2-y1)/len;
   beside(e).forEach(s=>{const o=shift(e,s);segs.push({s,e,len,a:[x1-uy*o,y1+ux*o],b:[x2-uy*o,y2+ux*o]})})});
- const boxes=taken(),cross=crossing(segs),stops=taken(),rs=Math.max(1.6,Math.min(6,detail()*40));
- vis.forEach(h=>{if(detail()<dotAt[rank(h)])return;const v=span(h);for(let i=v.lo;i<=v.hi+.01;i++){const x=h.xy[0]*scale+v.nx*i*(w+.6),y=h.xy[1]*scale+v.ny*i*(w+.6);stops.add([x-rs,y-rs,x+rs,y+rs])}});
- const tags=view==='bus'&&cars&&detail()<.05?[]:labels(segs,boxes,b,w,cross,stops),named=new Set(),names=[];b.font='600 12px Raleway,system-ui,sans-serif';
+ const boxes=taken(),cross=crossing(segs),stops=taken(),big=taken(),rs=Math.max(1.6,Math.min(6,detail()*40));
+ vis.forEach(h=>{if(detail()<dotAt[rank(h)])return;const v=span(h);for(let i=v.lo;i<=v.hi+.01;i++){const x=h.xy[0]*scale+v.nx*i*(w+.6),y=h.xy[1]*scale+v.ny*i*(w+.6);const q=[x-rs,y-rs,x+rs,y+rs];stops.add(q);if(!rank(h))big.add(q)}});
+ const tags=view==='bus'&&cars&&detail()<.05?[]:labels(segs,boxes,b,w,cross,stops,big),named=new Set(),names=[];b.font='600 12px Raleway,system-ui,sans-serif';
  vis.forEach(h=>{const rk=rank(h);if(detail()<(rk===3?.03:rk===2?.14:rk?(on[0]||on[1]?.14:.05):h.n>=6||solo()?.012:.028))return;if((on[0]||view!=='bahn')&&/^Hauptbahnhof \(U/.test(D.halte[h.i][0]))return;const x0=h.xy[0]*scale,y0=h.xy[1]*scale;
   const spot=x0.toFixed()+'|'+y0.toFixed();if(named.has(spot)||named.has(h.i))return;named.add(spot);        // Hbf und Hauptbahnhof (U) liegen im Plan übereinander
 

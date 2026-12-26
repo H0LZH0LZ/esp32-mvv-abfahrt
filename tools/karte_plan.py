@@ -22,7 +22,7 @@ Donnersbergerbrücke -8 0; . -9.6 1.6; Heimeranplatz -9.6 4; Harras -9.6 9; Mitt
 Leuchtenbergring 8.5 0; . 11 -2.5; Daglfing 11 -5; Englschalking; Johanneskirchen; Unterföhring; Ismaning; Hallbergmoos 11 -19; . 11 -21; Flughafen, Besucherpark 13 -23
 Berg am Laim 11 0; . 15 -4; Riem 17 -4; Feldkirchen; Heimstetten; Grub; Poing; . 30 -4; Markt Schwaben 32 -6; Ottenhofen; St. Koloman; Aufhausen; Altenerding; Erding 32 -18
 Berg am Laim 11 0; . 15 0; Trudering 18 3; Gronsdorf 20.5 5.5; . 22 7; Haar 24 7; Vaterstetten 27 7; Baldham 30 7; Zorneding 33 7; . 35 7; . 36 8; Eglharting 36 10; Kirchseeon 36 14; Grafing-Bahnhof 36 18; . 36 20; . 37 21; Grafing Stadt 39 21; . 41 21; . 42 20; Ebersberg 42 17
-Ostbahnhof 6 0; . 7 1; . 8 2; St.-Martin-Straße 8 4; Giesing 8 6; . 8 10; Perlach 11 13; . 13 15; Neuperlach Süd 14 16; Neubiberg; Ottobrunn; Hohenbrunn; Wächterhof; Höhenkirchen-Siegertsbrunn; Dürrnhaar; Aying; Peiß; Großhelfendorf; Kreuzstraße 14 38
+Ostbahnhof 6 0; . 5.6 0; . 4.1 1.5; . 4.1 2.1; St.-Martin-Straße 6 4; Giesing 8 6; . 8 10; Perlach 11 13; . 13 15; Neuperlach Süd 14 16; Neubiberg; Ottobrunn; Hohenbrunn; Wächterhof; Höhenkirchen-Siegertsbrunn; Dürrnhaar; Aying; Peiß; Großhelfendorf; Kreuzstraße 14 38
 Giesing 8 6; . 8 10; Fasangarten 8 12; Fasanenpark; Unterhaching; Taufkirchen; Furth; Deisenhofen; Sauerlach; Otterfing; Holzkirchen 8 34
 Solln -9.6 15.8; . 0.35 25.75; Deisenhofen 8 25.75
 Kreuzstraße 14 38; . 10 34; Holzkirchen 8 34
@@ -183,7 +183,7 @@ TRAM = """
 19: Riedenburger Straße 9 -1; . 10.4 -1; . 11 -0.4; Berg am Laim 11 0
 19: Grillparzerstraße 6.6 -1; . 7.6 0; Haidenauplatz 7.6 0.9
 27: Fraunhoferstraße 0.4 3.6; . 1.8 5; Eduard-Schmid-Straße 2.3 5
-25: Max-Weber-Platz 3.2 -1; Max-Weber-Platz (Johannispl.) 3.8 -1; . 4.2 -1; . 4.7 -0.5; Wörthstraße 4.7 -0.4; . 4.7 0.5; Rosenheimer Platz 4.7 0.9; Regerplatz; Carl-Amery-Platz 4.7 3.6; . 4.7 4.8; Ostfriedhof 4.5 5; Silberhornstraße 3.5 6; Tegernseer Landstraße; Wettersteinplatz 0.75 8.75; Kurzstraße; Südtiroler Straße; Tiroler Platz; Authariplatz; Theodolindenplatz; Klinikum Harlaching; Menterschwaige; Großhesseloher Brücke; Schilcherweg; Grünwald, Bavariafilmplatz; Grünwald, Robert-Koch-Straße; Grünwald, Parkplatz; Grünwald, Ludwig-Thoma-Straße; Grünwald, Derbolfinger Pl. -7.5 17
+25: Max-Weber-Platz 3.2 -1; Max-Weber-Platz (Johannispl.) 3.8 -1; . 4.2 -1; . 4.7 -0.5; Wörthstraße 4.7 -0.4; . 4.7 0.5; Rosenheimer Platz 4.7 1.7; Regerplatz 4.7 3.3; Carl-Amery-Platz 4.7 4.1; . 4.7 4.8; Ostfriedhof 4.5 5; Silberhornstraße 3.5 6; Tegernseer Landstraße; Wettersteinplatz 0.75 8.75; Kurzstraße; Südtiroler Straße; Tiroler Platz; Authariplatz; Theodolindenplatz; Klinikum Harlaching; Menterschwaige; Großhesseloher Brücke; Schilcherweg; Grünwald, Bavariafilmplatz; Grünwald, Robert-Koch-Straße; Grünwald, Parkplatz; Grünwald, Ludwig-Thoma-Straße; Grünwald, Derbolfinger Pl. -7.5 17
 """
 
 
