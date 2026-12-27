@@ -300,7 +300,7 @@ function lanes(){laneKey=JSON.stringify(on);const S=new Map(),up=new Map(),root=
 const rank=h=>[0,1,4,9].some(m=>h.m.has(m)&&(on[m]||!solo()&&(m<2||m===4&&view!=='bahn')&&under(m)))?0:h.m.has(2)&&on[2]?1:town(h)?3:2,dotAt=[0,.045,.07,.018],
  // Bus- und Nachtkarte außerhalb von Zone M: Ein Ort erscheint, sobald der nächste wichtigere weit genug weg ist (h.far). So stehen in der
  // Übersicht nur die wichtigen Städte, die übrigen kommen beim Hineinzoomen dazu (Wunsch des Nutzers)
- outer=h=>h.far!==undefined,seen=h=>outer(h)?h.far*scale>=26||detail()>=.12:detail()>=(!rank(h)&&h.imp!==undefined?.022:dotAt[rank(h)]),titled=h=>h.far*scale>=58||detail()>=.12,town=h=>D.halte[h.i][1]===1;
+ outer=h=>h.far!==undefined,seen=h=>outer(h)?h.far*scale>=26||detail()>=.12:detail()>=(!rank(h)&&h.imp!==undefined?.014:dotAt[rank(h)]),titled=h=>h.far*scale>=58||detail()>=.12,town=h=>D.halte[h.i][1]===1;
 // Isar und Seen, selbst entworfen und nur zur Orientierung: Fluss als Weg, Seen als [links, oben, rechts, unten, Name]
 const ISAR=[[44,-25.5],[10,-25.5],[8.5,-24],[8.5,-21],[5.5,-18],[5.5,-9.9],[2.6,-7],[2.6,3.4],[-7.95,13.95],[-7.95,41],[-5,44],[-5,57]];
 const LAKES=[[-40.2,20,-37.2,38.5,'Ammersee'],[-18.2,25.5,-14.4,37.5,'Starnberger See'],[-26,46.5,-22,50.5,'Staffelsee'],[-16,55,-12,58.5,'Kochelsee'],[4,50.5,7,56,'Tegernsee'],[19,50.5,22.5,53.5,'Schliersee'],[60.5,21.5,68.5,28.5,'Chiemsee'],[-56,48,-52.5,56,'Forggensee']];
@@ -319,9 +319,11 @@ function span(h){let e=null,l=[];h.e.forEach(k=>{const x=edges.get(k),n=beside(x
  // auf der anderen Seite des Halts können andere Linien weiterfahren
  h.e.forEach(k=>{const x=edges.get(k);if(x===e||!x.run.lane)return;const M=Math.hypot(x.q[0]-x.p[0],x.q[1]-x.p[1])||1,c=((x.q[0]-x.p[0])*(e.q[0]-e.p[0])+(x.q[1]-x.p[1])*(e.q[1]-e.p[1]))/L/M;if(Math.abs(c)>.995)beside(x).forEach(s=>{if(h.s.has(s))v.push(Math.sign(c)*(x.run.lane.get(s)||0))})});return{lo:Math.min(...v),hi:Math.max(...v),n:new Set(v.map(x=>x.toFixed(2))).size,nx:-(e.q[1]-e.p[1])/L,ny:(e.q[0]-e.p[0])/L}}
 // Liniennummern stehen in der Linie, längs zur Strecke; Schilder sind allein den Fahrzeugen vorbehalten (Wunsch des Nutzers). Je Linie zuerst an den Enden, dann in Abständen; nie übereinander
+// Enden von Teilstücken, an denen die Linie einen Bogen macht
+function bentEnds(){const bent=new Set();joins.forEach(j=>{const x=j.e.q[0]-j.e.p[0],y=j.e.q[1]-j.e.p[1],z=j.f.q[0]-j.f.p[0],t=j.f.q[1]-j.f.p[1];if(Math.abs(x*t-y*z)>.05*Math.hypot(x,y)*Math.hypot(z,t)){bent.add(j.s+'@'+j.e.k+'#'+j.ee);bent.add(j.s+'@'+j.f.k+'#'+j.fe)}});return bent}
 function labels(segs,boxes,b,w,cross,stops,big){const by=new Map(),out=[],fs=Math.max(9,Math.min(10.5,w*.95)),h=Math.max(fs+1,w),gap=2*Math.max(1.6,Math.min(6,detail()*40)),step=300,ends=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[]).get(g.s)).push(g)});
  joins.forEach(j=>[[j.e,j.ee],[j.f,j.fe]].forEach(([e,k])=>ends.set(j.s+'@'+e.k+'#'+k,1)));
- const bent=new Set();joins.forEach(j=>{const x=j.e.q[0]-j.e.p[0],y=j.e.q[1]-j.e.p[1],z=j.f.q[0]-j.f.p[0],t=j.f.q[1]-j.f.p[1];if(Math.abs(x*t-y*z)>.05*Math.hypot(x,y)*Math.hypot(z,t)){bent.add(j.s+'@'+j.e.k+'#'+j.ee);bent.add(j.s+'@'+j.f.k+'#'+j.fe)}});
+ const bent=bentEnds();
  const todo=[...by].map(([s,l])=>{const c=[];l.forEach(g=>{const end=!ends.has(g.s+'@'+g.e.k+'#0')||!ends.has(g.s+'@'+g.e.k+'#1'),n=g.len>90?Math.max(3,Math.round(g.len/150)):1;b.font='800 '+fs+'px Raleway,system-ui,sans-serif';
    // in Bögen steht keine Nummer
    const cut=Math.min(22,g.len*.3),lo=bent.has(g.s+'@'+g.e.k+'#0')?cut:0,hi=g.len-(bent.has(g.s+'@'+g.e.k+'#1')?cut:0);
@@ -330,13 +332,17 @@ function labels(segs,boxes,b,w,cross,stops,big){const by=new Map(),out=[],fs=Mat
  for(let more=true;more;){more=false;for(const o of todo){while(o.i<o.c.length){const p=o.c[o.i++],bus=MODE[o.s]&&o.s!=='R',me=bus?[...p.g.e.n.get(o.s)]:0;
    // auf einem gemeinsamen Strich zählt, ob die Linien des Teilstücks in der Nähe schon stehen
    if(o.at.some(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<(bus?me.every(x=>q[2].includes(x))?step:60:step)))continue;
-   const n=[...p.g.e.n.get(o.s)].map(i=>D.linien[i][0]).sort((x,y)=>x.localeCompare(y,'de',{numeric:true})),l=MODE[o.s]?['',...D.linien[n.length&&[...p.g.e.n.get(o.s)][0]].slice(1)]:[...D.linien[o.s]];if(o.s==='R')l.splice(1,4,4,'36387D','36387D','FFFFFF');l[0]=o.s==='R'&&n.length>4?'R':MODE[o.s]&&o.s!=='R'?n.slice(0,3).join(' ')+(n.length>3?' +'+(n.length-3):''):n.map((x,i)=>i?'/'+(n[i-1].slice(0,2)===x.slice(0,2)?x.replace(/^\D+/,''):x):x).join('');const tw=b.measureText(l[0]).width+4;
+   const n=[...p.g.e.n.get(o.s)].map(i=>D.linien[i][0]).sort((x,y)=>x.localeCompare(y,'de',{numeric:true})),l=MODE[o.s]?['',...D.linien[n.length&&[...p.g.e.n.get(o.s)][0]].slice(1)]:[...D.linien[o.s]];if(o.s==='R')l.splice(1,4,4,'36387D','36387D','FFFFFF');l[0]=o.s==='R'&&n.length>4?'R':MODE[o.s]&&o.s!=='R'?n.join(' '):n.map((x,i)=>i?'/'+(n[i-1].slice(0,2)===x.slice(0,2)?x.replace(/^\D+/,''):x):x).join('');let tw=b.measureText(l[0]).width+4,rows=[l[0]],z=fs;
+   // Viele Buslinien: alle ausschreiben, dafür kleiner und notfalls in mehreren Zeilen (Wunsch des Nutzers, kein „+1“)
+   if(bus&&n.length>1){const room=p.use-gap,put=(k,f)=>{const c=Math.ceil(n.length/k);rows=[];for(let i=0;i<n.length;i+=c)rows.push(n.slice(i,i+c).join(' '));z=f;tw=Math.max(...rows.map(t=>b.measureText(t).width))*f/fs+4};
+    for(const [k,f] of [[1,fs],[1,8.5],[2,8.5],[3,8],[4,8]]){if(k>1&&n.length<k*2-1)break;put(k,f);if(tw<=room)break}}
+   const deep=rows.length>1?rows.length*z*1.02+2:0;
    // zwischen zwei Halte soll sie passen; ist überall zu wenig Platz, darf eine je Linie über einen Halt reichen
    if(tw+gap>p.use&&!p.late){p.late=true;o.c.push(p);continue}if(p.late&&(view==='nacht'?tw>p.g.len*6:o.at.length||tw>p.g.len*2.6))continue;
-   const ux=(p.g.b[0]-p.g.a[0])/p.g.len,uy=(p.g.b[1]-p.g.a[1])/p.g.len,k=[];for(let i=0,m=Math.ceil(tw/h);i<=m;i++){const d=(i/m-.5)*(tw-h*.8);k.push([p.x+ux*d-h/2,p.y+uy*d-h/2,p.x+ux*d+h/2,p.y+uy*d+h/2])}
+   const ux=(p.g.b[0]-p.g.a[0])/p.g.len,uy=(p.g.b[1]-p.g.a[1])/p.g.len,k=[];const hh=Math.max(h,deep);for(let i=0,m=Math.ceil(tw/hh);i<=m;i++){const d=m?(i/m-.5)*Math.max(0,tw-hh*.8):0;k.push([p.x+ux*d-hh/2,p.y+uy*d-hh/2,p.x+ux*d+hh/2,p.y+uy*d+hh/2])}
    if(k.some(q=>boxes.hit(q)||view==='bahn'&&isTram(o.s)&&big.hit(q)))continue;                    // Tramnummern nie auf einem Bahnhof
    // nicht auf Halte und nicht dorthin, wo eine andere Linie quert
-   if(!p.late&&k.some(q=>stops.hit(q)||view!=='bus'&&cross(q,g=>Math.abs((g.b[0]-g.a[0])*uy-(g.b[1]-g.a[1])*ux)>.2*g.len)))continue;k.forEach(q=>boxes.add(q));o.at.push([p.x,p.y,me]);let a=Math.atan2(uy,ux);if(a>1.5||a<-1.6)a+=Math.PI;out.push({x:p.x,y:p.y,t:l[0],s:o.s,w:tw,a,fs});more=true;break}}}
+   if(!p.late&&k.some(q=>stops.hit(q)||view!=='bus'&&cross(q,g=>Math.abs((g.b[0]-g.a[0])*uy-(g.b[1]-g.a[1])*ux)>.2*g.len)))continue;k.forEach(q=>boxes.add(q));o.at.push([p.x,p.y,me]);let a=Math.atan2(uy,ux);if(a>1.5||a<-1.6)a+=Math.PI;out.push({x:p.x,y:p.y,t:l[0],s:o.s,w:tw,a,fs:z,rows,deep});more=true;break}}}
  return out}
 // Belegte Rechtecke in Kacheln
 function taken(){const Z=120,G=new Map(),cells=(k,f)=>{for(let x=Math.floor(k[0]/Z);x<=Math.floor(k[2]/Z);x++)for(let y=Math.floor(k[1]/Z);y<=Math.floor(k[3]/Z);y++)if(f(x+'|'+y))return true;return false};
@@ -346,11 +352,13 @@ function crossing(segs){const Z=80,grid=new Map();segs.forEach(g=>{const n=Math.
  return(k,f)=>{const hit=new Set();for(let x=Math.floor(k[0]/Z);x<=Math.floor(k[2]/Z);x++)for(let y=Math.floor(k[1]/Z);y<=Math.floor(k[3]/Z);y++)(grid.get(x+'|'+y)||[]).forEach(g=>{if(hit.has(g))return;
   let a=0,b=1;const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1];for(const[p,q]of[[-dx,g.a[0]-k[0]],[dx,k[2]-g.a[0]],[-dy,g.a[1]-k[1]],[dy,k[3]-g.a[1]]]){if(!p){if(q<0)return;continue}const t=q/p;if(p<0)a=Math.max(a,t);else b=Math.min(b,t)}if(a<b)hit.add(g)});return f?[...hit].filter(f).length:hit.size}}
 // Nummer in der Linie: Sie unterbricht den Strich und steht in dessen Farbe (Wunsch des Nutzers, bei allen Linien gleich)
-function inline(b,x,y,p,w){const md=modeOf(p.s),k=stroke(p.s).slice(1),c=k.length===3?[...k].map(v=>v+v).join(''):k,lum=luma(c),lh=w*(isBus(md)?.85:md===2||md===7?TRAM_W:1),f=lum>120&&!C.dark?.62:1;
- b.save();b.translate(x,y);b.rotate(p.a);b.font='800 '+p.fs+'px Raleway,system-ui,sans-serif';b.fillStyle=C.bg;b.fillRect(-p.w/2,-lh/2-.6,p.w,lh+1.2);
+const ink=s=>{const k=stroke(s).slice(1),c=k.length===3?[...k].map(v=>v+v).join(''):k,lum=luma(c),f=lum>120&&!C.dark?.62:1;return C.dark&&lum<95?mix(c,.4):'rgb('+[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)*f|0)+')'},
+ thick=(s,w)=>{const md=modeOf(s);return w*(isBus(md)?.85:md===2||md===7?TRAM_W:1)};
+function inline(b,x,y,p,w){const lh=thick(p.s,w);
+ b.save();b.translate(x,y);b.rotate(p.a);b.font='800 '+p.fs+'px Raleway,system-ui,sans-serif';b.fillStyle=C.bg;{const d=Math.max(lh+1.2,p.deep||0);b.fillRect(-p.w/2,-d/2,p.w,d)}
  // Rand nur bei dünnen Strichen, bei dicken liefe er in die Nachbarlinie
- if(lh<p.fs*.85){b.lineJoin='round';b.lineWidth=2.5;b.strokeStyle=C.bg;b.strokeText(p.t,0,.6)}
- b.fillStyle=C.dark&&lum<95?mix(c,.4):'rgb('+[0,2,4].map(i=>parseInt(c.slice(i,i+2),16)*f|0)+')';b.fillText(p.t,0,.6);b.restore()}
+ if(lh<p.fs*.85){b.lineJoin='round';b.lineWidth=2.5;b.strokeStyle=C.bg;if(!p.deep)b.strokeText(p.t,0,.6)}
+ b.fillStyle=ink(p.s);p.rows.forEach((t,i)=>b.fillText(t,0,.6+(i-(p.rows.length-1)/2)*p.fs*1.02));b.restore()}
 // Liniennummern und Namen für die ganze Karte in dieser Vergrößerung, in Bildpunkten ab der Kartenmitte. Sie hängen nicht vom
 // Ausschnitt ab, darum bleiben sie beim Verschieben stehen
 let netNo=0,fontOk=0,text={};
@@ -360,16 +368,12 @@ function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&d
  const boxes=taken(),cross=crossing(segs),stops=taken(),big=taken(),rs=Math.max(1.6,Math.min(6,detail()*40));
  vis.forEach(h=>{if(!seen(h))return;const v=span(h);for(let i=v.lo;i<=v.hi+.01;i++){const x=h.xy[0]*scale+v.nx*i*(w+.6),y=h.xy[1]*scale+v.ny*i*(w+.6);const q=[x-rs,y-rs,x+rs,y+rs];stops.add(q);if(!rank(h))big.add(q)}});
  const tags=view==='bus'&&cars&&detail()<.05?[]:labels(segs,boxes,b,w,cross,stops,big),named=new Set(),names=[],arrows=[];
- // Pfeile in Schleifen, die nur in einer Richtung befahren werden
- if(detail()>=.05)segs.forEach(g=>{const d=g.e.way&&g.e.way.get(g.s);if(!d||g.len<20)return;const ux=(g.b[0]-g.a[0])/g.len,uy=(g.b[1]-g.a[1])/g.len,n=Math.max(1,Math.floor(g.len/130));
-  for(let i=0;i<n;i++)for(const v of [.5,.35,.65]){const t=(i+v)/n,x=g.a[0]+ux*g.len*t,y=g.a[1]+uy*g.len*t,k=[x-6,y-6,x+6,y+6];if(boxes.hit(k)||stops.hit(k)||arrows.some(q=>q.s===g.s&&Math.hypot(q.x-x,q.y-y)<48))continue;
-   boxes.add(k);arrows.push({x,y,s:g.s,a:Math.atan2(uy*d*g.e.f,ux*d*g.e.f)});break}});
  b.font='600 12px Raleway,system-ui,sans-serif';
- const show=vis.filter(h=>{const rk=rank(h);return outer(h)?titled(h):!(detail()<(rk===3?.03:rk===2?.14:rk?(on[0]||on[1]?.14:.05):h.n>=6||solo()?.012:.028)||(on[0]||view!=='bahn')&&/^Hauptbahnhof \(U/.test(D.halte[h.i][0]))}),size=new Map(),width=t=>size.get(t)||size.set(t,b.measureText(t).width).get(t);
+ const show=vis.filter(h=>{const rk=rank(h);if((view==='bus'||view==='nacht')&&!seen(h))return false;return outer(h)?titled(h):!(detail()<(rk===3?.03:rk===2?.14:rk?(on[0]||on[1]?.14:.05):h.n>=6||solo()?.012:.028)||(on[0]||view!=='bahn')&&/^Hauptbahnhof \(U/.test(D.halte[h.i][0]))}),size=new Map(),width=t=>size.get(t)||size.set(t,b.measureText(t).width).get(t);
  if(view==='bus'||view==='nacht')show.sort((x,y)=>y.imp-x.imp);
  // Halte einer geraden Strecke bilden eine Reihe: Alle Namen auf derselben Seite, mittig am Halt (Wunsch des Nutzers)
  // In der weitesten Ansicht steht für die ganze Stadt nur ein Name
- const city=(view==='bus'||view==='nacht')&&detail()<.022&&hubs.find(h=>D.halte[h.i][0]==='Marienplatz');if(city){const t=T('München','Munich'),tw=width(t),x=city.xy[0]*scale-tw/2,y=city.xy[1]*scale;boxes.add([x-3,y-8,x+tw+3,y+8]);names.push({main:true,t,x,y,w:tw,f:1.15,ls:[{t,x:-tw*.075,y:0}]})}
+ const city=(view==='bus'||view==='nacht')&&detail()<.014&&hubs.find(h=>D.halte[h.i][0]==='Marienplatz');if(city){const t=T('München','Munich'),tw=width(t),x=city.xy[0]*scale-tw/2,y=city.xy[1]*scale;boxes.add([x-3,y-8,x+tw+3,y+8]);names.push({main:true,t,x,y,w:tw,f:1.15,ls:[{t,x:-tw*.075,y:0}]})}
  const inside=new Set(show),info=new Map(),up=new Map(show.map(h=>[h,h])),root=h=>{while(up.get(h)!==h)h=up.get(h);return h},active=m=>on[m]||(m<2||m===4&&view!=='bahn')&&under(m);
  show.forEach(h=>{const v=span(h),near=[0,0,0,0];h.nb.forEach((q,o)=>{if(inside.has(o)&&[...q.m].some(active))near[q.c]+=[...q.m].some(m=>m<2)?3:1});let c=v.n?course(v.ny,-v.nx):-1;if(c<0||!near[c])c=near.indexOf(Math.max(...near));
   info.set(h,{v,c:near[c]?c:-1,t:D.halte[h.i][0].replace(/^München /,'').replace(/ \(.*\)$/,'').replace(/^.*, /,'')})});
@@ -399,6 +403,10 @@ function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&d
    if((!best||best.n>=limit)&&new Set([...h.nb.values()].filter(x=>[...x.m].some(active)).map(x=>x.c)).size>1&&h.n>=2.5)look(all,q.ls,q.f)}else look(all,[q.t],1);
   // lieber erst beim Hineinzoomen als quer über Linien und Halte
   if(best&&best.n<limit){boxes.add(best.k);named.add(h.i);names.push({main:view!=='bahn'&&!solo()&&h.m.has(4)&&!h.m.has(0)&&!h.m.has(1),t:q.t,x:best.x,y:best.y,w:best.w,f:best.f,ls:best.ls.map((t,i)=>({t,x:(best.w-width(t)*best.f)*(best.fx>0?0:best.fx<0?1:.5),y:(i-(best.ls.length-1)/2)*13*best.f}))})}});
+ // Pfeile in Schleifen, die nur in einer Richtung befahren werden: zuletzt und nur, wo nichts anderes liegt, denn sie sind Nebensache (Wunsch des Nutzers)
+ if(detail()>=.05){const bent=bentEnds();segs.forEach(g=>{const d=g.e.way&&g.e.way.get(g.s);if(!d)return;const ux=(g.b[0]-g.a[0])/g.len,uy=(g.b[1]-g.a[1])/g.len,cut=Math.min(26,g.len*.35),lo=bent.has(g.s+'@'+g.e.k+'#0')?cut:0,hi=g.len-(bent.has(g.s+'@'+g.e.k+'#1')?cut:0),n=Math.max(1,Math.floor((hi-lo)/130)),q=Math.max(4,thick(g.s,w)/2)+1.5;
+  if(hi-lo<16)return;for(let i=0;i<n;i++)for(const v of [.5,.35,.65,.2,.8]){const t=lo+(hi-lo)*(i+v)/n,x=g.a[0]+ux*t,y=g.a[1]+uy*t,k=[x-7,y-7,x+7,y+7];
+   if(boxes.hit(k)||stops.hit(k)||cross([x-q,y-q,x+q,y+q],o=>o.s!==g.s)||arrows.some(p=>p.s===g.s&&Math.hypot(p.x-x,p.y-y)<48))continue;boxes.add(k);arrows.push({x,y,s:g.s,a:Math.atan2(uy*d*g.e.f,ux*d*g.e.f)});break}})}
  return text={key,tags,names,arrows}}
 // Die U5 nach Pasing setzt in der Spur der fertigen U5 an, damit der Strich am Laimer Platz durchläuft
 function ahead(h,w){if(h&&!(h.no==='U5'&&!h.e.length))return[0,0];const o=ohne.find(soon),l=o&&D.linien.findIndex(x=>x[0]==='U5'&&x[1]===1),x=o&&hubs.find(q=>q.i===o.h[0]&&q.e.length);if(!x||!on[1])return[0,0];
@@ -499,13 +507,15 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
   if(M&&mine.length&&mine.every(q=>M.get(q))){const m=mine.map(q=>M.get(q));let best=[0,m[0],m[0]];m.forEach(p=>m.forEach(q=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>best[0])best=[d,p,q]}));
    const[d,p,q]=best;if(!d||m.every(t=>Math.abs((t[0]-p[0])*(q[1]-p[1])-(t[1]-p[1])*(q[0]-p[0]))/d<4)){from=p;to=q}}
   pills.push({h,from,to,r})});
+ // Fahrtrichtung in Schleifen: wie die Nummern in der Linie und in ihrer Farbe (Wunsch des Nutzers)
+ layoutText(b,vis,w).arrows.forEach(p=>{const x=p.x+W/2-cx*scale,y=p.y+H/2-cy*scale;if(x<-9||x>W+9||y<-9||y>H+9)return;const h=thick(p.s,w),r=Math.max(3.6,h/2);b.save();b.translate(x,y);b.rotate(p.a);b.fillStyle=C.bg;b.fillRect(-r-2.5,-h/2-.6,2*r+5,h+1.2);
+  b.beginPath();b.moveTo(r,0);b.lineTo(-r,-r);b.lineTo(-r,r);b.closePath();if(h<2*r){b.lineJoin='round';b.lineWidth=2.5;b.strokeStyle=C.bg;b.stroke()}b.fillStyle=ink(p.s);b.fill();b.restore()});
  gangways(b,pills);
  pills.forEach(({h,from,to,r})=>[[C.fg,2*r+2.4],[C.card,2*r]].forEach(([c,z])=>{b.beginPath();b.moveTo(...from);b.lineTo(to[0]+.01,to[1]);b.strokeStyle=c;b.lineWidth=z;b.stroke()}));
  const tx=layoutText(b,vis,w),ox=W/2-cx*scale,oy=H/2-cy*scale;b.textAlign='center';b.textBaseline='middle';
  tx.tags.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x>-90&&x<W+90&&y>-90&&y<H+90)inline(b,x,y,p,w)});
  b.font='600 12px Raleway,system-ui,sans-serif';b.textAlign='left';b.lineJoin='round';b.lineWidth=rings?2.5:3;
- // Fahrtrichtung in Schleifen
- b.lineJoin='round';tx.arrows.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x<-9||x>W+9||y<-9||y>H+9)return;b.save();b.translate(x,y);b.rotate(p.a);b.beginPath();b.moveTo(6,0);b.lineTo(-4,-5);b.lineTo(-4,5);b.closePath();b.lineWidth=2.5;b.strokeStyle=C.bg;b.stroke();b.fillStyle=C.fg;b.fill();b.restore()});b.lineWidth=rings?2.5:3;
+b.lineJoin='round';b.lineWidth=rings?2.5:3;
  tx.names.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x>W+4||x+p.w<-4||y<-10||y>H+10)return;b.strokeStyle=rings?(C.dark?'rgba(0,0,0,.65)':'rgba(255,255,255,.75)'):C.bg;b.fillStyle=p.main?C.fg:C.mute;b.font=(p.main?'700 ':'600 ')+12*p.f+'px Raleway,system-ui,sans-serif';b.globalAlpha=.8;p.ls.forEach(l=>b.strokeText(l.t,x+l.x,y+l.y));b.globalAlpha=1;p.ls.forEach(l=>b.fillText(l.t,x+l.x,y+l.y))});dirty=false}
 
 // ---- Fahrzeuge ----

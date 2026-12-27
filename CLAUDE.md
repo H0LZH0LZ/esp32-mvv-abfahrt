@@ -39,7 +39,8 @@ Jeder Push auf `main` veröffentlicht.
   Reihenfolge: U-Bahn, S-Bahn, Tram, Regio, als Zeichen S, U, Tram, R statt Textknöpfen (Wunsch des Nutzers, nur auf
   der Karte; nachgezeichnet). Linien laufen durch und haben runde Bögen, Nummernschilder überdecken sich nie (Wunsch des Nutzers).
 - **Namen und Pfeile (Wunsch des Nutzers):** Halte einer geraden Strecke haben ihre Namen alle auf derselben Seite, waagerecht mittig am Halt; wird es eng, zweizeilig und
-  kleiner (`rows`, `SIDE` in `layoutText`). Pfeile stehen in Schleifen von Bus und Tram, die nur in einer Richtung befahren werden (`oneWay`). Auf Bus- und Nachtkarte sind alle
+  kleiner (`rows`, `SIDE` in `layoutText`). Pfeile stehen in Schleifen von Bus und Tram, die nur in einer Richtung befahren werden (`oneWay`). Sie unterbrechen die Linie und haben deren Farbe, wie die Nummern. Sie stehen nur, wo sie nichts verdecken. Buslinien auf einem Strich immer alle
+  ausschreiben, kleiner oder mehrzeilig, kein „+1“. Auf Bus- und Nachtkarte sind alle
   Bahnhöfe groß, reine Regionalbahnhöfe fett (Füssen). `make_map.py` ist mit festem Hash-Startwert wiederholbar.
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
   **Vier Karten, Auswahl im Seitenmenü** (Wunsch des Nutzers; Menü, Sprache und Darstellung wie auf der Projektseite, CSS aus `web/index.html`; das Menü beider Seiten verlinkt
