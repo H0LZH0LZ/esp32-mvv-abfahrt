@@ -36,7 +36,7 @@ main{max-width:640px;margin:0 auto;padding:calc(80px + env(safe-area-inset-top))
 @media (min-width:1000px){main{max-width:760px}}
 /* Kopfleiste über die volle Breite, Titel links, Versions-Badge */
 h1{position:fixed;inset:0 0 auto;top:env(safe-area-inset-top);z-index:22;height:64px;margin:0;display:flex;align-items:center;
- padding:0 16px 0 calc(env(safe-area-inset-left) + 68px);background:var(--card);border-bottom:1px solid var(--line);
+ padding:0 16px 0 calc(env(safe-area-inset-left) + 66px);background:var(--card);border-bottom:1px solid var(--line);
  font-size:17px;font-weight:600;letter-spacing:.01em}
 h1>span{white-space:nowrap;font-size:clamp(13px,4.4vw,17px)}
 h1 .ver{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(--rad);background:var(--acc);color:var(--accfg);font-size:12px;font-weight:600;letter-spacing:.02em;vertical-align:2px}
@@ -110,19 +110,18 @@ esp-web-install-button{display:block;margin:10px 0 14px}
 
 /* Seitenmenü */
 #menuBtn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 10px);z-index:30;width:44px;height:44px;padding:0;margin:0;
- border:0;border-radius:var(--rad);background:transparent;color:var(--fg);font:600 22px/1 var(--sans);cursor:pointer}
+ border:0;border-radius:var(--rad);background:transparent;color:var(--fg);font:400 22px/1 var(--sans);cursor:pointer}
 #menuBtn:hover{background:var(--hov)}
 #nav{position:fixed;top:0;bottom:0;left:0;z-index:40;width:min(78vw,280px);background:var(--card);border-right:1px solid var(--line);
  padding:calc(env(safe-area-inset-top) + 16px) 12px 16px calc(env(safe-area-inset-left) + 12px);transform:translateX(-105%);transition:transform .25s ease;overflow-y:auto}
 #nav.open{transform:none}
-#nav h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:4px 8px 12px}
-#nav h3.more{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-#nav a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--rad);color:var(--fg);text-decoration:none;font-weight:400}
-#nav a:hover,#nav a.cur{background:var(--hov)}#nav a.cur{color:var(--acc)}
-#nav .navopt{margin:0 12px 10px}
-#nav .navopt+h3{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-#nav label{display:block;color:var(--mute);font-size:14px;margin:0 0 6px}
-#nav select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 10px;margin-bottom:6px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2);color:var(--fg)}
+/* Das Menü ist auf Projektseite, Demo, Gerät und Fahrplankarte gleich (Wunsch des Nutzers): Maße wie in web/index.html */
+#nav h3{margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+#nav a{display:flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:var(--rad);color:var(--fg);text-decoration:none}
+#nav a:hover,#nav a.cur{background:var(--hov)}#nav a.cur{font-weight:600}
+#nav .navopt{margin:0 0 12px}
+#nav label{display:block;color:var(--mute);font-size:13px;margin:0 0 4px}
+#nav select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--rad);background:var(--card2);color:var(--fg)}
 #shade{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s}
 #shade.open{opacity:1;pointer-events:auto}
 /* Breite Bildschirme: Menü bleibt links stehen (mit ☰ einklappbar) */
@@ -138,7 +137,7 @@ esp-web-install-button{display:block;margin:10px 0 14px}
 /* Fußzeile mit Copyright, ohne eigenen Hintergrund */
 footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}
 /* Handy: Menü schließt nur über den Menüknopf oben links (✕), wie auf allen Projektseiten */
-@media (max-width:1099.98px){#menuBtn{z-index:45}#nav{padding-top:calc(env(safe-area-inset-top) + 64px)}}
+@media (max-width:1099.98px){#menuBtn{z-index:45}#menuBtn[aria-expanded=true]{background:var(--hov)}h1{z-index:44}#nav{padding-top:calc(env(safe-area-inset-top) + 76px)}}
 .lh{grid-column:1/-1;margin:10px 0 -4px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
 .board{padding:0;background:none;box-shadow:none}
 /* Anzeige im gezeichneten T-Display-S3: Das Board ist der Hintergrund, der Innenabstand legt das Bild auf die sichtbare Fläche */
@@ -167,14 +166,14 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  <a href="#technik"><span data-l="de">Technik</span><span data-l="en">How it works</span></a>
  <a href="#fehlersuche"><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></a>
  <a href="#herkunft"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span></a>
- <h3 class="more"><span data-l="de">Seiten</span><span data-l="en">Pages</span></h3>
- <a href="./" class="cur" aria-current="page"><span data-l="de">Projektseite</span><span data-l="en">Project page</span></a>
- <a href="demo/">Demo</a>
- <h3 class="more"><span data-l="de">Fahrplankarte</span><span data-l="en">Timetable map</span></h3>
+ <h3><span data-l="de">Fahrplankarte</span><span data-l="en">Timetable map</span></h3>
  <a href="karte/">U, S, Tram</a>
  <a href="karte/?karte=regio"><span data-l="de">Regio</span><span data-l="en">Regional</span></a>
  <a href="karte/?karte=nacht"><span data-l="de">Nacht</span><span data-l="en">Night</span></a>
  <a href="karte/?karte=bus">Bus</a>
+ <h3><span data-l="de">Seiten</span><span data-l="en">Pages</span></h3>
+ <a href="./" class="cur" aria-current="page"><span data-l="de">Projektseite</span><span data-l="en">Project page</span></a>
+ <a href="demo/">Demo</a>
 </nav>
 <div id="shade"></div>
 

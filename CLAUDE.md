@@ -46,8 +46,8 @@ Jeder Push auf `main` veröffentlicht.
   Läuft ohne Internet, neue Fahrplandaten kommen nur mit einem Firmware-Update. Linien sind deckend wie im amtlichen Plan, bei ausgeschalteten Zonen bleiben dünne graue Grenzen (Wünsche des Nutzers).
 - **Regiokarte ohne namenlose Punkte** (Wunsch des Nutzers): In der Übersicht nur wichtige Bahnhöfe mit Namen (`far`), die übrigen beim Hineinzoomen; Zonengrenzen dort nur M, Mitte und Rand.
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
-  **Vier Karten, Auswahl im Seitenmenü** (Wunsch des Nutzers; Menü, Sprache und Darstellung wie auf der Projektseite, CSS aus `web/index.html`; das Menü beider Seiten verlinkt
-  unter „Seiten“ Projektseite, Demo und Fahrplankarte im selben Tab) in dieser Reihenfolge (Wunsch des Nutzers;
+  **Vier Karten, Auswahl im Seitenmenü** (Wunsch des Nutzers; Menü, Sprache und Darstellung wie auf der Projektseite, CSS aus `web/index.html`; das Menü ist
+  überall gleich aufgebaut: Sprache, Darstellung, Abschnitte, Fahrplankarte, Seiten, siehe unten) in dieser Reihenfolge (Wunsch des Nutzers;
   `VIEWS` in `karte.html`): „U, S, Tram“ (Regio blass darunter), „Regio“ (`?karte=regio`, Planfarben, Start mit dem MVV-Gebiet, S-Bahn blass),
   „Nacht“ (`nacht`: Nachtbus und Nachttram), „Bus“ (`bus`: Stadt- und MetroBus 50 bis 199, ExpressBus, Umland). Bei Nacht und Bus liegt das Bahnnetz
   blass darunter. Bus zeigt Nummern erst beim Hineinzoomen. Busse stehen in `web/karte-busse.json`
@@ -121,7 +121,7 @@ Das neue Projekt bleibt trotzdem **eigenständig**: Übernommener Code wird hine
 - **Schnellstart:** zweiseitige PDFs `docs/Schnellstart.pdf` und `docs/Quick-start.pdf`, Quelle `docs/schnellstart/`, Schrift Raleway. Ändern sich Bedienung oder Einstellungen: Texte dort anpassen und `node tools/make_schnellstart.js` laufen lassen.
 - **Querformat ist Standard** (Wunsch des Nutzers): Grundeinstellung, Demo, Bilder und Anleitungen zeigen das Display quer, USB-Buchse rechts, KEY oben, BOOT unten.
 - **Board in Demo und README:** Die Demo bekommt es über `web/board.css` (nur dort, nicht in der Firmware). README-Bilder liegen mit Board in `docs/readme/`: Bild in `docs/img/` ändern, dann `python3 tools/make_board_images.py`.
-- **Menü der Einstellungsseite in allen Projekten gleich** (Wunsch des Nutzers, nur die Oszi-Uhr darf abweichen): Sprache, Darstellung, dann „Abschnitte“ mit dem Eigenen des Projekts, danach WLAN, Status, Protokoll, Zurücksetzen, zuletzt „Hilfe“ mit dem Link zur Projektseite.
+- **Menü der Einstellungsseite in allen Projekten gleich** (Wunsch des Nutzers, nur die Oszi-Uhr darf abweichen): Sprache, Darstellung, dann „Abschnitte“ mit dem Eigenen des Projekts, danach WLAN, Status, Protokoll, Zurücksetzen, zuletzt „Hilfe“ mit dem Link zur Projektseite. **Ausnahme in diesem Projekt** (Wunsch des Nutzers, 27.12.2026): Projektseite, Demo, Gerät und Fahrplankarte haben dasselbe Menü: Sprache, Darstellung, Abschnitte (nicht auf der Karte), Fahrplankarte (U, S, Tram · Regio · Nacht · Bus), Seiten (im Netz Projektseite und Demo, am Gerät Einstellungen und Projektseite) statt „Hilfe“.
 - **WLAN in allen Projekten gleich:** bis zu 8 Netze, das stärkste zuerst; ist keins erreichbar, öffnet sich das Setup-WLAN von selbst (Passwort einstellbar, das Display zeigt es). Kein Neustart nach Änderungen.
 - **Mehrere Boards im selben Netz nummerieren sich** (Wunsch des Nutzers). `names.h/.cpp` ist in allen Projekten dieselbe Datei: `<Name>-1.local`, `-2.local` …, auf `<Name>.local` hört das erste. Änderungen daran in alle Projekte übernehmen; der Test liegt in `esp32-DigitalRain-Matrix/tests/names/`.
 - **Board zeichnen:** T-Display-S3 wie auf den Produktfotos: Platine schwarz, blau ist nur der Streifen am Display. Die Zeichnung steckt als SVG in `docs/schnellstart/*.html` und als CSS-Hintergrund der Anzeige auf der Projektseite, von dort kopieren.

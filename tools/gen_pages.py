@@ -71,6 +71,8 @@ def main():
     (site / "demo").mkdir(parents=True, exist_ok=True)
     (site / "sim.js").write_text(full, encoding="utf-8")
     demo = page.replace("/*SIM*/", full).replace("/*MOCK*/", read("web/naehe.js") + read("web/mock-api.js")).replace("<!--DEMO-->", DEMO).replace('href="karte/', 'href="../karte/')
+    demo = re.sub(r"<!--SEITEN-->.*?<!--/SEITEN-->", '<h3 data-i="pages">Seiten</h3>\n<a id="proj" href="../" data-base="../" data-i="projw">Projektseite</a>\n'
+                  '<a href="./" class="cur" aria-current="page">Demo</a>\n', demo, count=1, flags=re.S)
     demo = demo.replace("<title>MVV-Abfahrtstafel</title>", "<title>MVV-Abfahrtstafel – Demo</title>")
     demo = demo.replace("</head>", "<style>\n" + read("web/board.css") + "</style></head>", 1)
     (site / "demo/index.html").write_text(demo, encoding="utf-8")

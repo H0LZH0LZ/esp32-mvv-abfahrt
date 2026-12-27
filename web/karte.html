@@ -15,7 +15,7 @@ html,body{height:100%}body{display:flex;flex-direction:column;overflow:hidden;mi
 h1{flex:none}h1 .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #warn{flex:none;margin:0;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px}
 /* Seitenmenü wie auf der Projektseite: Handy als Schublade, breit fest links. Die Knöpfe sehen aus wie die Links dort */
-#maps button{display:flex;align-items:center;width:100%;min-height:44px;margin:0;padding:6px 10px;background:none;color:var(--fg);border:0;border-radius:var(--rad);font:inherit;font-weight:400;text-align:left}#maps button:hover{background:var(--hov);filter:none}#maps button[aria-pressed=true]{background:var(--hov);color:var(--fg);font-weight:600}
+#maps button{display:flex;align-items:center;width:100%;min-height:44px;margin:0;padding:6px 10px;background:none;color:var(--fg);border:0;border-radius:var(--rad);font:inherit;font-weight:300;text-align:left}#maps button:hover{background:var(--hov);filter:none}#maps button[aria-pressed=true]{background:var(--hov);color:var(--fg);font-weight:600}
 @media(min-width:1100px){#warn,#wrap,footer{margin-left:280px!important}.navoff #warn,.navoff #wrap,.navoff footer{margin-left:0!important}}
 #wrap{position:relative;flex:1;min-height:0;background:var(--bg)}
 #map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#map:active{cursor:grabbing}
@@ -46,7 +46,7 @@ footer a{display:inline-block}
 <label for="sLang"><span id="lLang"></span><select id="sLang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
 <label for="sTheme"><span id="lTheme"></span><select id="sTheme"><option value="auto"></option><option value="light"></option><option value="dark"></option></select></label>
 <h3 id="hMaps"></h3><div id="maps" role="group" aria-labelledby="hMaps"><button type="button" data-k="bahn"></button><button type="button" data-k="regio"></button><button type="button" data-k="nacht"></button><button type="button" data-k="bus"></button></div>
-<h3 id="hPages"></h3><a id="aHome" href="../"></a><a id="aDemo" href="../demo/"></a><a id="aMap" class="cur" aria-current="page" href="./"></a>
+<h3 id="hPages"></h3><a id="aHome" href="../"></a><a id="aDemo" href="../demo/"></a>
 </nav><div id="shade"></div>
 <p id="warn"></p>
 <div id="wrap">
@@ -66,7 +66,7 @@ const LIVE='https://s-bahn-muenchen-live.de/?mode=schematic';
 const T=(d,e)=>en?e:d,MODES=[[1,'U-Bahn','U-Bahn'],[0,'S-Bahn','S-Bahn'],[2,'Tram','Tram'],[4,'Regio','Regional'],[3,'Stadt- und MetroBus','City bus'],[5,'ExpressBus','Express bus'],[8,'Regional- und Stadtbusse im Umland','Regional and town buses'],[6,'Nachtlinien','Night lines']];
 // Vier Karten: welche Ebenen sie zeigen (own) und welche blass darunter liegen (back). 7: Nachttram, gehört zur Nachtkarte.
 // pick: gewählte Ebenen, on: gerade sichtbare
-const VIEWS={bahn:{de:'U, S, Tram',en:'U, S, tram',own:[1,0,2],back:[4]},regio:{de:'Regio',en:'Regional',own:[4],back:[0]},
+const VIEWS={bahn:{de:'U, S, Tram',en:'U, S, Tram',own:[1,0,2],back:[4]},regio:{de:'Regio',en:'Regional',own:[4],back:[0]},
  bus:{de:'Bus',en:'Bus',own:[3,5,8],back:[0,1,2,4]},nacht:{de:'Nacht',en:'Night',own:[6,7],back:[0,1,2,4]}};
 let busState=0,rings=false,cars=true,view=VIEWS[q.get('karte')]?q.get('karte'):'bahn',on={},D=null,count=0,old=false;
 const pick={0:true,1:true,2:true,3:true,4:true,5:true,8:true},onMap=m=>VIEWS[view].own.includes(m),under=m=>VIEWS[view].back.includes(m)&&!on[m];
@@ -637,9 +637,9 @@ const gap=()=>view==='bus'?T(' Wege vereinfacht, im Umland ein Punkt je Ort. Pfe
  :solo()?T(' Gestrichelt: elf Linien, darunter RB63 und RB67, für die in den Daten des MVV die Fahrten fehlen.',' Dashed: eleven lines, among them RB63 and RB67, whose trips are missing in the MVV data.')
  :T(' Gestrichelt: fährt nur zeitweise oder ist im Bau (U5 nach Pasing). Pfeil: Tram fährt nur in dieser Richtung.',' Dashed: runs only at certain times or is under construction (U5 to Pasing). Arrow: tram runs this direction only.')+(D&&D.einseitig.length?T(' In den Daten des MVV fehlt die Gegenrichtung der '+D.einseitig.join(', ')+'.',' The MVV data lacks the return direction of '+D.einseitig.join(', ')+'.'):'');
 function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München','Munich timetable map');$('t').textContent=T('Fahrplankarte','Timetable map')+' · '+T(VIEWS[view].de,VIEWS[view].en);
- $('sLang').value=en?'en':'de';$('lLang').textContent=T('Sprache','Language');$('lTheme').textContent=T('Darstellung','Appearance');$('hMaps').textContent=T('Karten','Maps');$('hPages').textContent=T('Seiten','Pages');$('menuBtn').setAttribute('aria-label',T('Menü','Menu'));
+ $('sLang').value=en?'en':'de';$('lLang').textContent=T('Sprache','Language');$('lTheme').textContent=T('Darstellung','Appearance');$('hMaps').textContent=T('Fahrplankarte','Timetable map');$('hPages').textContent=T('Seiten','Pages');$('menuBtn').setAttribute('aria-label',T('Menü','Menu'));
  [T('Automatisch','Automatic'),T('Hell','Light'),T('Dunkel','Dark')].forEach((t,i)=>$('sTheme').options[i].textContent=t);
- (DEVICE?[['aHome','/',T('Einstellungen','Settings')],['aDemo','https://h0lzh0lz.github.io/esp32-mvv-abfahrt/',T('Projektseite ↗','Project page ↗')],['aMap','./',T('Fahrplankarte','Timetable map')]]:[['aHome','../',T('Projektseite','Project page')],['aDemo','../demo/','Demo'],['aMap','./',T('Fahrplankarte','Timetable map')]]).forEach(([i,u,t])=>{$(i).href=u+'?lang='+(en?'en':'de');$(i).textContent=t});
+ (DEVICE?[['aHome','/',T('Einstellungen','Settings')],['aDemo','https://h0lzh0lz.github.io/esp32-mvv-abfahrt/',T('Projektseite ↗','Project page ↗')]]:[['aHome','../',T('Projektseite','Project page')],['aDemo','../demo/','Demo']]).forEach(([i,u,t])=>{$(i).href=u+'?lang='+(en?'en':'de');$(i).textContent=t});
  $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.'+(DEVICE?' Neue bringt ein Firmware-Update.':''),'<b>Old timetable:</b> the data has expired, an earlier week is shown.'+(DEVICE?' A firmware update brings new data.':''))
   :busState===1&&needBus()?T('<b>Busdaten werden geladen …</b>','<b>Loading bus data …</b>')
   :!cars?T('<b>Netzübersicht ohne Fahrzeuge.</b>','<b>Network overview without vehicles.</b>')+gap()

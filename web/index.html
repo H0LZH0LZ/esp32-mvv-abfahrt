@@ -135,15 +135,16 @@ input[type=time]{width:100%;min-height:44px;padding:8px 12px;font-size:17px;bord
 <div id="prog"></div>
 <h1><button type="button" id="menuBtn" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu"><span class="m">☰</span><span class="x">✕</span></button><span data-i="title">MVV-Abfahrtstafel</span><span class="tag" id="mode"></span></h1>
 <nav id="nav" aria-hidden="true" aria-label="Menü / Menu">
-<label>Sprache / Language<select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+<label><span data-i="langl">Sprache</span><select id="langSel"><option value="de">Deutsch</option><option value="en">English</option></select></label>
 <label><span data-i="appear">Darstellung</span><select id="themeSel"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
 <h3 data-i="secs">Abschnitte</h3>
 <a href="#s_stops" data-i="stops">Haltestellen</a><a href="#s_disp" data-i="disp">Anzeige</a><a href="#s_light" data-i="lightsec">Helligkeit und Nacht</a><a href="#s_wifi" data-i="wifi">WLAN</a><a href="#s_status">Status</a><a href="#s_log" data-i="logsec">Protokoll</a><a href="#s_reset" data-i="reset">Zurücksetzen</a>
 <h3 data-i="map">Fahrplankarte</h3>
 <a href="karte/">U, S, Tram</a><a href="karte/?karte=regio" data-i="mapregio">Regio</a><a href="karte/?karte=nacht" data-i="mapnight">Nacht</a><a href="karte/?karte=bus">Bus</a>
-<h3 data-i="help">Hilfe</h3>
+<!--SEITEN--><h3 data-i="pages">Seiten</h3>
+<a href="./" class="cur" aria-current="page" data-i="own">Einstellungen</a>
 <a id="proj" href="https://h0lzh0lz.github.io/esp32-mvv-abfahrt/" target="_blank" rel="noopener" data-i="proj">Projektseite ↗</a>
-</nav>
+<!--/SEITEN--></nav>
 <div id="shade"></div>
 <main>
 <!--DEMO-->
@@ -246,7 +247,7 @@ input[type=time]{width:100%;min-height:44px;padding:8px 12px;font-size:17px;bord
 <script>/*MOCK*/</script>
 <script>
 // Texte: Deutsch steht im HTML, Englisch kommt aus EN (Schlüssel = data-i).
-const EN={title:'MVV departure board',appear:'Appearance',secs:'Sections',help:'Help',map:'Timetable map',mapregio:'Regional',mapnight:'Night',proj:'Project page ↗',stops:'Stops',disp:'Display',lightsec:'Brightness and night',wifi:'Wi-Fi',logsec:'Log',reset:'Reset',
+const EN={title:'MVV departure board',appear:'Appearance',secs:'Sections',langl:'Language',pages:'Pages',own:'Settings',map:'Timetable map',mapregio:'Regional',mapnight:'Night',proj:'Project page ↗',projw:'Project page',stops:'Stops',disp:'Display',lightsec:'Brightness and night',wifi:'Wi-Fi',logsec:'Log',reset:'Reset',
 k_boot:'short: stop · long: Wi-Fi',k_key:'short: filter · long: dark',q:'Search for a stop',q_p:'e.g. Marienplatz',find:'Search',near:'Near me',saved:'Saved',h_stops:'Up to 8 stops. BOOT moves on to the next one.',
 cycle:'Switch automatically',h_cycle:'How long each stop stays on the display.',unreach:'Out of reach on foot',unreach0:'Dim',unreach1:'Hide',h_unreach:'Applies if a walking time is set for the stop.',
 style:'Look',style0:'Dark blue',style1:'Black',h_style:'Dark blue: one line per departure. Black: line number as a colour block, time and platform below.',rows:'Font size',rows4:'Large, 4 departures',rows5:'Small, 5 departures',
@@ -266,7 +267,7 @@ const wide=matchMedia('(min-width:1100px)'),isWide=()=>wide.matches;
 function navState(){const o=isWide()?!doc.classList.contains('navoff'):doc.classList.contains('navopen');menuBtn.setAttribute('aria-expanded',o);nav.setAttribute('aria-hidden',!o)}
 function closeNav(back){doc.classList.remove('navopen');navState();if(back)menuBtn.focus()}
 menuBtn.addEventListener('click',()=>{if(isWide()){const off=doc.classList.toggle('navoff');try{localStorage.setItem('mvv-abfahrt.navoff',off?'1':'0')}catch(e){}navState()}
- else if(doc.classList.contains('navopen'))closeNav(false);else{doc.classList.add('navopen');navState();setTimeout(()=>langSel.focus(),50)}});
+ else if(doc.classList.contains('navopen'))closeNav(false);else{doc.classList.add('navopen');navState()}});
 $('shade').addEventListener('click',()=>closeNav(true));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&doc.classList.contains('navopen'))closeNav(true)});
 wide.addEventListener('change',()=>{doc.classList.remove('navopen');navState()});
@@ -295,7 +296,7 @@ if(forced)lang=forced;
 function setLang(l,keep){lang=l==='en'?'en':'de';doc.lang=lang;if(!keep)try{localStorage.setItem('mvv-abfahrt.lang',lang)}catch(e){}
  document.querySelectorAll('[data-i]').forEach(e=>{if(e._de===undefined)e._de=e.innerHTML;e.innerHTML=lang==='en'&&EN[e.dataset.i]!==undefined?EN[e.dataset.i]:e._de});
  document.querySelectorAll('[data-p]').forEach(e=>{if(e._de===undefined)e._de=e.placeholder;e.placeholder=lang==='en'?EN[e.dataset.p]:e._de});
- $('proj').href='https://h0lzh0lz.github.io/esp32-mvv-abfahrt/?lang='+lang;
+ $('proj').href=($('proj').dataset.base||'https://h0lzh0lz.github.io/esp32-mvv-abfahrt/')+'?lang='+lang;
  langSel.value=lang;const o=themeSel.options;o[0].text=T('Automatisch','Automatic');o[1].text=T('Hell','Light');o[2].text=T('Dunkel','Dark');
  if(cfg)show(cfg);if(st)status(st);scanText();drawStops()}
 langSel.addEventListener('change',()=>{setLang(langSel.value);send({lang:lang==='en'?1:0},true)});
