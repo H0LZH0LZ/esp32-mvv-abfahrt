@@ -3,9 +3,11 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <new>
+#include <utility>
 #include "app.h"
 #include "certs.h"
 #include "config.h"
+#include "core/gunzip.h"
 #include "core/live.h"
 #include "core/parse.h"
 #include "log.h"
@@ -21,6 +23,7 @@ struct PsramAlloc : ArduinoJson::Allocator {
 } psram;
 
 char*      buf = nullptr;
+char*      packed = nullptr;                    // zweiter Puffer: Antworten kommen gepackt an
 Departure* deps = nullptr;
 FoundStop  found[MAX_FOUND_STOPS], fresh[MAX_FOUND_STOPS];
 int        foundN = 0;
@@ -36,9 +39,9 @@ LiveTable* live = nullptr;                    // im PSRAM, interner Speicher ist
 SemaphoreHandle_t liveMutex = nullptr;
 struct LiveLock { LiveLock() { xSemaphoreTake(liveMutex, portMAX_DELAY); } ~LiveLock() { xSemaphoreGive(liveMutex); } };
 volatile uint32_t liveAsked = 0;              // millis; 0 = nie
-uint32_t   liveLast = 0, livePause = 0;
+uint32_t   liveLast = 0, livePause = 0, liveGap = 0;
 int        liveFails = 0;
-bool       liveOpen() { return liveAsked && millis() - liveAsked < LIVE_WANT_S * 1000; }
+bool       liveOpen() { return liveAsked && millis() - liveAsked < LIVE_BACK_S * 1000; }
 
 // Nimmt die Antwort in buf auf
 struct Sink : Stream {
@@ -71,10 +74,16 @@ int download(const char* url, int& http) {
       tls.setHandshakeTimeout(15);
     }
     http_.setReuse(keep);
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+    http_.setAcceptEncoding("gzip");          // rund ein Fünfzehntel der Bytes
+#endif
     http_.setConnectTimeout(10000);
     http_.setTimeout(20000);
     http_.setUserAgent("ESP32-Abfahrtstafel/" FIRMWARE_VERSION);
     if (!http_.begin(tls, url)) { http = -1; hangUp(); return -1; }
+#if ESP_ARDUINO_VERSION_MAJOR < 3
+    http_.addHeader("Accept-Encoding", "gzip");
+#endif
     http = http_.GET();
     if (http < 0 && reused && !attempt) { hangUp(); continue; }    // Server hat die offene Verbindung inzwischen beendet
     if (http != 200) {
@@ -88,7 +97,12 @@ int download(const char* url, int& http) {
     buf[sink.len] = 0;
     if (r < 0 || (size >= 0 && sink.len < size)) { http = -2; hangUp(); return -1; }     // abgeschnitten
     if (keep) http_.end(); else hangUp();
-    return sink.len;
+    if (!isGzip(reinterpret_cast<uint8_t*>(buf), size_t(sink.len))) return sink.len;
+    const int len = gunzip(reinterpret_cast<uint8_t*>(buf), size_t(sink.len), reinterpret_cast<uint8_t*>(packed), BUF_SIZE - 1);
+    if (len < 0) { http = -3; return -1; }    // beschädigt
+    std::swap(buf, packed);
+    buf[len] = 0;
+    return len;
   }
 }
 
@@ -156,7 +170,7 @@ void departures(const char* id) {
 
 void liveStep(uint32_t now) {
   if (!liveOpen()) { if (tls.connected()) hangUp(); return; }
-  if ((livePause && int32_t(livePause - millis()) > 0) || millis() - liveLast < LIVE_GAP_MS) return;
+  if ((livePause && int32_t(livePause - millis()) > 0) || millis() - liveLast < liveGap) return;
   livePause = 0;
   LiveTable::Job job;
   char url[512];
@@ -167,6 +181,7 @@ void liveStep(uint32_t now) {
   // Nur dieser Task ändert die Reihenfolge der Tabelle, job gilt darum noch
   if (ok) { LiveLock l; ok = job.node >= 0 ? live->board(job, buf, size_t(len), utcNow(), &psram) : live->trip(job, buf, size_t(len), utcNow(), &psram); }
   liveLast = millis();
+  liveGap = job.back ? LIVE_BACK_GAP_MS : LIVE_GAP_MS;
   if (ok) { liveFails = 0; return; }
   const uint32_t wait = http == 403 || http == 429 ? FETCH_MAX_S : min<uint32_t>(FETCH_MAX_S, 10u << min(liveFails, 6));
   liveFails++;
@@ -177,7 +192,7 @@ void liveStep(uint32_t now) {
 void task(void*) {
   uint32_t lastAny = 0;
   for (;;) {
-    vTaskDelay(pdMS_TO_TICKS(200));
+    vTaskDelay(pdMS_TO_TICKS(liveOpen() ? 50 : 200));
     if (WiFi.status() != WL_CONNECTED) {
       if (searchPending) { Lock l; foundFailed = true; foundN = 0; searchPending = false; }
       continue;
@@ -202,7 +217,8 @@ void begin() {
   live = new (bigAlloc(sizeof(LiveTable))) LiveTable;
   live->attach(static_cast<LiveTrip*>(bigAlloc(sizeof(LiveTrip) * LIVE_MAX)));
   liveMutex = xSemaphoreCreateMutex();
-  if (!buf || !deps) { logf("FEHLER: kein PSRAM fuer Abfragen"); return; }
+  packed = static_cast<char*>(bigAlloc(BUF_SIZE));
+  if (!buf || !packed || !deps) { logf("FEHLER: kein PSRAM fuer Abfragen"); return; }
   xTaskCreatePinnedToCore(task, "feed", 14 * 1024, nullptr, 1, nullptr, 0);
 }
 

@@ -565,8 +565,8 @@ const groups=()=>solo()?8:view==='bahn'?[1,2,4].reduce((n,b,m)=>n+(on[m]?b:0),0)
  liveOn=()=>DEVICE&&groups()&&cars&&!fast&&!old&&(view!=='bus'&&view!=='nacht'||busState===2)&&Math.abs(simNow()-Date.now())<90e3,noLive=()=>{live=null;seen_=0;known.clear();trips.forEach(t=>{delete t.live;delete t.uid})};
 const words=s=>s.toLowerCase().split(/[^a-zäöüß]+/).filter(w=>w.length>3&&!/^(hauptbahnhof|bahnhof|bayern|bayer|oberbay|münchen)$/.test(w));
 function pollLive(){if(!liveOn()){if(live){noLive();texts()}return}
- const key=view+groups();if(key!==liveKey){liveKey=key;polls=0;liveAt=-1e9}
- if(document.hidden||performance.now()-liveAt<(polls<6?3000:8000))return;liveAt=performance.now();polls++;
+ const key=view+groups();if(key!==liveKey){liveKey=key;polls=0;liveAt=-1e9;seen_=0;known.clear()}
+ if(document.hidden||performance.now()-liveAt<(polls<6||polls<80&&liveN[0]<liveN[1]*.9?3000:8000))return;liveAt=performance.now();polls++;
  // die angetippte Fahrt zuerst, sie wird öfter erneuert
  const ids=[sel&&sel.uid||0,...new Set(shown.map(p=>p.t.uid).filter(Boolean))].slice(0,260);
  // Noch unerkannte Busse im Bild: ihre Knoten, die mit den meisten Bussen zuerst, und wann die Busse dort abfahren

@@ -5,6 +5,7 @@
 #include <sstream>
 #include <string>
 #include "../emu/demo.h"
+#include "../firmware/core/gunzip.h"
 #include "../firmware/core/live.h"
 #include "../firmware/core/parse.h"
 #include "../firmware/core/tafel.h"
@@ -209,9 +210,10 @@ static void testLive() {
     if (lateSec != 9999) s += "\"departureTimeEstimated\":\"" + iso(now + inMin * 60 + lateSec) + "\",";
     return s + extra + "\"transportation\":{\"id\":\"" + ref + "\",\"number\":\"" + line + "\",\"destination\":{\"name\":\"" + dest + "\"},\"product\":{\"class\":" + std::to_string(cls) +
            "},\"properties\":{\"tripCode\":" + std::to_string(code) + "}}}"; };
-  auto board = [&](int node, const std::string& ev, uint32_t at) { const std::string j = "{\"version\":\"11\",\"stopEvents\":[" + ev + "]}"; return t.board({node, -1, at - 3600}, j.c_str(), j.size(), at, nullptr); };
+  auto board = [&](int node, const std::string& ev, uint32_t at) { const std::string j = "{\"version\":\"11\",\"stopEvents\":[" + ev + "]}"; return t.board({node, -1, at - 3600, false}, j.c_str(), j.size(), at, nullptr); };
   LiveTable::Job job;
-  CHECK(!t.next(job, now));                                          // keine Karte offen: keine Abfrage
+  auto fg = [&](uint32_t at) { return t.next(job, at) && !job.back; };       // Arbeit für die offene Karte
+  CHECK(!fg(now));                                          // keine Karte offen: keine Abfrage
   t.want(1 << LIVE_REGIO, "", "", now);
   CHECK(t.next(job, now) && LIVE_NODES[job.node].group == LIVE_REGIO && job.from == now - 3 * 3600);
   t.url(url, sizeof(url), job); CHECK(strstr(url, "name_dm=de:09162:100&") && strstr(url, "itdDate=20261227&itdTime=1000") && strstr(url, "inclMOT_16=1"));
@@ -227,8 +229,8 @@ static void testLive() {
   { char one[16]; snprintf(one, sizeof(one), "0,%u", t[1].uid); t.want(1 << LIVE_REGIO, one, "", now); }
   CHECK(t.next(job, now) && job.trip == 1);                          // ohne Angabe: vor den kleineren Knoten
   t.want(1 << LIVE_REGIO, "", "", now + LIVE_WANT_S + 1);
-  while (t.next(job, now + LIVE_WANT_S + 1) && job.node >= 0) CHECK(board(job.node, "", now));
-  CHECK(!t.next(job, now + LIVE_WANT_S + 1));                        // Knoten bekannt, aber noch keine Fahrt im Bild
+  while (fg(now + LIVE_WANT_S + 1) && job.node >= 0) CHECK(board(job.node, "", now));
+  CHECK(!fg(now + LIVE_WANT_S + 1));                        // Knoten bekannt, aber noch keine Fahrt im Bild
   char ids[32]; snprintf(ids, sizeof(ids), "0,%u,%u,77,x", t[1].uid, t[0].uid); t.want(1 << LIVE_REGIO, ids, "", now);
   CHECK(t.next(job, now) && job.trip == 1);                          // Reihenfolge der Karte
   t.url(url, sizeof(url), job); CHECK(strstr(url, "line=ddb:90RE5:%20:H&stopID=de:09162:100&tripCode=7&date=20261227&time=1240"));
@@ -240,15 +242,17 @@ static void testLive() {
   CHECK(trip(stop("departure", -30, 99) + "," + stop("arrival", 30, 99), now + 1900) && re.count == 3);   // nach der Ankunft: letzter Stand bleibt
   CHECK(trip(stop("departure", -30, 0) + "," + stop("departure", -20, 3) + "," + stop("arrival", 30, -1), now) && re.count == 3);
   CHECK(t.next(job, now) && job.trip == 0 && trip("", now) && t[0].fails == 1);
-  CHECK(!t.next(job, now + 40));                                     // alles frisch
-  t.want(1 << LIVE_REGIO, ids, "", now + 80); CHECK(t.next(job, now + 80) && job.trip == 1);            // leere Antwort: seltener fragen
+  CHECK(!fg(now + 40));                                     // alles frisch
+  t.want(1 << LIVE_REGIO, ids, "", now + 95); CHECK(t.next(job, now + 95) && job.back && board(job.node, "", now + 95));   // im Wechsel mit dem Hintergrund
+  { LiveTable::Job b = job; b.back = true; t.board(b, "{\"version\":\"1\"}", 15, now + 95, nullptr); }
+  CHECK(t.next(job, now + 95) && !job.back && job.trip == 1);            // leere Antwort: seltener fragen
   snprintf(ids, sizeof(ids), "%u", t[1].uid); t.want(1 << LIVE_REGIO, ids, "", now + 31); CHECK(t.next(job, now + 31) && job.trip == 1);   // angetippt: alle 30 s
-  CHECK(!t.next(job, now + 80 + LIVE_WANT_S + 1));                   // Karte zu
+  CHECK(!fg(now + 95 + LIVE_WANT_S + 1));                   // Karte zu
   size_t n = t.json(out, sizeof(out), 0, now + 32);
   JsonDocument doc; CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok);
   CHECK(doc["k"].size() == LIVE_NODE_COUNT && doc["d"].size() == 3 && doc["d"][1][3].size() == 6 && doc["d"][1][2] == (now - 1800) / 60);
   SAME(doc["d"][0][7].as<const char*>(), "Garmisch \"P\"");
-  for (const char* bad : {"", "<html>", "{}", "{\"version\":"}) { CHECK(!t.board({hbf, -1, now}, bad, strlen(bad), now, nullptr)); job.trip = 1; CHECK(!t.trip(job, bad, strlen(bad), now, nullptr)); }
+  for (const char* bad : {"", "<html>", "{}", "{\"version\":"}) { CHECK(!t.board({hbf, -1, now, false}, bad, strlen(bad), now, nullptr)); job.trip = 1; CHECK(!t.trip(job, bad, strlen(bad), now, nullptr)); }
   CHECK(t[1].count == 3);                                            // unlesbar: letzter Stand bleibt
   n = t.json(out, sizeof(out), t[1].uid, now + 32);                  // schon bekannte nur kurz und nur, wenn sie im Bild sind
   CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok && doc["d"].size() == 2 && doc["d"][0].size() == 4 && doc["d"][1].size() == 8);
@@ -260,14 +264,14 @@ static void testLive() {
     t.url(url, sizeof(url), job); CHECK(strstr(url, "inclMOT_5=1&inclMOT_6=1&inclMOT_7=1") && strstr(url, "itdTime=1240"));
     CHECK(t.board(job, "{\"version\":\"1\",\"stopEvents\":[]}", 32, now, nullptr));
     CHECK(t.next(job, now) && job.node == B && job.from == now - 3 * 3600);
-    CHECK(t.board(job, "{\"version\":\"1\",\"stopEvents\":[]}", 32, now, nullptr) && !t.next(job, now));
+    CHECK(t.board(job, "{\"version\":\"1\",\"stopEvents\":[]}", 32, now, nullptr) && !fg(now));
     const int was = t.count(); const std::string j = "{\"version\":\"11\",\"stopEvents\":[" + event("X30", "mvv:1", 5, "Harras", 7, 3, 9999) + "," + event("54", "mvv:2", 5, "Münchner Freiheit", 5, 4, 120) + "," + event("19", "mvv:3", 5, "Pasing", 4, 4, 120) + "]}";
-    CHECK(t.board({A, -1, now}, j.c_str(), j.size(), now, nullptr) && t.count() == was + 2 && t[was].count == 0 && t[was + 1].p[0].delay == 2);
+    CHECK(t.board({A, -1, now, false}, j.c_str(), j.size(), now, nullptr) && t.count() == was + 2 && t[was].count == 0 && t[was + 1].p[0].delay == 2);
     snprintf(b, sizeof(b), "0,%u", unsigned(t[was].uid)); t.want(1 << LIVE_BUS, b, "", now); CHECK(t.next(job, now) && job.trip == was);
     t.url(url, sizeof(url), job); CHECK(strstr(url, "line=mvv:1&stopID=de:")); }
   board(hbf, "", now + 5 * 3600); CHECK(t.count() == 0);             // längst angekommen
   t.want(1 << LIVE_REGIO, "", "", now);
-  for (int k = 0; k < 42; k++) {                                     // voll: nichts läuft über, die Antwort bleibt gültig
+  for (int k = 0; k < 70; k++) {                                     // voll: nichts läuft über, die Antwort bleibt gültig
     std::string ev; for (int i = 0; i < 60; i++) ev += (i ? "," : "") + event("RB12345678901", "ddb:90RB6: :H:j27", k * 60 + i, "Garmisch-Partenkirchen, sehr lang", 13, i, 600);
     CHECK(board(hbf, ev, now));
   }
@@ -276,13 +280,36 @@ static void testLive() {
   for (int i = 0; i < LIVE_MAX; i++) { job.trip = i; CHECK(trip(many, now)); }
   CHECK(t[5].count == LIVE_POINTS);
   t.want(1 << LIVE_REGIO, "", "", now); n = t.json(out, sizeof(out), 0, now); CHECK(n < sizeof(out) && deserializeJson(doc, out, n) == DeserializationError::Ok);
-  t.want(1 << LIVE_U, "", "", now + 60); CHECK(t.board({3, -1, now}, ("{\"version\":\"11\",\"stopEvents\":[" + event("U6", "swm:010U6", 1, "Garching", 2, 3, 0) + "]}").c_str(), strlen(("{\"version\":\"11\",\"stopEvents\":[" + event("U6", "swm:010U6", 1, "Garching", 2, 3, 0) + "]}").c_str()), now + 60, nullptr));
+  // Reihenfolge: U-Bahn, S-Bahn, Tram; danach die übrigen Karten im Hintergrund
+  { static LiveTable u; static LiveTrip um[LIVE_MAX]; u.attach(um); u.want(1 << LIVE_S | 1 << LIVE_U | 1 << LIVE_TRAM, "", "", now);
+    int seen[LIVE_GROUPS] = {}, at = 0; const char* none = "{\"version\":\"1\",\"stopEvents\":[]}";
+    const auto step = [&](uint32_t when) { CHECK(u.next(job, when) && job.node >= 0); const int g = job.node < LIVE_NODE_COUNT ? LIVE_NODES[job.node].group : int(LIVE_BUS); if (!seen[g]) seen[g] = ++at; const bool back = job.back; CHECK(u.board(job, none, strlen(none), when, nullptr)); return back; };
+    for (int i = 0; i < 11; i++) CHECK(!step(now));
+    CHECK(seen[LIVE_U] == 1 && seen[LIVE_S] == 2 && seen[LIVE_TRAM] == 3);
+    for (int i = 0; i < 20; i++) CHECK(step(now + 300));             // Karte inzwischen zu: Regio
+    CHECK(seen[LIVE_REGIO] == 4 && !seen[LIVE_BUS] && step(now + 300) && seen[LIVE_BUS] == 5);
+    const std::string j = "{\"version\":\"11\",\"stopEvents\":[" + event("54", "mvv:54", 5, "Giesing", 5, 3, 9999) + "," + event("230", "mvv:230", 5, "Ismaning", 6, 3, 9999) + "]}";
+    CHECK(u.board({LIVE_NODE_COUNT, -1, now, true}, j.c_str(), j.size(), now, nullptr) && u.count() == 2);
+    while (u.next(job, now) && job.node >= 0) u.board(job, none, strlen(none), now, nullptr);
+    CHECK(job.trip == 0 && job.back && !strcmp(u[0].line, "54"));    // Umland nicht im Hintergrund
+    u.trip(job, "{\"version\":\"1\"}", 15, now, nullptr); CHECK(!u.next(job, now));
+    CHECK(!u.next(job, now + LIVE_BACK_S + 1)); }                    // lange zu: Ruhe
+  t.want(1 << LIVE_U, "", "", now + 60); CHECK(t.board({3, -1, now, false}, ("{\"version\":\"11\",\"stopEvents\":[" + event("U6", "swm:010U6", 1, "Garching", 2, 3, 0) + "]}").c_str(), strlen(("{\"version\":\"11\",\"stopEvents\":[" + event("U6", "swm:010U6", 1, "Garching", 2, 3, 0) + "]}").c_str()), now + 60, nullptr));
   CHECK(t.count() == 1 && !strcmp(t[0].line, "U6"));                // voll mit Regio, gezeigt wird die U-Bahn: Platz machen
   for (int i = 0; i < LIVE_NODE_COUNT; i++) CHECK(validStopId(LIVE_NODES[i].id));
 }
 
+static void testGunzip() {
+  const std::string z = load("efa_freising.json.gz"), j = load("efa_freising.json");
+  static uint8_t out[64 * 1024];
+  const auto run = [&](const std::string& s, size_t max) { return gunzip(reinterpret_cast<const uint8_t*>(s.data()), s.size(), out, max); };
+  CHECK(run(z, sizeof(out)) == int(j.size()) && !memcmp(out, j.data(), j.size()));
+  CHECK(run(z, j.size() - 1) == -1 && run(j, sizeof(out)) == -1 && run("", sizeof(out)) == -1);     // zu lang, nicht gepackt, leer
+  for (size_t n = 0; n < z.size(); n += 7) CHECK(run(z.substr(0, n), sizeof(out)) == -1);           // abgeschnitten
+}
+
 int main() {
-  testTime(); testEfa(); testMvg(); testFind(); testFilter(); testShorten(); testBoard(); testLive();
+  testTime(); testEfa(); testMvg(); testFind(); testFilter(); testShorten(); testBoard(); testLive(); testGunzip();
   printf("%d Prüfungen, %d Fehler\n", checks, failed);
   return failed != 0;
 }

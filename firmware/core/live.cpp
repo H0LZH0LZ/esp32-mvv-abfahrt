@@ -34,6 +34,7 @@ static const char* idOf(int i) { return i < LIVE_NODE_COUNT ? LIVE_NODES[i].id :
 #define EFA "https://efa.mvv-muenchen.de/ng/"
 
 void LiveTable::want(uint8_t groups, const char* uids, const char* buses, uint32_t now) {
+  openAt_ = now;
   for (int g = 0; g < LIVE_GROUPS; g++) if (groups >> g & 1) groupAt_[g] = now;
   uint16_t rank = 0;
   for (const char* p = uids ? uids : ""; *p;) {
@@ -67,39 +68,96 @@ void LiveTable::want(uint8_t groups, const char* uids, const char* buses, uint32
   }
 }
 
-bool LiveTable::next(Job& job, uint32_t now) const {
-  job = {-1, -1, 0};
-  for (int i = 0; i < LIVE_NODE_COUNT; i++) {
-    const int g = LIVE_NODES[i].group;
-    if (!groupAt_[g] || now - groupAt_[g] > LIVE_WANT_S || until_[i] > now + (GROUP[g].ahead - 12) * 60) continue;
-    const uint32_t first = now - GROUP[g].back * 60;
-    job.node = i;
-    job.from = until_[i] > first ? until_[i] : first;
-    break;
+constexpr uint8_t ORDER[LIVE_GROUPS] = {LIVE_U, LIVE_S, LIVE_REGIO, LIVE_TRAM, LIVE_BUS};
+constexpr int BACK_NODES = 40;                               // so viele Knoten der Busse auch im Hintergrund: Sie decken fast alle Münchner Linien ab
+// Im Hintergrund kennt das Board nur die Abfahrt am Knoten: Fahrten von so viel früher bis so viel später sind wohl unterwegs (Minuten)
+static const struct { uint8_t before, after; } NEAR[LIVE_GROUPS] = {{35, 35}, {25, 15}, {30, 30}, {60, 45}, {25, 20}};
+
+// Von selbst live sind nur Münchner Busse: 50 bis 199, zweistelliger ExpressBus, Nachtbus (wie wanted in karte.html)
+static bool cityBus(const char* l) {
+  if (*l == 'N') return true;
+  if (*l == 'X') return strlen(l) == 3;
+  const int n = atoi(l);
+  return n >= 50 && n < 200 && l[strlen(l) - 1] <= '9';
+}
+
+bool LiveTable::running(const LiveTrip& t, int g, uint32_t now) const {
+  if (g == LIVE_BUS && !cityBus(t.line)) return false;
+  if (t.end) return t.base <= now + 300 && now <= t.end + (t.count && t.p[t.count - 1].delay > 0 ? t.p[t.count - 1].delay * 60 : 0);
+  return t.planned + NEAR[g].before * 60 >= now && t.planned <= now + NEAR[g].after * 60;
+}
+
+int LiveTable::nodeFor(int g, bool back, bool minor, uint32_t now, uint32_t& from) const {
+  if (g != LIVE_BUS) {
+    for (int i = 0; i < LIVE_NODE_COUNT; i++) {
+      if (LIVE_NODES[i].group != g || until_[i] > now + (GROUP[g].ahead - 12) * 60) continue;
+      if (!minor && i >= LIVE_MAIN) return -1;
+      const uint32_t first = now - GROUP[g].back * 60;
+      from = until_[i] > first ? until_[i] : first;
+      return i;
+    }
+    return -1;
   }
-  if (job.node >= 0 && job.node < LIVE_MAIN) return true;
-  // Knoten der Busse in der Reihenfolge der Karte, im Wechsel mit Fahrten ohne Angabe
-  if (job.node < 0) for (int i = 0, best = 1 << 30; i < LIVE_BUS_NODES; i++) {
+  int found = -1;
+  for (int i = 0, best = 1 << 30; i < LIVE_BUS_NODES; i++) {
     const auto& b = bus_[i];
-    if (!b.at || now - b.at > LIVE_WANT_S || until_[LIVE_NODE_COUNT + i] >= b.to || b.rank >= best) continue;
+    const uint32_t until = until_[LIVE_NODE_COUNT + i];
+    if (back) {
+      if (i >= BACK_NODES || until > now + 300) continue;
+      const uint32_t first = now - 40 * 60;
+      from = until > first ? until : first;
+      return LIVE_NODE_COUNT + i;
+    }
+    if (!b.at || now - b.at > LIVE_WANT_S || until >= b.to || b.rank >= best) continue;
     best = b.rank;
-    job.node = LIVE_NODE_COUNT + i;
-    job.from = until_[job.node];
+    from = until;
+    found = LIVE_NODE_COUNT + i;
   }
-  // Die angetippte Fahrt alle 30 s, sonst zuerst Fahrten ganz ohne Angabe, dann die am längsten nicht gefragte; ohne Antwort seltener
-  uint32_t age = 0;
+  return found;
+}
+
+bool LiveTable::next(Job& job, uint32_t now) const {
+  job = {-1, -1, 0, false};
+  if (!openAt_ || now - openAt_ > LIVE_BACK_S) return false;
+  // Ein Durchgang: je Art die dringendste Fahrt im Bild (ohne Angabe, dann vorläufig), die älteste zum Auffrischen und eine für den Hintergrund
+  int empty[LIVE_GROUPS], rough[LIVE_GROUPS], back[LIVE_GROUPS], old = -1, backOld = -1;
+  uint32_t age = 0, backAge = 0;
+  for (int g = 0; g < LIVE_GROUPS; g++) empty[g] = rough[g] = back[g] = -1;
   for (int i = 0; i < n_; i++) {
     const LiveTrip& t = t_[i];
-    if (!t.wantedAt || now - t.wantedAt > LIVE_WANT_S) continue;
-    uint32_t a = t.askedAt ? now - t.askedAt : (t.count ? 1000000u : 1500000u) - t.rank;
+    const uint32_t a = t.askedAt ? now - t.askedAt : 0;
     if (t.fails && a < 300u * t.fails) continue;
-    if (t.askedAt && a < (t.rank ? LIVE_FRESH_S : 30)) continue;
-    if (!t.rank) a += 2000000u;
-    if (a > age) { age = a; job.trip = i; }
+    const int g = groupOfNode(t.node);
+    if (t.wantedAt && now - t.wantedAt <= LIVE_WANT_S) {
+      if (!t.rank && (!t.askedAt || a >= 30)) { job.trip = i; return true; }                 // die angetippte
+      if (!t.askedAt) { int& x = t.count ? rough[g] : empty[g]; if (x < 0 || t.rank < t_[x].rank) x = i; }
+      else if (a >= LIVE_FRESH_S && a > age) { age = a; old = i; }
+    } else if (running(t, g, now)) {
+      if (!t.askedAt) { if (back[g] < 0) back[g] = i; }
+      else if (a >= LIVE_BACK_FRESH_S && a > backAge) { backAge = a; backOld = i; }
+    }
   }
-  // Kleinere Knoten warten, solange im Bild noch Fahrten ohne Angabe sind
-  if (job.node >= 0) { if (age < 1400000u || (job.node >= LIVE_NODE_COUNT && !boardLast_)) job.trip = -1; else job.node = -1; }
-  return job.node >= 0 || job.trip >= 0;
+  const auto shown = [&](int g) { return groupAt_[g] && now - groupAt_[g] <= LIVE_WANT_S; };
+  for (const uint8_t g : ORDER) if (shown(g)) {
+    job.node = nodeFor(g, false, false, now, job.from);
+    if (job.node >= 0 && !(g == LIVE_BUS && boardLast_ && empty[g] >= 0)) return true;        // Busse: im Wechsel mit ihren Fahrten
+    job.node = -1;
+    if (empty[g] >= 0) { job.trip = empty[g]; return true; }
+    job.node = nodeFor(g, false, true, now, job.from);
+    if (job.node >= 0) return true;
+  }
+  for (const uint8_t g : ORDER) if (rough[g] >= 0) { job.trip = rough[g]; return true; }
+  if (old >= 0 && backLast_) { job.trip = old; return true; }
+  job.back = true;
+  // zuerst die anderen Karten, dann von der zuletzt offenen, was außerhalb des Bildes liegt
+  for (const bool same : {false, true}) for (const uint8_t g : ORDER) if ((groupAt_[g] && groupAt_[g] == openAt_) == same) {
+    job.node = nodeFor(g, true, true, now, job.from);
+    if (job.node >= 0) return true;
+    if (back[g] >= 0) { job.trip = back[g]; return true; }
+  }
+  job.back = false;
+  job.trip = old >= 0 ? old : backOld;
+  return job.trip >= 0;
 }
 
 static size_t encode(char* out, size_t size, const char* s) {
@@ -155,21 +213,21 @@ void LiveTable::prune(uint32_t now) {
     const LiveTrip& t = t_[i];
     const int late = t.count && t.p[t.count - 1].delay > 0 ? t.p[t.count - 1].delay : 0;
     const uint32_t end = t.end ? t.end + late * 60 + 600 : t.planned + (groupOfNode(t.node) >= LIVE_REGIO ? 4 * 3600 : 5400);
-    if (end >= now) { if (k != i) t_[k] = t_[i]; k++; }
+    if (end >= now) move(k++, i);
   }
   n_ = k;
 }
 
 void LiveTable::drop(uint32_t now) {
+  // Zuerst Busse, nach denen niemand fragt und die am Knoten längst vorbei sind
   int k = 0;
+  for (int i = 0; i < n_; i++) if (groupOfNode(t_[i].node) != LIVE_BUS || (t_[i].wantedAt && now - t_[i].wantedAt < 300) || t_[i].planned + 1200 > now) move(k++, i);
+  n_ = k;
+  if (n_ < LIVE_MAX) return;
   const auto shown = [&](int g) { return groupAt_[g] && now - groupAt_[g] <= LIVE_WANT_S; };
-  for (int i = 0; i < n_; i++) if (shown(groupOfNode(t_[i].node))) { if (k != i) t_[k] = t_[i]; k++; }
+  for (int i = k = 0; i < n_; i++) if (shown(groupOfNode(t_[i].node))) move(k++, i);
   n_ = k;
   for (int i = 0; i < NODES; i++) if (!shown(groupOfNode(i))) until_[i] = 0;
-  if (n_ < LIVE_MAX) return;
-  // Immer noch voll: Busse, nach denen seit einer Weile niemand fragt
-  for (int i = k = 0; i < n_; i++) if (groupOfNode(t_[i].node) != LIVE_BUS || (t_[i].wantedAt && now - t_[i].wantedAt < 300) || t_[i].planned + 1200 > now) { if (k != i) t_[k] = t_[i]; k++; }
-  n_ = k;
 }
 
 bool LiveTable::board(const Job& job, const char* json, size_t len, uint32_t now, JsonAlloc* mem) {
@@ -184,6 +242,8 @@ bool LiveTable::board(const Job& job, const char* json, size_t len, uint32_t now
       || !doc["version"].is<const char*>()) return false;
   prune(now);
   boardLast_ = true;
+  backLast_ = job.back;
+  if (job.node >= LIVE_NODE_COUNT && !until_[job.node]) bus_[job.node - LIVE_NODE_COUNT].since = job.from;
   const int g = groupOfNode(job.node);
   const uint32_t horizon = now + GROUP[g].ahead * 60;
   uint32_t last = 0;
@@ -197,14 +257,17 @@ bool LiveTable::board(const Job& job, const char* json, size_t len, uint32_t now
     if (planned > horizon || groupOf(tr["product"]["class"] | -1) != g || !*ref || strlen(ref) >= sizeof(LiveTrip::ref) || !tr["properties"]["tripCode"].is<int32_t>()) continue;
     if (g == LIVE_REGIO && *number >= '0' && *number <= '9') continue;       // Fernzüge fahren auf der Karte nicht
     const int32_t code = tr["properties"]["tripCode"];
+    uint32_t key = uint32_t(code);
+    for (const char* p = ref; *p; p++) key = key * 31 + uint8_t(*p);
     int j = 0;                                   // dieselbe Fahrt kennt vielleicht schon ein anderer Knoten
-    while (j < n_ && !(t_[j].code == code && !strcmp(t_[j].ref, ref) && (planned > t_[j].planned ? planned - t_[j].planned : t_[j].planned - planned) < 12 * 3600)) j++;
+    while (j < n_ && !(key_[j] == key && t_[j].code == code && !strcmp(t_[j].ref, ref) && (planned > t_[j].planned ? planned - t_[j].planned : t_[j].planned - planned) < 12 * 3600)) j++;
     const bool fresh = j == n_;
     if (fresh) {
       // Voll: was gerade keiner sehen will, macht Platz
       if (n_ >= LIVE_MAX) drop(now);
       if (n_ >= LIVE_MAX) continue;
       j = n_++;                                  // drop kann die Tabelle verkürzt haben
+      key_[j] = key;
       LiveTrip& x = t_[j];
       memset(&x, 0, sizeof(x));
       copyText(x.ref, sizeof(x.ref), ref);
@@ -235,6 +298,7 @@ bool LiveTable::trip(const Job& job, const char* json, size_t len, uint32_t now,
   JsonDocument doc = mem ? JsonDocument(mem) : JsonDocument();
   t.askedAt = now;
   boardLast_ = false;
+  backLast_ = job.back;
   if (deserializeJson(doc, json, len, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(20)) != DeserializationError::Ok
       || !doc["version"].is<const char*>()) return false;
   JsonArray stops = doc["leg"]["stopSequence"];

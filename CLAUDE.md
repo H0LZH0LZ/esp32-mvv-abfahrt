@@ -4,7 +4,7 @@ Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem LILYGO T-Display-
 
 Der vollständige Auftrag steht in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Diesen Stand nach jedem Schritt aktualisieren.
 
-## Stand (27.12.2026): Version 1.4 (Live-Fahrzeuge samt Bussen auf der Karte im Gerät) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
+## Stand (27.12.2026): Version 1.5 (Live-Karte lädt schneller und im Hintergrund) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
 Anzeige, Auswertung, Firmware, Weboberfläche, Demo, Projektseite und automatischer Bau sind da.
 Geprüft am PC: Tests, echte Abfragen beider Quellen, Webseiten in Chromium. **Offen:** Test am Board durch den Nutzer.
 Jeder Push auf `main` veröffentlicht.
@@ -77,6 +77,8 @@ Jeder Push auf `main` veröffentlicht.
   die Verspätung an allen Halten. Gefragt wird nur bei offener Karte, nur nach Fahrzeugen im Bild, eine Abfrage nach der anderen; die Abfahrtstafel geht vor. `/api/live` (POST: `g` Verkehrsmittel, `v` Fahrten
   im Bild) gibt den Stand an `karte.html` (`matchLive`, `late`). **Fallen:** Den Fahrtverlauf ohne `version=` abfragen, sonst ist er leer. In Abfahrtslisten steht nach der Abfahrt pauschal
   „Plan minus 1 Sekunde“, das ist keine Messung. Nach der Ankunft löscht der Server seine Werte. Nach einem Fahrplanwechsel die Knoten prüfen (`gen_pages.py` meldet unbekannte Namen).
+  **Reihenfolge (Wunsch des Nutzers):** U-Bahn, S-Bahn, Regio, Tram, Bus (`next`). Ist die offene Karte fertig, lädt das Board die übrigen im Hintergrund, auch noch 15 Minuten nach dem Schließen (`LIVE_BACK_S`).
+  Alle Abfragen kommen gzip-gepackt (rund ein Fünfzehntel der Bytes), `core/gunzip.cpp` entpackt sie.
   **Busse:** Von selbst live sind nur Stadt-, Metro- und Nachtbusse und zweistellige ExpressBusse (`wanted`). Im Umland gilt der Fahrplan, bis man einen Bus antippt, dann lädt seine Linie (Wunsch des
   Nutzers, höchstens vier Linien). Jede Busfahrt hat in `karte-busse.json` einen Knoten samt Abfahrt dort (`knoten`, aus `make_map.py`; Kennungen in `core/live_bus.h`), weil das Umland auf der Karte zu Orten
   zusammengefasst ist. Die Karte nennt dem Board nur die Knoten unerkannter Busse im Bild mit Zeitspanne (`n`), das Board schickt nur Neues (`s`).

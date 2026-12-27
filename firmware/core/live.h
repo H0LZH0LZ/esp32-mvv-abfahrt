@@ -12,7 +12,7 @@ struct LiveNode { const char* id; const char* name; uint8_t group; };   // name 
 extern const LiveNode LIVE_NODES[];
 constexpr int LIVE_NODE_COUNT = 31;
 constexpr int LIVE_BUS_NODES  = 400;                         // höchstens; die Kennungen stehen in live_bus.h, erzeugt aus web/karte-busse.json
-constexpr int LIVE_MAX    = 2400;                            // gemerkte Fahrten
+constexpr int LIVE_MAX    = 4000;                            // gemerkte Fahrten
 constexpr int LIVE_POINTS = 48;                              // Stellen einer Fahrt, an denen sich die Verspätung ändert
 constexpr size_t LIVE_JSON = 64 * 1024;
 
@@ -36,8 +36,10 @@ class LiveTable {
   // groups: Bitmaske der gezeigten Verkehrsmittel; uids: Fahrten im Bild, die wichtigste zuerst, „12,7,30“
   // buses: Für Busse gibt es zu viele Knoten. Die Karte nennt die nötigen und die Zeitspanne (Minuten seit 1970): „3:29972900:29972930,…“
   void want(uint8_t groups, const char* uids, const char* buses, uint32_t now);
-  // Nächste Abfrage: Knoten vor Fahrten. Liefert false, wenn gerade alles frisch ist
-  struct Job { int node, trip; uint32_t from; };
+  // Nächste Abfrage, in dieser Reihenfolge (Wunsch des Nutzers): U-Bahn, S-Bahn, Regio, Tram, Bus, je Art zuerst die Knoten, dann die Fahrten im Bild.
+  // Ist die offene Karte fertig, folgen im Wechsel mit ihrer Auffrischung die übrigen Karten im Hintergrund, auch noch LIVE_BACK_S nach dem Schließen.
+  // Liefert false, wenn gerade alles frisch ist
+  struct Job { int node, trip; uint32_t from; bool back; };   // back: fürs Hintergrundladen
   bool next(Job& job, uint32_t now) const;
   void url(char* out, size_t size, const Job& job) const;
   bool board(const Job& job, const char* json, size_t len, uint32_t now, JsonAlloc* mem);   // false = Antwort unlesbar
@@ -54,11 +56,17 @@ class LiveTable {
   LiveTrip* t_ = nullptr;
   int       n_ = 0;
   static constexpr int NODES = LIVE_NODE_COUNT + LIVE_BUS_NODES;
-  uint32_t  uid_ = 0;
-  bool      boardLast_ = false;
+  int  nodeFor(int group, bool back, bool minor, uint32_t now, uint32_t& from) const;
+  bool running(const LiveTrip& t, int group, uint32_t now) const;
+  void move(int to, int from) { if (to != from) { t_[to] = t_[from]; key_[to] = key_[from]; } }
+  uint32_t  uid_ = 0, openAt_ = 0;
+  bool      boardLast_ = false, backLast_ = false;
+  uint32_t  key_[LIVE_MAX] = {};                             // Kurzfassung von ref und code, damit das Suchen schnell geht
   uint32_t  until_[NODES] = {};                              // bis hierhin sind die Abfahrten des Knotens bekannt
   struct { uint32_t since, to, at; uint16_t rank; } bus_[LIVE_BUS_NODES] = {};   // gewünschte Zeitspanne, zuletzt gewünscht
   uint32_t  groupAt_[LIVE_GROUPS] = {};
 };
 constexpr uint32_t LIVE_WANT_S = 45;                         // so lange nach dem letzten Abruf der Karte wird noch gefragt
-constexpr uint32_t LIVE_FRESH_S = 75;                        // so lange gilt ein Fahrtverlauf als frisch
+constexpr uint32_t LIVE_FRESH_S = 90;                        // so lange gilt ein Fahrtverlauf als frisch
+constexpr uint32_t LIVE_BACK_S = 900;                        // so lange nach dem Schließen lädt das Board im Hintergrund weiter
+constexpr uint32_t LIVE_BACK_FRESH_S = 600;                  // dort genügt ein älterer Stand
