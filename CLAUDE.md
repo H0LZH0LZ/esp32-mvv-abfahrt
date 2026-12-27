@@ -45,6 +45,7 @@ Jeder Push auf `main` veröffentlicht.
 - **Karte auch im Gerät** (Wunsch des Nutzers): unter `/karte/` aus dem Flash (rund 340 KB gepackt, `DEVICE` in `karte.html`), Kurzlinks im Menü von Gerät und Projektseite.
   Läuft ohne Internet, neue Fahrplandaten kommen nur mit einem Firmware-Update. Linien sind deckend wie im amtlichen Plan, bei ausgeschalteten Zonen bleiben dünne graue Grenzen (Wünsche des Nutzers).
 - **Regiokarte ohne namenlose Punkte** (Wunsch des Nutzers): In der Übersicht nur wichtige Bahnhöfe mit Namen (`far`), die übrigen beim Hineinzoomen; Zonengrenzen dort nur M, Mitte und Rand.
+- **Abgeschaltete U-Bahn, S-Bahn und Tram** bleiben auf der Karte „U, S, Tram“ als blasse graue Linien stehen, ohne Halte und Nummern (Wunsch des Nutzers, `pale`).
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
   **Vier Karten, Auswahl im Seitenmenü** (Wunsch des Nutzers; Menü, Sprache und Darstellung wie auf der Projektseite, CSS aus `web/index.html`; das Menü ist
   überall gleich aufgebaut: Sprache, Darstellung, Abschnitte, Fahrplankarte, Seiten, siehe unten) in dieser Reihenfolge (Wunsch des Nutzers;

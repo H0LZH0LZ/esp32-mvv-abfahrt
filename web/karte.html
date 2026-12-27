@@ -448,7 +448,12 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  water(b);const vis=hubs.filter(h=>[...h.m].some(m=>on[m]||m<2&&under(m)));
  const w=lw();
  // Übrige Karten: Bahnnetz blass zur Orientierung
- if(VIEWS[view].back.length){b.lineJoin='round';b.strokeStyle=C.fg;for(const[m,a,k]of[[2,.1,.9],[4,.1,1.2],[0,.16,1.7]]){b.globalAlpha=view==='bahn'?.24:a;b.lineWidth=w*k;b.beginPath();edges.forEach(e=>{if(view==='bahn'&&beside(e).length||!e.all.some(s=>{const x=modeOf(s);return under(x)&&(m?x===m:x<2)}))return;b.moveTo(sx(e.p[0]),sy(e.p[1]));b.lineTo(sx(e.q[0]),sy(e.q[1]))});b.stroke()}b.globalAlpha=1}
+ if(VIEWS[view].back.length){b.lineJoin='round';b.strokeStyle=C.fg;
+  // Auf der Karte „U, S, Tram“ bleibt auch Abgeschaltetes blass stehen, ohne Halte und Nummern (Wunsch des Nutzers). Alles Schienennetz in einem Zug,
+  // damit sich Regio und S-Bahn auf derselben Strecke nicht doppelt abdunkeln
+  const pale=(a,k,is)=>{b.globalAlpha=a;b.lineWidth=w*k;b.beginPath();edges.forEach(e=>{if(view==='bahn'&&beside(e).length||!e.all.some(s=>is(modeOf(s))))return;b.moveTo(sx(e.p[0]),sy(e.p[1]));b.lineTo(sx(e.q[0]),sy(e.q[1]))});b.stroke()};
+  if(view==='bahn'){pale(.13,.6,x=>x===2&&!on[2]);pale(.24,1.2,x=>x===4&&under(4)||x<2&&!on[x])}
+  else for(const[m,a,k]of[[2,.1,.9],[4,.1,1.2],[0,.16,1.7]])pale(a,k,x=>under(x)&&(m?x===m:x<2));b.globalAlpha=1}
  // Jede Linie in einem Zug: Teilstücke dort verbinden, wo wirklich Züge weiterfahren, mit einem Bogen ohne Ecken
  const segs=[],seg=new Map(),arcs=[],R=Math.max(5,Math.min(30,detail()*420));
  edges.forEach(e=>{const x1=sx(e.p[0]),y1=sy(e.p[1]),x2=sx(e.q[0]),y2=sy(e.q[1]);
