@@ -61,6 +61,7 @@ footer a{display:inline-block}
 const $=id=>document.getElementById(id),doc=document.documentElement,cv=$('map'),g=cv.getContext('2d'),q=new URLSearchParams(location.search);
 let en=false;try{const l=localStorage.getItem('mvv-abfahrt.lang');en=l?l==='en':!/^de/i.test(navigator.language||'de')}catch(e){}
 if(/^(de|en)$/.test(q.get('lang')||''))en=q.get('lang')==='en';
+const DEVICE=false;                                            // tools/gen_pages.py setzt true für die Fassung im Gerät
 const LIVE='https://s-bahn-muenchen-live.de/?mode=schematic';
 const T=(d,e)=>en?e:d,MODES=[[1,'U-Bahn','U-Bahn'],[0,'S-Bahn','S-Bahn'],[2,'Tram','Tram'],[4,'Regio','Regional'],[3,'Stadt- und MetroBus','City bus'],[5,'ExpressBus','Express bus'],[8,'Regional- und Stadtbusse im Umland','Regional and town buses'],[6,'Nachtlinien','Night lines']];
 // Vier Karten: welche Ebenen sie zeigen (own) und welche blass darunter liegen (back). 7: Nachttram, gehört zur Nachtkarte.
@@ -203,7 +204,7 @@ function arrangeLines(){
  edges.forEach(e=>e.l=e.sec.l);laneKey=''}
 
 // ---- Tarifzonen: Flächen zwischen den Halten geschätzt. Halte mit zwei Zonen (M/1) liegen genau auf der Grenze ----
-let zones=null;
+let zones=null,zoneJob=0;
 const zname=z=>z===0?'M':z%1?zname(z-.5)+'/'+zname(z+.5):String(z);
 const ZN=15;                                                            // M und 1 bis 14
 function makeZones(){
@@ -432,8 +433,10 @@ function gangways(b,pills){if(detail()<.045)return;const by=new Map(),u=UNIT*sca
  b.globalAlpha=.4;line(thin,C.mute,1.5);b.globalAlpha=1;line(main,C.fg,z+2.4);line(main,C.card,z)}
 function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.fillStyle=C.bg;b.fillRect(0,0,W,H);b.lineCap='round';
  if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=ZN-1;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k];b.fill(zones.paths[k])}b.restore()}
+ // Zonen aus: nur ihre Grenzen als dünne graue Linien, zur groben Orientierung (Wunsch des Nutzers)
+ else if(zones){b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);b.strokeStyle=C.dark?'#6e6e76':'#77777f';b.lineWidth=1.2/scale;b.globalAlpha=Math.max(.28,Math.min(.75,detail()*20));zones.paths.forEach(p=>b.stroke(p));b.restore()}
  water(b);const vis=hubs.filter(h=>[...h.m].some(m=>on[m]||m<2&&under(m)));
- const w=lw(),big=C.dark?.95:.9;
+ const w=lw();
  // Übrige Karten: Bahnnetz blass zur Orientierung
  if(VIEWS[view].back.length){b.lineJoin='round';b.strokeStyle=C.fg;for(const[m,a,k]of[[2,.1,.9],[4,.1,1.2],[0,.16,1.7]]){b.globalAlpha=view==='bahn'?.24:a;b.lineWidth=w*k;b.beginPath();edges.forEach(e=>{if(view==='bahn'&&beside(e).length||!e.all.some(s=>{const x=modeOf(s);return under(x)&&(m?x===m:x<2)}))return;b.moveTo(sx(e.p[0]),sy(e.p[1]));b.lineTo(sx(e.q[0]),sy(e.q[1]))});b.stroke()}b.globalAlpha=1}
  // Jede Linie in einem Zug: Teilstücke dort verbinden, wo wirklich Züge weiterfahren, mit einem Bogen ohne Ecken
@@ -473,7 +476,7 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  [...by].sort((a,c)=>ORDER[modeOf(a[0])]-ORDER[modeOf(c[0])]).forEach(([s,[gs,as]])=>{const md=modeOf(s),tram=md===2||md===7,bus=isBus(md);b.beginPath();
   gs.forEach(g=>{b.moveTo(g.a[0]+g.ux*g.ta,g.a[1]+g.uy*g.ta);b.lineTo(g.b[0]-g.ux*g.tb,g.b[1]-g.uy*g.tb)});
   as.forEach(a=>{b.moveTo(...a.p);b.bezierCurveTo(...a.c,...a.q)});
-  const two=striped(s);b.strokeStyle=stroke(s);b.globalAlpha=md===8?.7:bus?.8:tram?.75:big;b.lineWidth=bus?w*(md===8?.7:.85):tram?w*TRAM_W:w;b.stroke();
+  const two=striped(s);b.strokeStyle=stroke(s);b.globalAlpha=md===8?.7:bus?.8:1;b.lineWidth=bus?w*(md===8?.7:.85):tram?w*TRAM_W:w;b.stroke();
   // zeitweise: Lücken; U7 und U8 stattdessen in ihren zwei Farben
   if(gs.some(g=>g.dash)||two){b.beginPath();strokes(b,two?gs:gs.filter(g=>g.dash),links);
    b.globalAlpha=1;b.lineCap='butt';b.strokeStyle=two?'#'+D.linien[s][3]:C.bg;if(!two)b.lineWidth*=.55;b.setLineDash([dash,dash]);b.stroke();b.setLineDash([]);b.lineCap='round'}});b.setLineDash([]);
@@ -515,7 +518,6 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
  const tx=layoutText(b,vis,w),ox=W/2-cx*scale,oy=H/2-cy*scale;b.textAlign='center';b.textBaseline='middle';
  tx.tags.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x>-90&&x<W+90&&y>-90&&y<H+90)inline(b,x,y,p,w)});
  b.font='600 12px Raleway,system-ui,sans-serif';b.textAlign='left';b.lineJoin='round';b.lineWidth=rings?2.5:3;
-b.lineJoin='round';b.lineWidth=rings?2.5:3;
  tx.names.forEach(p=>{const x=p.x+ox,y=p.y+oy;if(x>W+4||x+p.w<-4||y<-10||y>H+10)return;b.strokeStyle=rings?(C.dark?'rgba(0,0,0,.65)':'rgba(255,255,255,.75)'):C.bg;b.fillStyle=p.main?C.fg:C.mute;b.font=(p.main?'700 ':'600 ')+12*p.f+'px Raleway,system-ui,sans-serif';b.globalAlpha=.8;p.ls.forEach(l=>b.strokeText(l.t,x+l.x,y+l.y));b.globalAlpha=1;p.ls.forEach(l=>b.fillText(l.t,x+l.x,y+l.y))});dirty=false}
 
 // ---- Fahrzeuge ----
@@ -539,6 +541,8 @@ function frame(){const now=simNow(),{day,sec}=wall(now);
  // Dauert das Zeichnen lange (Buskarte am Handy), beim Ziehen vorerst nur das letzte Bild verschieben
  if(laneKey!==JSON.stringify(on))lanes();                    // Fahrzeuge brauchen die Spuren auch, wenn erst später gezeichnet wird
  if(rings&&!zones)makeZones();
+ // ohne Flächen eilen die Grenzen nicht: erst nach dem ersten Bild rechnen
+ if(!zones&&!zoneJob&&hubs.length)zoneJob=setTimeout(()=>{if(!zones)makeZones();dirty=true},400);
  const t1=performance.now();if(dirty&&(slow<30||t1-drawn>Math.max(160,slow*2.5)||!pt.size&&t1-drawn>slow+60)){drawBase();slow=performance.now()-t1;drawn=performance.now();seenAt=[cx,cy,scale]}
  if(Math.abs(sec-activeAt)>(fast?5:1)){activeAt=sec;active=trips.filter(t=>t.s<=sec+(fast?6:2)&&t.s+t.p.dur>=sec).sort((a,b)=>ORDER[a.p.mode]-ORDER[b.p.mode]);
   $('time').textContent=hm(sec);if(sel||selStop!==null)info(sec)}
@@ -628,8 +632,8 @@ const gap=()=>view==='bus'?T(' Wege vereinfacht, im Umland ein Punkt je Ort. Pfe
 function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München','Munich timetable map');$('t').textContent=T('Fahrplankarte','Timetable map')+' · '+T(VIEWS[view].de,VIEWS[view].en);
  $('sLang').value=en?'en':'de';$('lLang').textContent=T('Sprache','Language');$('lTheme').textContent=T('Darstellung','Appearance');$('hMaps').textContent=T('Karten','Maps');$('hPages').textContent=T('Seiten','Pages');$('menuBtn').setAttribute('aria-label',T('Menü','Menu'));
  [T('Automatisch','Automatic'),T('Hell','Light'),T('Dunkel','Dark')].forEach((t,i)=>$('sTheme').options[i].textContent=t);
- [['aHome','../',T('Projektseite','Project page')],['aDemo','../demo/','Demo'],['aMap','./',T('Fahrplankarte','Timetable map')]].forEach(([i,u,t])=>{$(i).href=u+'?lang='+(en?'en':'de');$(i).textContent=t});
- $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.','<b>Old timetable:</b> the data has expired, an earlier week is shown.')
+ (DEVICE?[['aHome','/',T('Einstellungen','Settings')],['aDemo','https://h0lzh0lz.github.io/esp32-mvv-abfahrt/',T('Projektseite ↗','Project page ↗')],['aMap','./',T('Fahrplankarte','Timetable map')]]:[['aHome','../',T('Projektseite','Project page')],['aDemo','../demo/','Demo'],['aMap','./',T('Fahrplankarte','Timetable map')]]).forEach(([i,u,t])=>{$(i).href=u+'?lang='+(en?'en':'de');$(i).textContent=t});
+ $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.'+(DEVICE?' Neue bringt ein Firmware-Update.':''),'<b>Old timetable:</b> the data has expired, an earlier week is shown.'+(DEVICE?' A firmware update brings new data.':''))
   :busState===1&&needBus()?T('<b>Busdaten werden geladen …</b>','<b>Loading bus data …</b>')
   :!cars?T('<b>Netzübersicht ohne Fahrzeuge.</b>','<b>Network overview without vehicles.</b>')+gap()
   :T('<b>Nach Fahrplan berechnet, nicht live.</b> Verspätungen und Ausfälle sind nicht zu sehen.'+gap(),'<b>Calculated from the timetable, not live.</b> Delays and cancellations are not shown.'+gap());
@@ -654,10 +658,11 @@ function navState(){const o=wide.matches?!doc.classList.contains('navoff'):doc.c
 function menu(o){doc.classList.toggle('navopen',o);navState()}
 $('menuBtn').onclick=()=>{if(!wide.matches)return menu(!doc.classList.contains('navopen'));const off=doc.classList.toggle('navoff');try{localStorage.setItem('mvv-abfahrt.navoff',off?'1':'0')}catch(e){}navState()};
 $('shade').onclick=()=>menu(false);wide.addEventListener('change',()=>menu(false));document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});navState();
+if(DEVICE){$('aDemo').target='_blank';$('aDemo').rel='noopener'}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colors);
 texts();colors();new ResizeObserver(size).observe(cv);size();
 // Ist inzwischen eine neuere Fassung veröffentlicht, die Seite einmal neu laden: beim Öffnen und beim Zurückkehren in den Tab
-function fresh(){fetch(location.href,{method:'HEAD',cache:'no-store'}).then(r=>{const m=r.headers.get('last-modified'),t=Date.parse(m||'');if(!r.ok||!(t>Date.parse(document.lastModified)+1500)||sessionStorage.getItem('mvv-abfahrt.neu')===m)return;
+function fresh(){if(DEVICE)return;fetch(location.href,{method:'HEAD',cache:'no-store'}).then(r=>{const m=r.headers.get('last-modified'),t=Date.parse(m||'');if(!r.ok||!(t>Date.parse(document.lastModified)+1500)||sessionStorage.getItem('mvv-abfahrt.neu')===m)return;
   sessionStorage.setItem('mvv-abfahrt.neu',m);location.reload()}).catch(()=>{})}
 fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 // Busse stehen in einer zweiten Datei, die erst die Bus- oder Nachtkarte lädt. Alle Nummern laufen weiter

@@ -4,7 +4,7 @@ Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem LILYGO T-Display-
 
 Der vollständige Auftrag steht in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Diesen Stand nach jedem Schritt aktualisieren.
 
-## Stand (26.12.2026): Version 1.0.0 fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
+## Stand (27.12.2026): Version 1.1 (Fahrplankarte im Gerät) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
 Anzeige, Auswertung, Firmware, Weboberfläche, Demo, Projektseite und automatischer Bau sind da.
 Geprüft am PC: Tests, echte Abfragen beider Quellen, Webseiten in Chromium. **Offen:** Test am Board durch den Nutzer.
 Jeder Push auf `main` veröffentlicht.
@@ -14,8 +14,8 @@ Jeder Push auf `main` veröffentlicht.
 - `firmware/`: drei Tasks. Zeichnen in `loop` (Kern 1), `web.cpp` mit WLAN und `feed.cpp` mit Abfragen (Kern 0).
   Auf `tafel` nur mit `Lock` zugreifen (`app.h`), WLAN-Funktionen (`net.h`) nur aus dem Web-Task.
 - `emu/`: WebAssembly und **erfundene** Beispieldaten (`demo.cpp`). `web/`: Einstellungsseite, Mock, Projektseite (`projekt.html`).
-- `firmware/webpage.h`, `certs.h`, `core/fonts.h` und `docs/img/` sind erzeugt (`tools/gen_pages.py`, `make_certs.py`, `make_font.py`,
-  `make_images.py`). Nach Änderungen an `web/index.html` oder `web/sim.js` `gen_pages.py` laufen lassen und mit committen, sonst schlägt der Bau fehl.
+- `firmware/webpage.h`, `mappage.h`, `mapdata.h`, `certs.h`, `core/fonts.h` und `docs/img/` sind erzeugt (`tools/gen_pages.py`, `make_certs.py`, `make_font.py`,
+  `make_images.py`). Nach Änderungen an `web/index.html`, `web/sim.js`, `web/karte.html` oder den Kartendaten `gen_pages.py` laufen lassen und mit committen, sonst schlägt der Bau fehl.
 - Tests: `bash tests/run.sh`. Alles bauen: `bash tools/build_web.sh`.
 
 ### Entscheidungen
@@ -42,6 +42,8 @@ Jeder Push auf `main` veröffentlicht.
   kleiner (`rows`, `SIDE` in `layoutText`). Pfeile stehen in Schleifen von Bus und Tram, die nur in einer Richtung befahren werden (`oneWay`). Sie unterbrechen die Linie und haben deren Farbe, wie die Nummern. Sie stehen nur, wo sie nichts verdecken. Buslinien auf einem Strich immer alle
   ausschreiben, kleiner oder mehrzeilig, kein „+1“. Auf Bus- und Nachtkarte sind alle
   Bahnhöfe groß, reine Regionalbahnhöfe fett (Füssen). `make_map.py` ist mit festem Hash-Startwert wiederholbar.
+- **Karte auch im Gerät** (Wunsch des Nutzers): unter `/karte/` aus dem Flash (rund 340 KB gepackt, `DEVICE` in `karte.html`), Kurzlinks im Menü von Gerät und Projektseite.
+  Läuft ohne Internet, neue Fahrplandaten kommen nur mit einem Firmware-Update. Linien sind deckend wie im amtlichen Plan, bei ausgeschalteten Zonen bleiben dünne graue Grenzen (Wünsche des Nutzers).
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
   **Vier Karten, Auswahl im Seitenmenü** (Wunsch des Nutzers; Menü, Sprache und Darstellung wie auf der Projektseite, CSS aus `web/index.html`; das Menü beider Seiten verlinkt
   unter „Seiten“ Projektseite, Demo und Fahrplankarte im selben Tab) in dieser Reihenfolge (Wunsch des Nutzers;

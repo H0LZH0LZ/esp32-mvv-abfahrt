@@ -170,7 +170,11 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  <h3 class="more"><span data-l="de">Seiten</span><span data-l="en">Pages</span></h3>
  <a href="./" class="cur" aria-current="page"><span data-l="de">Projektseite</span><span data-l="en">Project page</span></a>
  <a href="demo/">Demo</a>
- <a href="karte/"><span data-l="de">Fahrplankarte</span><span data-l="en">Timetable map</span></a>
+ <h3 class="more"><span data-l="de">Fahrplankarte</span><span data-l="en">Timetable map</span></h3>
+ <a href="karte/">U, S, Tram</a>
+ <a href="karte/?karte=regio"><span data-l="de">Regio</span><span data-l="en">Regional</span></a>
+ <a href="karte/?karte=nacht"><span data-l="de">Nacht</span><span data-l="en">Night</span></a>
+ <a href="karte/?karte=bus">Bus</a>
 </nav>
 <div id="shade"></div>
 
@@ -293,12 +297,12 @@ pio run -t upload</code></pre>
 <div data-l="de">
 <div class="tw"><table><tr><th>Taste</th><th>kurz</th><th>lang (0,7 s)</th></tr><tr><td><kbd>BOOT</kbd></td><td>nächste Haltestelle</td><td>WLAN-Info zeigen, Setup-WLAN für 5 Minuten öffnen</td></tr><tr><td><kbd>KEY</kbd></td><td>Filter: alle, S-Bahn, U-Bahn, Tram, Bus, Zug</td><td>Display dunkel schalten</td></tr></table></div>
 <p>Der Filter bietet nur an, was an der Haltestelle gerade fährt. Ist das Display dunkel, weckt der erste Tastendruck es nur auf.</p>
-<p>Alles andere stellst du im Browser unter <code>http://mvv-abfahrt.local</code> ein. In der <a href="demo/" target="_blank" rel="noopener">Demo</a> kannst du das ausprobieren.</p>
+<p>Alles andere stellst du im Browser unter <code>http://mvv-abfahrt.local</code> ein. Dort steckt im Menü auch die Fahrplankarte, sie läuft ohne Internet. In der <a href="demo/" target="_blank" rel="noopener">Demo</a> kannst du das ausprobieren.</p>
 </div>
 <div data-l="en">
 <div class="tw"><table><tr><th>Button</th><th>short</th><th>long (0.7 s)</th></tr><tr><td><kbd>BOOT</kbd></td><td>next stop</td><td>show Wi-Fi info, open the setup Wi-Fi for 5 minutes</td></tr><tr><td><kbd>KEY</kbd></td><td>filter: all, S-Bahn, U-Bahn, tram, bus, train</td><td>switch the display dark</td></tr></table></div>
 <p>The filter only offers what currently runs at the stop. If the display is dark, the first press just wakes it.</p>
-<p>Everything else is set in the browser at <code>http://mvv-abfahrt.local</code>. Try it in the <a href="demo/" target="_blank" rel="noopener">demo</a>.</p>
+<p>Everything else is set in the browser at <code>http://mvv-abfahrt.local</code>. Its menu also holds the timetable map, which works without internet. Try it in the <a href="demo/" target="_blank" rel="noopener">demo</a>.</p>
 </div>
     <!-- einstellungen-tab -->
     <h3><span data-l="de">Alle Einstellungen im Überblick</span><span data-l="en">All settings at a glance</span></h3>
@@ -446,7 +450,7 @@ fetch('manifest.json').then(r=>r.json()).then(m=>document.querySelectorAll('.fwv
   let last=0;requestAnimationFrame(function loop(t){if(seen&&t-last>40){last=t;drawFrame(cv,sim.frame())}requestAnimationFrame(loop)})})
  .catch(()=>{cv.closest('.board').hidden=true})}
 // Demo in der gewählten Sprache öffnen
-{const f=()=>document.querySelectorAll('a[href^="demo/"],a[href^="karte/"]').forEach(a=>a.href=a.getAttribute('href').split('?')[0]+'?lang='+root.lang);f();$('sLang').addEventListener('change',f)}
+{const own=[...document.querySelectorAll('a[href^="demo/"],a[href^="karte/"]')],f=()=>own.forEach(a=>{const u=new URL(a.getAttribute('href'),location.href);u.searchParams.set('lang',root.lang);a.href=u.href});f();$('sLang').addEventListener('change',f)}
 </script>
 </body>
 </html>

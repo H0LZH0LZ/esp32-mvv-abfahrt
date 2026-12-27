@@ -13,6 +13,8 @@
 #include "net.h"
 #include "store.h"
 #include "webpage.h"
+#include "mappage.h"
+#include "mapdata.h"
 
 namespace web {
 namespace {
@@ -37,6 +39,15 @@ void json(const String& s) {
   server.send(200, "application/json", s);
 }
 void result(const char* code) { json(String("{\"r\":\"") + code + "\"}"); }   // Text dazu hat die Seite
+
+// Fahrplankarte: gepackt aus dem Flash. Kennt der Browser den Stand schon, genügt ein „unverändert“
+void sendMap(const char* type, const uint8_t* data, size_t len, const char* tag) {
+  server.sendHeader("Cache-Control", "no-cache");
+  server.sendHeader("ETag", tag);
+  if (server.header("If-None-Match") == tag) { server.send(304); return; }
+  server.sendHeader("Content-Encoding", "gzip");
+  server.send_P(200, type, reinterpret_cast<const char*>(data), len);
+}
 
 void sendConfig() {
   String j = "{\"p\":{";
@@ -217,6 +228,12 @@ void begin() {
     server.sendHeader("Cache-Control", "max-age=31536000");
     server.send_P(200, "font/woff2", reinterpret_cast<const char*>(FONT_WOFF2), FONT_WOFF2_LEN);
   });
+  static const char* wanted[] = {"If-None-Match"};
+  server.collectHeaders(wanted, 1);
+  server.on("/karte", HTTP_GET, [] { server.sendHeader("Location", "/karte/"); server.send(302, "text/plain", ""); });
+  server.on("/karte/", HTTP_GET, [] { sendMap("text/html; charset=utf-8", MAP_PAGE_GZ, MAP_PAGE_GZ_LEN, MAP_PAGE_TAG); });
+  server.on("/karte/karte-daten.json", HTTP_GET, [] { sendMap("application/json", MAP_DATA_GZ, MAP_DATA_GZ_LEN, MAP_DATA_TAG); });
+  server.on("/karte/karte-busse.json", HTTP_GET, [] { sendMap("application/json", MAP_BUS_GZ, MAP_BUS_GZ_LEN, MAP_DATA_TAG); });
   server.on("/api/config", HTTP_GET, sendConfig);
   server.on("/api/config", HTTP_POST, postConfig);
   server.on("/api/defaults", HTTP_POST, postDefaults);

@@ -2,12 +2,14 @@
 """Baut aus web/ alles, was der Browser bekommt:
 
   firmware/webpage.h     Einstellungsseite des Geräts (gzip) und Schrift
+  firmware/mappage.h     Fahrplankarte des Geräts (gzip)
+  firmware/mapdata.h     Fahrplan für diese Karte (gzip), ändert sich nur mit neuen Daten
   <site>/demo/           dieselbe Einstellungsseite mit simuliertem Gerät
   <site>/naehe/          „In meiner Nähe“: Zwischenseite für das Gerät
   <site>/karte/          Fahrplankarte
   <site>/sim.js          Tafel als WebAssembly für die Projektseite
 
-Aufruf:  python3 tools/gen_pages.py                      nur firmware/webpage.h
+Aufruf:  python3 tools/gen_pages.py                      nur die Dateien in firmware/
          python3 tools/gen_pages.py tafel.wasm <site>    alles (macht tools/build_web.sh)
 """
 import base64
@@ -33,6 +35,19 @@ def c_array(name, data):
     return f"static const uint8_t {name}[] PROGMEM = {{\n" + ",\n".join(rows) + f"\n}};\nstatic const size_t {name}_LEN = {len(data)};\n"
 
 
+def header(name, source, parts, mark=None):
+    """Schreibt eine Datei mit eingebetteten Seiten. Gepackte Daten fallen je nach Python- und zlib-Version anders aus. Darum zählt
+    die Prüfsumme des Inhalts: Ist sie gleich, bleibt die Datei unverändert (GitHub Actions prüft das)."""
+    sha = hashlib.sha256(b"".join(d for _, d in parts)).hexdigest()
+    tag, target = "// Prüfsumme des Inhalts: " + sha, ROOT / "firmware" / name
+    if target.exists() and tag in target.read_text(encoding="utf-8")[:1000]:
+        return
+    body = "".join(c_array(n, gzip.compress(d, 9, mtime=0) if n.endswith("_GZ") else d) for n, d in parts)
+    if mark:   # Kennung für den Browser: unverändert, also nicht noch einmal laden
+        body = f'static const char {mark}[] = "\\"{sha[:16]}\\"";\n' + body
+    target.write_text(f"// {NOTE}\n// Quelle: {source}\n{tag}\n#pragma once\n#include <Arduino.h>\n\n" + body, encoding="utf-8")
+
+
 def main():
     page, sim = read("web/index.html"), read("web/sim.js")
     # Das Gerät braucht nur drawFrame, nicht den Simulator
@@ -41,14 +56,13 @@ def main():
     device = re.sub(r"<!--.*?-->\n?", "", device, flags=re.S)
     gz = gzip.compress(device.encode(), 9, mtime=0)
     font = (ROOT / "web/font.woff2").read_bytes()
-    # Gepackte Daten fallen je nach Python- und zlib-Version anders aus. Darum zählt die Prüfsumme des
-    # Inhalts: Ist sie gleich, bleibt die Datei unverändert (GitHub Actions prüft das).
-    tag = "// Prüfsumme des Inhalts: " + hashlib.sha256(device.encode() + font).hexdigest()
-    target = ROOT / "firmware/webpage.h"
-    if not target.exists() or tag not in target.read_text(encoding="utf-8")[:1000]:
-        target.write_text(
-            f"// {NOTE}\n// Quelle: web/index.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)\n{tag}\n"
-            "#pragma once\n#include <Arduino.h>\n\n" + c_array("PAGE_GZ", gz) + c_array("FONT_WOFF2", font), encoding="utf-8")
+    header("webpage.h", "web/index.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)", [("PAGE_GZ", device.encode()), ("FONT_WOFF2", font)])
+    css = page[page.index("<style>") + 7:page.index("</style>")]
+    mine = read("web/karte.html").replace("/*CSS*/", css.replace("url(font.woff2)", "url(/font.woff2)"))
+    assert mine.count("const DEVICE=false;") == 1
+    header("mappage.h", "web/karte.html", [("MAP_PAGE_GZ", mine.replace("const DEVICE=false;", "const DEVICE=true;").encode())], "MAP_PAGE_TAG")
+    header("mapdata.h", "web/karte-daten.json und web/karte-busse.json, Daten: MVV, CC BY",
+           [("MAP_DATA_GZ", (ROOT / "web/karte-daten.json").read_bytes()), ("MAP_BUS_GZ", (ROOT / "web/karte-busse.json").read_bytes())], "MAP_DATA_TAG")
     print(f"Einstellungsseite: {len(device.encode())} Bytes, komprimiert {len(gz)}")
     if len(sys.argv) < 3:
         return
@@ -56,12 +70,12 @@ def main():
     full, site = f"/* {NOTE} */\nwindow.TAFEL_WASM='{wasm}';\n{sim}", Path(sys.argv[2])
     (site / "demo").mkdir(parents=True, exist_ok=True)
     (site / "sim.js").write_text(full, encoding="utf-8")
-    demo = page.replace("/*SIM*/", full).replace("/*MOCK*/", read("web/naehe.js") + read("web/mock-api.js")).replace("<!--DEMO-->", DEMO)
+    demo = page.replace("/*SIM*/", full).replace("/*MOCK*/", read("web/naehe.js") + read("web/mock-api.js")).replace("<!--DEMO-->", DEMO).replace('href="karte/', 'href="../karte/')
     demo = demo.replace("<title>MVV-Abfahrtstafel</title>", "<title>MVV-Abfahrtstafel – Demo</title>")
     demo = demo.replace("</head>", "<style>\n" + read("web/board.css") + "</style></head>", 1)
     (site / "demo/index.html").write_text(demo, encoding="utf-8")
     shutil.copy(ROOT / "web/font.woff2", site / "demo/font.woff2")
-    css = page[page.index("<style>") + 7:page.index("</style>")].replace("url(font.woff2)", "url(../demo/font.woff2)")
+    css = css.replace("url(font.woff2)", "url(../demo/font.woff2)")
     (site / "naehe").mkdir(exist_ok=True)
     (site / "naehe/index.html").write_text(
         read("web/naehe.html").replace("/*CSS*/", css).replace("/*NAEHE*/", read("web/naehe.js")), encoding="utf-8")

@@ -32,8 +32,8 @@ jobs:
       - run: pip install platformio ziglang==0.17.1
       - name: Tests, Demo, Firmware und Projektseite
         run: bash tools/build_web.sh site
-      - name: Eingebettete Einstellungsseite muss zum Stand in web/ passen
-        run: git diff --exit-code firmware/webpage.h
+      - name: Eingebettete Seiten müssen zum Stand in web/ passen
+        run: git diff --exit-code firmware/webpage.h firmware/mappage.h firmware/mapdata.h
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

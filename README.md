@@ -52,7 +52,7 @@ Board nicht erkannt? `BOOT` halten, `RST` drücken, `BOOT` loslassen und neu ver
 
 ### Einstellungen im Browser
 
-Im Heimnetz unter `http://mvv-abfahrt.local`, im Setup-WLAN unter `http://192.168.4.1`. Ohne Board kannst du alles in der [Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de) ausprobieren. Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt `mvv-abfahrt-1.local`, das zweite `mvv-abfahrt-2.local`. Auf `mvv-abfahrt.local` hört das erste.
+Im Heimnetz unter `http://mvv-abfahrt.local`, im Setup-WLAN unter `http://192.168.4.1`. Im Menü steckt auch die Fahrplankarte (`/karte/`): Sie liegt fertig auf dem Board und läuft ohne Internet, neue Fahrpläne bringt ein Firmware-Update. Ohne Board kannst du alles in der [Demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=de) ausprobieren. Mehrere Boards im selben Netz nummerieren sich selbst: Das erste heißt `mvv-abfahrt-1.local`, das zweite `mvv-abfahrt-2.local`. Auf `mvv-abfahrt.local` hört das erste.
 
 | Einstellung | Bedeutung | Standard |
 |---|---|---|
