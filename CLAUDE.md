@@ -44,8 +44,9 @@ Jeder Push auf `main` veröffentlicht.
   Bahnhöfe groß, reine Regionalbahnhöfe fett (Füssen). `make_map.py` ist mit festem Hash-Startwert wiederholbar.
 - **Karte auch im Gerät** (Wunsch des Nutzers): unter `/karte/` aus dem Flash (rund 340 KB gepackt, `DEVICE` in `karte.html`), Kurzlinks im Menü von Gerät und Projektseite.
   Läuft ohne Internet, neue Fahrplandaten kommen nur mit einem Firmware-Update. Linien sind deckend wie im amtlichen Plan, bei ausgeschalteten Zonen bleiben dünne graue Grenzen (Wünsche des Nutzers).
+- **Antippen:** Auch der Name einer Haltestelle öffnet ihre Abfahrten, nicht nur der Punkt (`tap`, Wunsch des Nutzers).
 - **Regiokarte ohne namenlose Punkte** (Wunsch des Nutzers): In der Übersicht nur wichtige Bahnhöfe mit Namen (`far`), die übrigen beim Hineinzoomen; Zonengrenzen dort nur M, Mitte und Rand.
-- **Regiokarte zeigt das Netz der ganzen Woche** (`load`), die anderen Karten das des Tages: Die RB58 fährt sonntags nur Holzkirchen – Rosenheim. Was heute nicht fährt, ist grau (`idle`, Wunsch des Nutzers). Express- und Regionalbusse halten
+- **Regio- und Buskarte zeigen das Netz der ganzen Woche** (`load`, `weekly`), die anderen Karten das des Tages: Die RB58 fährt sonntags nur Holzkirchen – Rosenheim. Was heute nicht fährt, ist grau (`idle`, Wunsch des Nutzers). Express- und Regionalbusse halten
   außerhalb Münchens nur einmal je Ort, auch wo es Stadtbushalte gibt (Dachau). Einzelne Linienenden zielen genau auf den Haltepunkt (`ending`).
 - **Abgeschaltete U-Bahn, S-Bahn und Tram** bleiben auf der Karte „U, S, Tram“ als blasse graue Linien stehen, ohne Halte und Nummern (Wunsch des Nutzers, `pale`).
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
@@ -63,10 +64,16 @@ Jeder Push auf `main` veröffentlicht.
   Die U5 nach Pasing ist als im Bau gestrichelt eingezeichnet (Wunsch des Nutzers, ohne Eröffnungsjahr: Quellen widersprechen sich). Liniennummern und Namen
   rechnet `layoutText` für die ganze Karte aus, damit sie beim Verschieben nicht springen. `fresh` lädt die Seite neu, wenn eine neuere Fassung online ist.
 - **Barrierefreiheit zurückgestellt: vor der Umsetzung den Nutzer fragen.** Idee: nur beim Antippen eines Halts zeigen. Steht nicht im GTFS, nur in den PDFs.
-- **Abgleich mit allen 47 Netzplänen des MVV (26.12.2026):** es fehlen noch Barrierefreiheit, Verstärker (E), Rufbusse (AST, FLEX) und die
-  Ortsnetze der Stadtbusse im Umland.
+- **Abgleich mit allen 47 Netzplänen des MVV (26.12.2026):** es fehlen noch Barrierefreiheit, Verstärker (E) und die Ortsnetze der Stadtbusse im Umland.
+  **Rufbusse (AST, FLEXlinie) nicht auf der Karte zeigen** (Wunsch des Nutzers).
+- **Ostallgäu und Kaufbeuren** kommen am 1.1.2027 in den MVV. In der Haltestellenliste des MVV fehlen sie noch großteils, der Fahrplan (GTFS) kennt sie schon: `make_demo_stops.py` nimmt Name
+  und Lage von dort, `make_map.py` ordnet die Halte der nächsten Gemeinde zu (`GEMEINDEN`). Sobald die MVV-Liste vollständig ist, reicht ein neuer Lauf beider Skripte.
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
   öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
+- **Regio live (geprüft am 27.12.2026, noch nicht gebaut):** Andere Zugradare rechnen meist Fahrplan plus Verspätung, echte GPS-Lage hat nur die Bahn teilweise. Unsere Karte
+  bräuchte also nur die Verspätungen. Die MVV-EFA liefert sie auch für Regiozüge: 17 Knotenbahnhöfe deckten 62 von 90 fahrenden Zügen ab, je Abfrage rund 80 KB. Browser dürfen
+  EFA nicht abfragen (CORS), das Board schon. Öffentliche Karte nur mit eigenem Zwischenserver; für eine Weitergabe der EFA-Daten gibt es keine ausdrückliche Erlaubnis.
+  Der freie Datenstrom von gtfs.de (CC BY-SA) nennt laut Suche nur drei Verbünde, keine bayerischen Regiozüge.
 - **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber
   ohne CORS. Die Karte verlinkt darum nur; das Board könnte es selbst abfragen (noch nicht gebaut).
 - Zwei Ansichten, **Dunkelblau** und **Schwarz**, keine hellen (Wunsch des Nutzers). Je Spalte immer eine feste Schriftgröße,

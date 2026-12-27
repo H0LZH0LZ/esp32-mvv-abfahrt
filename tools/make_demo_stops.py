@@ -40,15 +40,16 @@ def main():
     lines = {}
     for r in rows("routes.txt"):
         n = r["route_short_name"].replace(" ", "")
+        n = "AST" if n.startswith("AST") else n        # „AST Füssen Route West“: Anruf-Sammel-Taxi
         mode = ("Zug" if r["route_type"] == "2" else "Bus" if r["route_type"] == "3" else "U-Bahn" if r["route_type"] == "1" else
                 "S-Bahn" if re.fullmatch(r"S\d+", n) else "Tram")
         lines[r["route_id"]] = (n, MODES[mode])
-    trips = {r["trip_id"]: (*lines[r["route_id"]], " ".join(r["trip_headsign"].split())) for r in rows("trips.txt") if r["service_id"] in active}
+    trips = {r["trip_id"]: (*lines[r["route_id"]], " ".join(r["trip_headsign"].split())) for r in rows("trips.txt") if r["service_id"] in active and r["route_id"] in lines}
     names, platform = {}, {}
     for r in rows("stops.txt"):
         sid = r["parent_station"] or r["stop_id"]
         if r["location_type"] == "1" or not r["parent_station"]:
-            names[sid] = r["stop_name"]
+            names[sid] = r["stop_name"], r["stop_lat"], r["stop_lon"]
         m = re.search(r"(?:Gleis|Gl\.|Pos\.|Bstg\.|Steig) ?(\d+)", r["platform_code"])
         platform[r["stop_id"]] = (sid, m[1] if m else "")
 
@@ -71,6 +72,11 @@ def main():
         for r in csv.DictReader(f, delimiter=";"):
             geo = [round(float(r[k].replace(",", ".")) * 1e5) if r[k] else None for k in ("WGS84 X", "WGS84 Y")]
             places[r["Globale ID"]] = (r["Name ohne Ort"], r["Ort"], geo)
+    # Ostallgäu und Kaufbeuren (im MVV seit 1.1.2027) stehen erst zum Teil in der Haltestellenliste, der Fahrplan kennt sie schon ganz
+    for sid, (full, lat, lon) in names.items():
+        if sid.startswith(("de:09777:", "de:09762:")) and sid not in places and lat:
+            town, _, name = full.partition(", ")
+            places[sid] = name or town, town, [round(float(lat) * 1e5), round(float(lon) * 1e5)]
     line_ix, dest_ix, stops = {}, {}, []
     for sid, c in count.items():
         if sid not in places:              # außerhalb des Verbundgebiets

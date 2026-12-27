@@ -68,6 +68,13 @@ def seconds(t):
     return int(h) * 3600 + int(m) * 60 + int(s)
 
 
+OSTALLGAEU = ("de:09777:", "de:09762:")
+GEMEINDEN = ("Aitrang Baisweil Bidingen Biessenhofen Buchloe Eggenthal Eisenberg Friesenried Füssen Germaringen Görisried Günzach Halblech Hopferau Irsee "
+             "Jengen Kaltental Kaufbeuren Kraftisried Lamerdingen Lengenwang Marktoberdorf Mauerstetten Nesselwang Obergünzburg Oberostendorf Osterzell Pforzen "
+             "Pfronten Rieden Ronsberg Roßhaupten Rückholz Ruderatshofen Schwangau Seeg Stöttwang Unterthingau Untrasried Waal Wald Westendorf").split() + [
+             "Lechbruck am See", "Rettenbach am Auerberg", "Rieden am Forggensee", "Stötten am Auerberg"]
+
+
 def main():
     z = zipfile.ZipFile(sys.argv[1])
     rows = lambda f: csv.DictReader(io.TextIOWrapper(z.open(f), "utf-8-sig"))
@@ -90,14 +97,14 @@ def main():
     routes = {}
     for r in rows("routes.txt"):
         name, kind = r["route_short_name"].replace(" ", ""), r["route_type"]
-        if kind == "3":                    # Rufbusse (AST, FLEX) und Verstärker (E) fehlen
+        if kind == "3":                    # Rufbusse (AST, FLEXlinie) nicht anzeigen (Wunsch des Nutzers), Verstärker (E) fehlen
             if re.fullmatch(r"X\d+", name):
                 routes[r["route_id"]] = (name, 5)
             elif re.fullmatch(r"N\d+", name) and name != "N19":
                 routes[r["route_id"]] = (name, 6)
             elif r["route_color"] == "000000" and re.fullmatch(r"[5-9]\d|1\d\d", name):
                 routes[r["route_id"]] = (name, 3)
-            elif re.fullmatch(r"\d+[A-Z]?", name) and "FLEX" not in r["route_id"]:
+            elif re.fullmatch(r"\d+[A-Z]?", name) and "flex" not in r["route_id"].lower():
                 routes[r["route_id"]] = (name, 8)
         else:
             routes[r["route_id"]] = (name, 4 if kind == "2" else 1 if kind == "1" else 0 if re.fullmatch(r"S\d+", name) else 2)
@@ -145,6 +152,18 @@ def main():
         for r in csv.DictReader(f, delimiter=";"):
             town[r["Globale ID"]] = r["Gemeindegebiet"]
             by_name[r["Name mit Ort"]].append(r["Globale ID"])
+    # Ostallgäu und Kaufbeuren (im MVV seit 1.1.2027) stehen noch nicht in der Haltestellenliste: jeder Halt gehört zur nächsten Gemeinde
+    found = {}
+    for x, (name, *_) in list(place.items()):
+        if x.startswith(OSTALLGAEU):
+            g = town.get(x) or next((g for g in sorted(GEMEINDEN, key=len, reverse=True) if re.match(re.escape(g) + r"([-, (]|$)", name)), None)
+            if g:
+                found.setdefault(g, []).append(x)
+    centers_oal = [(g, x) for g, l in found.items() for x in l if place[x]]
+    for x in list(place):
+        if x.startswith(OSTALLGAEU) and x not in town and place[x] and centers_oal:
+            town[x] = min(centers_oal, key=lambda c: dist(x, c[1]))[0]
+    print("Ostallgäu: Gemeinden ohne eigenen Halt:", sorted(set(GEMEINDEN) - set(found)))
     known = [x for x in town if place.get(x)]
     box = collections.defaultdict(list)
     for x in known:
@@ -294,6 +313,9 @@ def main():
             s = sorted(s)
             packed[ix(cal_ix, days)] = [b - a for a, b in zip([0] + s, s)]
         flat = [v if i % 3 < 2 else ix(way_ix, tuple(ix(stop_ix, x) for x in v)) for i, v in enumerate(legs)]
+        # „Hauptbahnhof“ allein sagt nichts: dann das Ziel nach dem letzten Halt nennen (Würzburg Hbf)
+        if dest.lower() in ("hauptbahnhof", "hbf", "bahnhof", "zob", "bahnhof/zob"):
+            dest = place[stops[-1]][0]
         out.append([ix(line_ix, line), ix(dest_ix, dest), [ix(stop_ix, x) for x in stops], flat, packed])
     # Lücke in den Daten: S-, U- oder Trambahn, die nur in einer Richtung fährt (Dezember 2026: S5)
     oneway = sorted(n for (n, m), d in both.items() if m < 3 and len(d) < 2)
