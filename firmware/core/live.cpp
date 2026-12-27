@@ -1,83 +1,233 @@
 #include "live.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
-#include "parse.h"
 #include "zeit.h"
 
-// Reihenfolge: zuerst die Knoten, die am meisten bringen. Ausgesucht nach Fahrplan und gemessener Echtzeit am 27.12.2026:
-// Bei rund 60 % der Fahrzeit liegt einer dieser Bahnhöfe noch vor dem Zug.
+// Ausgesucht nach Fahrplan (tools: Fahrzeit der Linien, die hier vorbeikommen): S 99,8 %, U 99,8 %, Tram 99,8 %, Regio 99 %
 const LiveNode LIVE_NODES[LIVE_NODE_COUNT] = {
-  {"de:09162:10", "Pasing"},
-  {"de:09182:43227", "Holzkirchen"},
-  {"de:09178:2680", "Freising"},
-  {"de:09186:8181", "Rohrbach (Ilm)"},
-  {"de:09162:5", "Ostbahnhof"},
-  {"de:09761:400", "Augsburg-Oberhausen"},
-  {"de:09663:294", "Würzburg-Heidingsfeld Ost"},
-  {"de:09277:6325", "Bad Birnbach"},
-  {"de:09162:8", "Donnersbergerbrücke"},
-  {"de:09776:1546", "Lindau-Insel"},
-  {"de:09275:4200", "Vilshofen (Niederbay)"},
-  {"de:09172:42454", "Teisendorf"},
-  {"de:09180:90198", "Farchant"},
-  {"de:09577:16700", "Pappenheim"},
-  {"de:09187:43675", "Kiefersfelden"},
-  {"de:09183:80492", "Ampfing"},
-  {"de:09187:41772", "Kolbermoor"},
-  {"de:09173:4520", "Obergries"},
-  {"de:09187:41915", "Rott (Inn) Bahnhof"},
-  {"de:09181:503", "Kaufering"},
-  {"de:09182:90188", "Osterhofen (Oberbay)"},
-  {"de:09189:41119", "Tittmoning-Wiesmühl"},
-  {"de:09274:10542", "Geisenhausen"},
+  {"de:09162:8", "Donnersbergerbrücke", LIVE_S},  {"de:09174:6850", "Dachau Stadt", LIVE_S},   {"de:09162:1150", "Heimeranplatz", LIVE_S},
+  {"de:09162:50", "Sendlinger Tor", LIVE_U},      {"de:09162:6", "Hauptbahnhof (U, Tram)", LIVE_U},
+  {"de:09162:1", "Karlsplatz (Stachus)", LIVE_TRAM}, {"de:09162:88", "Wörthstraße", LIVE_TRAM}, {"de:09162:11", "Leonrodplatz", LIVE_TRAM},
+  {"de:09162:1516", "Ammerseestraße", LIVE_TRAM}, {"de:09162:502", "Domagkstraße", LIVE_TRAM}, {"de:09162:650", "Effnerplatz", LIVE_TRAM},
+  {"de:09162:100", "München Hbf", LIVE_REGIO},    {"de:09162:10", "Pasing", LIVE_REGIO},       {"de:09261:64", "Landshut Hbf", LIVE_REGIO},
+  {"de:09182:43227", "Holzkirchen", LIVE_REGIO},  {"de:09183:6530", "Mühldorf", LIVE_REGIO},   {"de:09163:9", "Rosenheim", LIVE_REGIO},
+  {"de:09161:9000", "Ingolstadt Hbf", LIVE_REGIO}, {"de:09561:11000", "Ansbach", LIVE_REGIO},  {"de:09275:4100", "Pocking", LIVE_REGIO},
+  {"de:09187:90024", "Edling", LIVE_REGIO},       {"de:09761:400", "Augsburg-Oberhausen", LIVE_REGIO}, {"de:09172:42293", "Freilassing", LIVE_REGIO},
+  {"de:09776:1860", "Hergatz", LIVE_REGIO},       {"de:09564:510", "Nürnberg Hbf", LIVE_REGIO}, {"de:09187:90045", "Vachendorf", LIVE_REGIO},
+  {"de:09178:2830", "Langenbach", LIVE_REGIO},    {"de:09190:90040", "Bernried", LIVE_REGIO},  {"de:09362:11090", "Regensburg Hbf", LIVE_REGIO},
+  {"de:09177:9955", "Dorfen", LIVE_REGIO},        {"de:09577:16200", "Treuchtlingen", LIVE_REGIO},
 };
+// Je Verkehrsmittel: Klassen im Server, so weit zurück und voraus wird gesucht (Minuten)
+static const struct { const char* means; uint16_t back, ahead; } GROUP[LIVE_GROUPS] = {
+  {"&inclMOT_1=1", 75, 65}, {"&inclMOT_2=1&inclMOT_3=1", 45, 35}, {"&inclMOT_4=1", 60, 50},
+  {"&inclMOT_0=1&inclMOT_13=1&inclMOT_14=1&inclMOT_15=1&inclMOT_16=1", 180, 75},
+};
+constexpr int LIVE_MAIN = 18;                                // bis hierher (Ingolstadt) kommen die Knoten immer zuerst
+static int groupOf(int cls) { return cls == 1 ? LIVE_S : cls == 2 || cls == 3 ? LIVE_U : cls == 4 ? LIVE_TRAM : cls == 0 || (cls >= 13 && cls <= 16) ? LIVE_REGIO : -1; }
 
-void liveUrl(char* out, size_t size, int node, uint32_t now) {
-  const uint32_t from = now - 30 * 60, local = from + localOffset(from);
-  int y, m, d;
-  civilFromUtc(local, y, m, d);
-  snprintf(out, size, "https://efa.mvv-muenchen.de/ng/XML_DM_REQUEST?outputFormat=rapidJSON&version=10.4.18.18&type_dm=stop&name_dm=%s"
-           "&mode=direct&useRealtime=1&limit=40&itdDate=%04d%02d%02d&itdTime=%02d%02d"
-           "&includedMeans=checkbox&inclMOT_0=1&inclMOT_13=1&inclMOT_14=1&inclMOT_15=1&inclMOT_16=1",
-           LIVE_NODES[node].id, y, m, d, int(local % 86400 / 3600), int(local % 3600 / 60));
-}
+#define EFA "https://efa.mvv-muenchen.de/ng/"
 
-void LiveTable::update(int node, const Departure* deps, int n, uint32_t now) {
-  if (!t_ || node < 0 || node >= LIVE_NODE_COUNT) return;
-  at_[node] = now;
-  // Was vor über drei Stunden fuhr, braucht niemand mehr
-  int k = 0;
-  for (int i = 0; i < n_; i++) if (t_[i].planned + t_[i].delay * 60 + 3 * 3600 >= now) t_[k++] = t_[i];
-  n_ = k;
-  for (int i = 0; i < n; i++) {
-    const Departure& d = deps[i];
-    if (d.mode != M_TRAIN) continue;
-    // Nach der planmäßigen Abfahrt meldet EFA pauschal „Plan minus 1 Sekunde“. Das ist keine Messung: den letzten echten Stand behalten
-    if (d.planned <= now && d.expected <= d.planned && !d.cancelled) continue;
-    LiveTrain x = {};
-    copyText(x.line, sizeof(x.line), d.line);
-    copyText(x.dest, sizeof(x.dest), d.dest);
-    x.planned = d.planned;
-    x.node = uint8_t(node);
-    x.cancelled = d.cancelled;
-    const int32_t s = int32_t(d.expected) - int32_t(d.planned);
-    x.delay = int16_t((s >= 0 ? s + 30 : s - 30) / 60);
-    int j = 0;                                   // dieselbe Linie kann zur selben Minute in beide Richtungen fahren, darum mit Ziel
-    while (j < n_ && !(t_[j].node == x.node && t_[j].planned == x.planned && !strcmp(t_[j].line, x.line) && !strcmp(t_[j].dest, x.dest))) j++;
-    if (!d.realtime && !d.cancelled) {           // keine Echtzeit mehr: auch den alten Wert vergessen
-      if (j < n_) t_[j] = t_[--n_];
-      continue;
-    }
-    if (j == n_) { if (n_ >= LIVE_MAX) continue; n_++; }
-    t_[j] = x;
+void LiveTable::want(uint8_t groups, const char* uids, uint32_t now) {
+  for (int g = 0; g < LIVE_GROUPS; g++) if (groups >> g & 1) groupAt_[g] = now;
+  uint16_t rank = 0;
+  for (const char* p = uids ? uids : ""; *p;) {
+    char* e;
+    const long u = strtol(p, &e, 10);
+    if (e == p) break;
+    for (int i = 0; i < n_; i++) if (t_[i].uid == u) { t_[i].wantedAt = now; t_[i].rank = rank; break; }
+    rank++;                                      // die erste Stelle gehört der angetippten Fahrt, 0 = keine
+    p = *e == ',' ? e + 1 : e;
   }
 }
 
-static size_t quoted(char* out, size_t size, const char* s) {
+bool LiveTable::next(Job& job, uint32_t now) const {
+  job = {-1, -1, 0};
+  for (int i = 0; i < LIVE_NODE_COUNT; i++) {
+    const int g = LIVE_NODES[i].group;
+    if (!groupAt_[g] || now - groupAt_[g] > LIVE_WANT_S || until_[i] > now + (GROUP[g].ahead - 12) * 60) continue;
+    const uint32_t first = now - GROUP[g].back * 60;
+    job.node = i;
+    job.from = until_[i] > first ? until_[i] : first;
+    break;
+  }
+  if (job.node >= 0 && job.node < LIVE_MAIN) return true;
+  // Die angetippte Fahrt alle 30 s, sonst zuerst Fahrten ganz ohne Angabe, dann die am längsten nicht gefragte; ohne Antwort seltener
+  uint32_t age = 0;
+  for (int i = 0; i < n_; i++) {
+    const LiveTrip& t = t_[i];
+    if (!t.wantedAt || now - t.wantedAt > LIVE_WANT_S) continue;
+    uint32_t a = t.askedAt ? now - t.askedAt : (t.count ? 1000000u : 1500000u) - t.rank;
+    if (t.fails && a < 300u * t.fails) continue;
+    if (t.askedAt && a < (t.rank ? LIVE_FRESH_S : 30)) continue;
+    if (!t.rank) a += 2000000u;
+    if (a > age) { age = a; job.trip = i; }
+  }
+  // Kleinere Knoten warten, solange im Bild noch Fahrten ohne Angabe sind
+  if (job.node >= 0) { if (age < 1400000u) job.trip = -1; else job.node = -1; }
+  return job.node >= 0 || job.trip >= 0;
+}
+
+static size_t encode(char* out, size_t size, const char* s) {
+  static const char HEX_[] = "0123456789ABCDEF";
   size_t n = 0;
-  if (size < 3) return 0;
+  for (; *s && n + 4 < size; s++) {
+    const uint8_t c = uint8_t(*s);
+    if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == ':' || c == '-' || c == '.' || c == '_') out[n++] = char(c);
+    else { out[n++] = '%'; out[n++] = HEX_[c >> 4]; out[n++] = HEX_[c & 15]; }
+  }
+  out[n] = 0;
+  return n;
+}
+
+void LiveTable::url(char* out, size_t size, const Job& job) const {
+  const uint32_t at = job.node >= 0 ? job.from : t_[job.trip].planned, local = at + localOffset(at);
+  int y, m, d;
+  civilFromUtc(local, y, m, d);
+  char when[40];
+  const int h = int(local % 86400 / 3600), mi = int(local % 3600 / 60);
+  if (job.node >= 0) {
+    const LiveNode& k = LIVE_NODES[job.node];
+    snprintf(when, sizeof(when), "&itdDate=%04d%02d%02d&itdTime=%02d%02d", y, m, d, h, mi);
+    snprintf(out, size, EFA "XML_DM_REQUEST?outputFormat=rapidJSON&version=10.4.18.18&type_dm=stop&name_dm=%s&mode=direct&useRealtime=1&limit=%d%s"
+             "&includedMeans=checkbox%s", k.id, k.group == LIVE_REGIO ? 50 : 80, when, GROUP[k.group].means);
+    return;
+  }
+  const LiveTrip& t = t_[job.trip];
+  char ref[sizeof(t.ref) * 3];
+  encode(ref, sizeof(ref), t.ref);
+  // ohne version: damit bliebe die Antwort leer
+  snprintf(when, sizeof(when), "&date=%04d%02d%02d&time=%02d%02d", y, m, d, h, mi);
+  snprintf(out, size, EFA "XML_TRIPSTOPTIMES_REQUEST?outputFormat=rapidJSON&line=%s&stopID=%s&tripCode=%ld%s&tStOTType=ALL&useRealtime=1",
+           ref, LIVE_NODES[t.node].id, long(t.code), when);
+}
+
+static int minutes(uint32_t expected, uint32_t planned) {
+  const int32_t s = int32_t(expected) - int32_t(planned);
+  const int32_t m = (s >= 0 ? s + 30 : s - 30) / 60;
+  return m > 999 ? 999 : m < -99 ? -99 : m;
+}
+static bool cancelled(JsonVariant status) {
+  for (JsonVariant s : status.as<JsonArray>()) {
+    const char* x = s | "";
+    if (strstr(x, "CANCEL") && !strstr(x, "NOT_CANCEL")) return true;
+  }
+  return false;
+}
+
+void LiveTable::prune(uint32_t now) {
+  int k = 0;
+  for (int i = 0; i < n_; i++) {
+    const LiveTrip& t = t_[i];
+    const int late = t.count && t.p[t.count - 1].delay > 0 ? t.p[t.count - 1].delay : 0;
+    const uint32_t end = t.end ? t.end + late * 60 + 600 : t.planned + (LIVE_NODES[t.node].group == LIVE_REGIO ? 4 * 3600 : 5400);
+    if (end >= now) { if (k != i) t_[k] = t_[i]; k++; }
+  }
+  n_ = k;
+}
+
+void LiveTable::drop(uint32_t now) {
+  int k = 0;
+  const auto shown = [&](int g) { return groupAt_[g] && now - groupAt_[g] <= LIVE_WANT_S; };
+  for (int i = 0; i < n_; i++) if (shown(LIVE_NODES[t_[i].node].group)) { if (k != i) t_[k] = t_[i]; k++; }
+  n_ = k;
+  for (int i = 0; i < LIVE_NODE_COUNT; i++) if (!shown(LIVE_NODES[i].group)) until_[i] = 0;
+}
+
+bool LiveTable::board(const Job& job, const char* json, size_t len, uint32_t now, JsonAlloc* mem) {
+  JsonDocument filter;
+  JsonObject e = filter["stopEvents"].add<JsonObject>();
+  e["isCancelled"] = e["realtimeStatus"] = e["departureTimePlanned"] = e["departureTimeEstimated"] = true;
+  JsonObject t = e["transportation"].to<JsonObject>();
+  t["id"] = t["number"] = t["destination"]["name"] = t["product"]["class"] = t["properties"]["tripCode"] = true;
+  filter["version"] = true;
+  JsonDocument doc = mem ? JsonDocument(mem) : JsonDocument();
+  if (!t_ || deserializeJson(doc, json, len, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(20)) != DeserializationError::Ok
+      || !doc["version"].is<const char*>()) return false;
+  prune(now);
+  const int g = LIVE_NODES[job.node].group;
+  const uint32_t horizon = now + GROUP[g].ahead * 60;
+  uint32_t last = 0;
+  for (JsonObject ev : doc["stopEvents"].as<JsonArray>()) {
+    JsonObject tr = ev["transportation"];
+    const uint32_t planned = parseIso(ev["departureTimePlanned"]), expected = parseIso(ev["departureTimeEstimated"]);
+    const char* ref = tr["id"] | "";
+    const char* number = tr["number"] | "";
+    if (!planned) continue;
+    if (planned > last) last = planned;
+    if (planned > horizon || groupOf(tr["product"]["class"] | -1) != g || !*ref || strlen(ref) >= sizeof(LiveTrip::ref) || !tr["properties"]["tripCode"].is<int32_t>()) continue;
+    if (g == LIVE_REGIO && *number >= '0' && *number <= '9') continue;       // Fernzüge fahren auf der Karte nicht
+    const int32_t code = tr["properties"]["tripCode"];
+    int j = 0;                                   // dieselbe Fahrt kennt vielleicht schon ein anderer Knoten
+    while (j < n_ && !(t_[j].code == code && !strcmp(t_[j].ref, ref) && (planned > t_[j].planned ? planned - t_[j].planned : t_[j].planned - planned) < 12 * 3600)) j++;
+    const bool fresh = j == n_;
+    if (fresh) {
+      // Voll: was gerade keiner sehen will, macht Platz
+      if (n_ >= LIVE_MAX) drop(now);
+      if (n_ >= LIVE_MAX) continue;
+      j = n_++;                                  // drop kann die Tabelle verkürzt haben
+      LiveTrip& x = t_[j];
+      memset(&x, 0, sizeof(x));
+      copyText(x.ref, sizeof(x.ref), ref);
+      copyText(x.dest, sizeof(x.dest), tr["destination"]["name"] | "");
+      size_t k = 0;
+      for (const char* p = number; *p && k < sizeof(x.line) - 1; p++) if (*p != ' ') x.line[k++] = *p;
+      x.code = code;
+      x.planned = x.base = planned;
+      x.node = uint8_t(job.node);
+      x.uid = ++uid_ ? uid_ : ++uid_;
+    }
+    LiveTrip& x = t_[j];
+    x.cancelled = (ev["isCancelled"] | false) || cancelled(ev["realtimeStatus"]);
+    // Vorläufig, bis der Fahrtverlauf da ist. Nach der planmäßigen Abfahrt steht hier pauschal „Plan minus 1 Sekunde“, das ist keine Messung
+    if (!x.askedAt && x.node == job.node && expected && (planned > now || expected > planned)) { x.p[0] = {0, int16_t(minutes(expected, planned))}; x.count = 1; }
+  }
+  // Die nächste Abfrage schließt hier an. Kommt nichts mehr, später noch einmal nachsehen
+  until_[job.node] = !last || last > horizon ? horizon : last > job.from + 59 ? last : job.from + 60;
+  return true;
+}
+
+bool LiveTable::trip(const Job& job, const char* json, size_t len, uint32_t now, JsonAlloc* mem) {
+  LiveTrip& t = t_[job.trip];
+  JsonDocument filter;
+  filter["version"] = filter["leg"]["realtimeStatus"] = true;
+  JsonObject s = filter["leg"]["stopSequence"].add<JsonObject>();
+  s["departureTimePlanned"] = s["departureTimeEstimated"] = s["arrivalTimePlanned"] = s["arrivalTimeEstimated"] = true;
+  JsonDocument doc = mem ? JsonDocument(mem) : JsonDocument();
+  t.askedAt = now;
+  if (deserializeJson(doc, json, len, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(20)) != DeserializationError::Ok
+      || !doc["version"].is<const char*>()) return false;
+  JsonArray stops = doc["leg"]["stopSequence"];
+  if (!stops.size()) { if (t.fails < 6) t.fails++; return true; }
+  t.fails = 0;
+  const uint8_t before = t.count;
+  const uint32_t base = t.base;
+  bool any = false;
+  t.cancelled = cancelled(doc["leg"]["realtimeStatus"]);
+  uint32_t first = 0;
+  for (JsonObject x : stops) {
+    uint32_t p = parseIso(x["departureTimePlanned"]), e = parseIso(x["departureTimeEstimated"]);
+    if (!p) p = parseIso(x["arrivalTimePlanned"]);
+    if (!e || !x["departureTimePlanned"].is<const char*>()) { e = parseIso(x["arrivalTimeEstimated"]); if (e && x["arrivalTimePlanned"].is<const char*>()) p = parseIso(x["arrivalTimePlanned"]); }
+    if (!p) continue;
+    if (!first) t.base = first = p;
+    t.end = p;
+    if (!e) continue;                            // ohne Angabe gilt die Verspätung des Halts davor
+    if (!any) { any = true; t.count = 0; }
+    const int16_t d = int16_t(minutes(e, p));
+    if (t.count && t.p[t.count - 1].delay == d) continue;
+    if (t.count == LIVE_POINTS) { t.p[t.count - 1].delay = d; continue; }
+    t.p[t.count++] = {int16_t((p - first) / 60), d};
+  }
+  // Nach der Ankunft löscht der Server seine Angaben: den letzten Stand behalten, ein Verspäteter ist noch unterwegs
+  if (!any) { if (now >= t.end) { t.count = before; t.base = base; } else t.count = 0; }
+  return true;
+}
+
+static size_t quoted(char* out, const char* s) {             // höchstens doppelt so lang wie s, plus 2
+  size_t n = 0;
   out[n++] = '"';
-  for (; *s && n + 3 < size; s++) {
+  for (; *s; s++) {
     if (uint8_t(*s) < 0x20) continue;
     if (*s == '"' || *s == '\\') out[n++] = '\\';
     out[n++] = *s;
@@ -87,21 +237,22 @@ static size_t quoted(char* out, size_t size, const char* s) {
 }
 
 size_t LiveTable::json(char* out, size_t size, uint32_t now) const {
-  if (size < 2048) return 0;                      // allein der Kopf braucht rund 700 Zeichen
+  if (size < 4096) return 0;                                 // allein der Kopf braucht rund 700 Zeichen
   size_t n = size_t(snprintf(out, size, "{\"t\":%lu,\"k\":[", (unsigned long)now));
-  for (int i = 0; i < LIVE_NODE_COUNT; i++) { if (i) out[n++] = ','; n += quoted(out + n, size - n, LIVE_NODES[i].name); }
-  n += size_t(snprintf(out + n, size - n, "],\"a\":["));
-  for (int i = 0; i < LIVE_NODE_COUNT; i++) n += size_t(snprintf(out + n, size - n, "%s%ld", i ? "," : "", at_[i] ? long(now - at_[i]) : -1L));
+  for (int i = 0; i < LIVE_NODE_COUNT; i++) { if (i) out[n++] = ','; n += quoted(out + n, LIVE_NODES[i].name); }
   n += size_t(snprintf(out + n, size - n, "],\"d\":["));
   bool first = true;
-  for (int i = 0; i < n_ && n + 160 < size; i++) {
-    if (!first) out[n++] = ',';
+  for (int i = 0; i < n_ && n + 200 + LIVE_POINTS * 12 < size; i++) {
+    const LiveTrip& t = t_[i];
+    if (!groupAt_[LIVE_NODES[t.node].group] || now - groupAt_[LIVE_NODES[t.node].group] > LIVE_WANT_S) continue;
+    n += size_t(snprintf(out + n, size - n, "%s[%u,", first ? "" : ",", t.uid));
     first = false;
-    out[n++] = '[';
-    n += quoted(out + n, size - n, t_[i].line);
-    n += size_t(snprintf(out + n, size - n, ",%d,%lu,%d,%d,", t_[i].node, (unsigned long)t_[i].planned, t_[i].delay, t_[i].cancelled ? 1 : 0));
-    n += quoted(out + n, size - n, t_[i].dest);
-    out[n++] = ']';
+    n += quoted(out + n, t.line);
+    n += size_t(snprintf(out + n, size - n, ",%u,%lu,", t.node, (unsigned long)(t.planned / 60)));
+    n += quoted(out + n, t.dest);
+    n += size_t(snprintf(out + n, size - n, ",%d,%lu,[", t.cancelled ? 1 : 0, (unsigned long)(t.base / 60)));
+    for (int k = 0; k < t.count; k++) n += size_t(snprintf(out + n, size - n, "%s%d,%d", k ? "," : "", t.p[k].at, t.p[k].delay));
+    n += size_t(snprintf(out + n, size - n, "]]"));
   }
   n += size_t(snprintf(out + n, size - n, "]}"));
   return n;

@@ -77,7 +77,7 @@ def main():
     assert mine.count("const DEVICE=false;") == 1
     header("mappage.h", "web/karte.html", [("MAP_PAGE_GZ", mine.replace("const DEVICE=false;", "const DEVICE=true;").encode())], "MAP_PAGE_TAG")
     names = {h[0] for h in json.loads(read("web/karte-daten.json"))["halte"]}
-    nodes = re.findall(r'\{"de:[\d:]+", "([^"]+)"\}', read("firmware/core/live.cpp"))
+    nodes = re.findall(r'\{"de:[\d:]+", "([^"]+)", LIVE_\w+\}', read("firmware/core/live.cpp"))
     assert nodes and set(nodes) <= names, f"live.cpp: Knoten ohne Halt auf der Karte: {set(nodes) - names}"
     header("mapdata.h", "web/karte-daten.json und web/karte-busse.json, Daten: MVV, CC BY",
            [("MAP_DATA_GZ", (ROOT / "web/karte-daten.json").read_bytes()), ("MAP_BUS_GZ", (ROOT / "web/karte-busse.json").read_bytes())], "MAP_DATA_TAG")

@@ -4,7 +4,7 @@ Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem LILYGO T-Display-
 
 Der vollständige Auftrag steht in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Diesen Stand nach jedem Schritt aktualisieren.
 
-## Stand (27.12.2026): Version 1.2 (Live-Regiozüge auf der Karte im Gerät) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
+## Stand (27.12.2026): Version 1.3 (Live-Fahrzeuge auf der Karte im Gerät) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
 Anzeige, Auswertung, Firmware, Weboberfläche, Demo, Projektseite und automatischer Bau sind da.
 Geprüft am PC: Tests, echte Abfragen beider Quellen, Webseiten in Chromium. **Offen:** Test am Board durch den Nutzer.
 Jeder Push auf `main` veröffentlicht.
@@ -72,11 +72,13 @@ Jeder Push auf `main` veröffentlicht.
   und Lage von dort, `make_map.py` ordnet die Halte der nächsten Gemeinde zu (`GEMEINDEN`). Sobald die MVV-Liste vollständig ist, reicht ein neuer Lauf beider Skripte.
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
   öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
-- **Regio live (seit 1.2, nur auf der Karte im Gerät):** Lage = Fahrplan plus Verspätung, kein GPS. `core/live.cpp` sammelt an 23 Knotenbahnhöfen der MVV-EFA (`LIVE_NODES`) die Verspätungen,
-  `/api/live` gibt sie an `karte.html` (`matchLive`, `late`: Zuordnung über Linie, Halt, geplante Minute und Ziel). Abgefragt wird nur, solange jemand die Regio-Karte offen hat, ein Knoten alle 7 s, die
-  Abfahrtstafel geht vor. **Falle:** Nach der planmäßigen Abfahrt meldet EFA pauschal „Plan minus 1 Sekunde“, das ist keine Messung; darum zählt nur ein Knoten vor dem Zug, danach der letzte gemerkte Stand.
-  Gemessen am 27.12.2026: 59 von 87 Zügen mit Echtzeit. Nach einem Fahrplanwechsel die Knoten prüfen (`gen_pages.py` meldet unbekannte Namen).
-  Die öffentliche Karte bleibt beim Fahrplan: Browser dürfen EFA nicht abfragen (CORS), und für eine Weitergabe der EFA-Daten gibt es keine ausdrückliche Erlaubnis.
+- **Live auf der Karte im Gerät (seit 1.3: U-Bahn, S-Bahn, Tram und Regio; Busse nicht):** Lage = Fahrplan plus Verspätung, kein GPS. `core/live.cpp` fragt die MVV-EFA in zwei Stufen:
+  Abfahrtslisten an 31 Knoten (`LIVE_NODES`) verraten die Fahrten mit ihrer Fahrtnummer (`tripCode`, steht nicht im GTFS), danach liefert der **Fahrtverlauf** (`XML_TRIPSTOPTIMES_REQUEST`) je Fahrt
+  die Verspätung an allen Halten. Gefragt wird nur bei offener Karte, nur nach Fahrzeugen im Bild, eine Abfrage nach der anderen; die Abfahrtstafel geht vor. `/api/live` (POST: `g` Verkehrsmittel, `v` Fahrten
+  im Bild) gibt den Stand an `karte.html` (`matchLive`, `late`). **Fallen:** Den Fahrtverlauf ohne `version=` abfragen, sonst ist er leer. In Abfahrtslisten steht nach der Abfahrt pauschal
+  „Plan minus 1 Sekunde“, das ist keine Messung. Nach der Ankunft löscht der Server seine Werte. Nach einem Fahrplanwechsel die Knoten prüfen (`gen_pages.py` meldet unbekannte Namen).
+  Die öffentliche Karte ist sonst dieselbe Seite, bleibt aber beim Fahrplan: Browser dürfen EFA nicht abfragen (CORS), und für eine Weitergabe der EFA-Daten gibt es keine ausdrückliche Erlaubnis.
+  Andere Quellen am 27.12.2026 geprüft: MVG bei Regiozügen schlechter, TRIAS weiter geschlossen, DEFAS nur mit Vertrag, DB Timetables bräuchte einen eigenen Schlüssel.
 - **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber
   ohne CORS. Die Karte verlinkt darum nur; das Board könnte es selbst abfragen (noch nicht gebaut).
 - Zwei Ansichten, **Dunkelblau** und **Schwarz**, keine hellen (Wunsch des Nutzers). Je Spalte immer eine feste Schriftgröße,

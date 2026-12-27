@@ -2,7 +2,7 @@
 #pragma once
 #include <stdint.h>
 
-#define FIRMWARE_VERSION "1.2.0"
+#define FIRMWARE_VERSION "1.3.0"
 // Grundversion, die letzte Stelle zählt der Bau selbst hoch: tools/version.py
 #ifdef BUILD_VERSION
 #define VERSION_TEXT_(x) #x
@@ -17,8 +17,7 @@ static constexpr const char* HOSTNAME = "mvv-abfahrt";    // http://mvv-abfahrt.
 static constexpr uint32_t FRAME_MS   = 33;                // 30 Bilder/s
 static constexpr uint32_t FETCH_S    = 30;                // Abstand der Abfragen, nicht kleiner machen
 static constexpr uint32_t FETCH_MAX_S = 600;              // größter Abstand nach Fehlern
-static constexpr uint32_t LIVE_GAP_S = 7;                 // Regio-Karte offen: Abstand der Knotenabfragen, eine Runde dauert knapp drei Minuten
-static constexpr uint32_t LIVE_WANT_S = 45;               // so lange nach dem letzten Abruf der Karte wird noch gefragt
+static constexpr uint32_t LIVE_GAP_MS = 700;              // Karte offen: Pause zwischen zwei Live-Abfragen
 static constexpr int      FETCH_LIMIT = 30;                // Abfahrten je Abfrage (etwa 50 KB)
 
 // Tasten, Zeiten in ms

@@ -29,47 +29,66 @@ char       query[64];
 State      st = {};
 volatile uint32_t nextAt = 0;                 // millis der nächsten erlaubten Abfrage nach einem Fehler
 
-// Live-Regiozüge: nur solange jemand die Regio-Karte offen hat, und immer hinter den Abfahrten der Tafel
+// Live-Fahrzeuge der Karte: nur solange jemand sie offen hat, und immer hinter den Abfahrten der Tafel.
+// Eigene Sperre, damit das Zeichnen nie auf die Tabelle wartet
 LiveTable  live;
-volatile uint32_t liveAsked = 0, livePause = 0;   // millis; 0 = nie
-uint32_t   liveLast = 0;
-int        liveNode = 0, liveFails = 0;
+SemaphoreHandle_t liveMutex = nullptr;
+struct LiveLock { LiveLock() { xSemaphoreTake(liveMutex, portMAX_DELAY); } ~LiveLock() { xSemaphoreGive(liveMutex); } };
+volatile uint32_t liveAsked = 0;              // millis; 0 = nie
+uint32_t   liveLast = 0, livePause = 0;
+int        liveFails = 0;
+bool       liveOpen() { return liveAsked && millis() - liveAsked < LIVE_WANT_S * 1000; }
+
+// Nimmt die Antwort in buf auf
+struct Sink : Stream {
+  int len = 0;
+  size_t write(uint8_t c) override { return write(&c, 1); }
+  size_t write(const uint8_t* p, size_t n) override {
+    const size_t k = min(n, size_t(int(BUF_SIZE) - 1 - len));
+    memcpy(buf + len, p, k);
+    len += int(k);
+    return k;                                 // weniger als n: zu lang, die Bibliothek bricht ab
+  }
+  int  available() override { return 0; }
+  int  read() override { return -1; }
+  int  peek() override { return -1; }
+  void flush() override {}
+};
+WiFiClientSecure tls;                         // eine einzige Verbindung; für die Karte bleibt sie zwischen den Abfragen offen
+HTTPClient http_;
+
+void hangUp() { http_.setReuse(false); http_.end(); tls.stop(); }
 
 // Lädt url nach buf. Liefert die Länge oder -1; http enthält Statuscode oder Fehlernummer (< 0)
 int download(const char* url, int& http) {
-  WiFiClientSecure tls;
-  tls.setCACert(ROOT_CERTS);                  // Zertifikat wird geprüft, siehe tools/make_certs.py
-  tls.setHandshakeTimeout(15);
-  HTTPClient h;
-  h.useHTTP10(true);                          // keine zerstückelte Antwort
-  h.setConnectTimeout(10000);
-  h.setTimeout(20000);
-  h.setUserAgent("ESP32-Abfahrtstafel/" FIRMWARE_VERSION);
-  if (!h.begin(tls, url)) { http = -1; return -1; }
-  http = h.GET();
-  if (http != 200) {
-    char e[80];
-    if (http < 0 && tls.lastError(e, sizeof(e))) logf("TLS: %s", e);
-    h.end();
-    return -1;
-  }
-  const int size = h.getSize();               // -1 = unbekannt, dann bis zum Ende der Verbindung
-  WiFiClient* s = h.getStreamPtr();
-  int len = 0;
-  uint32_t last = millis();
-  while (len < int(BUF_SIZE) - 1 && (size < 0 || len < size)) {
-    const int a = s->available();
-    if (a > 0) {
-      const int n = s->read(reinterpret_cast<uint8_t*>(buf) + len, min(a, int(BUF_SIZE) - 1 - len));
-      if (n > 0) { len += n; last = millis(); continue; }
+  const bool keep = liveOpen();
+  for (int attempt = 0;; attempt++) {
+    const bool reused = tls.connected();
+    if (!reused) {
+      tls.stop();
+      tls.setCACert(ROOT_CERTS);              // Zertifikat wird geprüft, siehe tools/make_certs.py
+      tls.setHandshakeTimeout(15);
     }
-    if (!s->connected() || millis() - last > 20000) break;
-    vTaskDelay(pdMS_TO_TICKS(5));
+    http_.setReuse(keep);
+    http_.setConnectTimeout(10000);
+    http_.setTimeout(20000);
+    http_.setUserAgent("ESP32-Abfahrtstafel/" FIRMWARE_VERSION);
+    if (!http_.begin(tls, url)) { http = -1; hangUp(); return -1; }
+    http = http_.GET();
+    if (http < 0 && reused && !attempt) { hangUp(); continue; }    // Server hat die offene Verbindung inzwischen beendet
+    if (http != 200) {
+      char e[80];
+      if (http < 0 && tls.lastError(e, sizeof(e))) logf("TLS: %s", e);
+      hangUp();
+      return -1;
+    }
+    Sink sink;
+    const int size = http_.getSize(), r = http_.writeToStream(&sink);
+    buf[sink.len] = 0;
+    if (r < 0 || (size >= 0 && sink.len < size)) { http = -2; hangUp(); return -1; }     // abgeschnitten
+    if (keep) http_.end(); else hangUp();
+    return sink.len;
   }
-  h.end();
-  buf[len] = 0;
-  if (size >= 0 && len < size) { http = -2; return -1; }     // abgeschnitten
-  return len;
 }
 
 const Source& source() { Lock l; return SOURCES[tafel->cfg[P_SOURCE]]; }
@@ -134,33 +153,24 @@ void departures(const char* id) {
        len >= 0 ? "Antwort unlesbar," : http > 0 ? "HTTP" : "Verbindung", http, (unsigned long)wait);
 }
 
-bool liveDue(uint32_t now) {
-  if (!liveAsked || millis() - liveAsked > LIVE_WANT_S * 1000) return false;
-  if (livePause && int32_t(livePause - millis()) > 0) return false;
-  bool first;                                 // die erste Runde schneller, damit die Karte bald Echtzeit zeigt
-  { Lock l; first = !live.fetchedAt(liveNode) || now - live.fetchedAt(liveNode) > 600; }
-  return millis() - liveLast >= (first ? 2 : LIVE_GAP_S) * 1000;
-}
-
-void liveFetch(uint32_t now) {
+void liveStep(uint32_t now) {
+  if (!liveOpen()) { if (tls.connected()) hangUp(); return; }
+  if ((livePause && int32_t(livePause - millis()) > 0) || millis() - liveLast < LIVE_GAP_MS) return;
+  livePause = 0;
+  LiveTable::Job job;
   char url[512];
-  liveUrl(url, sizeof(url), liveNode, now);
-  int http, n = -1;
+  { LiveLock l; if (!live.next(job, now)) return; live.url(url, sizeof(url), job); }
+  int http;
   const int len = download(url, http);
-  if (len >= 0) n = SOURCES[0].depParse(buf, size_t(len), deps, LIVE_DEPS, &psram);
+  bool ok = len >= 0;
+  // Nur dieser Task ändert die Reihenfolge der Tabelle, job gilt darum noch
+  if (ok) { LiveLock l; ok = job.node >= 0 ? live.board(job, buf, size_t(len), utcNow(), &psram) : live.trip(job, buf, size_t(len), utcNow(), &psram); }
   liveLast = millis();
-  if (n < 0) {
-    const uint32_t wait = http == 403 || http == 429 ? FETCH_MAX_S : min<uint32_t>(FETCH_MAX_S, FETCH_S << min(liveFails, 5));
-    liveFails++;
-    livePause = (millis() + wait * 1000) | 1;
-    logf("Live-Karte: %s nicht lesbar (%d), Pause %lu s", LIVE_NODES[liveNode].name, http, (unsigned long)wait);
-  } else {
-    liveFails = 0;
-    livePause = 0;
-    Lock l;
-    live.update(liveNode, deps, n, utcNow());
-  }
-  liveNode = (liveNode + 1) % LIVE_NODE_COUNT;
+  if (ok) { liveFails = 0; return; }
+  const uint32_t wait = http == 403 || http == 429 ? FETCH_MAX_S : min<uint32_t>(FETCH_MAX_S, 10u << min(liveFails, 6));
+  liveFails++;
+  livePause = (millis() + wait * 1000) | 1;
+  logf("Live-Karte: Abfrage fehlgeschlagen (%d), Pause %lu s", http, (unsigned long)wait);
 }
 
 void task(void*) {
@@ -176,7 +186,7 @@ void task(void*) {
     if (!now || (nextAt && int32_t(nextAt - millis()) > 0)) continue;
     char id[sizeof(Stop::id)];
     if (!due(id, now, lastAny)) {
-      if (liveDue(now)) liveFetch(now);
+      liveStep(now);
       continue;
     }
     lastAny = millis();
@@ -187,9 +197,9 @@ void task(void*) {
 
 void begin() {
   buf  = static_cast<char*>(bigAlloc(BUF_SIZE));
-  static_assert(LIVE_DEPS >= MAX_DEPS, "deps dient beiden Abfragen");
-  deps = static_cast<Departure*>(bigAlloc(sizeof(Departure) * LIVE_DEPS));
-  live.attach(static_cast<LiveTrain*>(bigAlloc(sizeof(LiveTrain) * LIVE_MAX)));
+  deps = static_cast<Departure*>(bigAlloc(sizeof(Departure) * MAX_DEPS));
+  live.attach(static_cast<LiveTrip*>(bigAlloc(sizeof(LiveTrip) * LIVE_MAX)));
+  liveMutex = xSemaphoreCreateMutex();
   if (!buf || !deps) { logf("FEHLER: kein PSRAM fuer Abfragen"); return; }
   xTaskCreatePinnedToCore(task, "feed", 14 * 1024, nullptr, 1, nullptr, 0);
 }
@@ -208,9 +218,11 @@ int results(FoundStop* out, bool& failed) {
   failed = foundFailed;
   return foundN;
 }
-size_t liveJson(char* out, size_t size) {
+size_t liveJson(char* out, size_t size, uint8_t groups, const char* uids) {
+  if (!liveMutex) return 0;
   liveAsked = millis() | 1;
-  Lock l;
+  LiveLock l;
+  live.want(groups, uids, utcNow());
   return live.json(out, size, utcNow());
 }
 State state() {
