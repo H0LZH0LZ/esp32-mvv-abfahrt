@@ -44,6 +44,7 @@ Jeder Push auf `main` veröffentlicht.
   Bahnhöfe groß, reine Regionalbahnhöfe fett (Füssen). `make_map.py` ist mit festem Hash-Startwert wiederholbar.
 - **Karte auch im Gerät** (Wunsch des Nutzers): unter `/karte/` aus dem Flash (rund 340 KB gepackt, `DEVICE` in `karte.html`), Kurzlinks im Menü von Gerät und Projektseite.
   Läuft ohne Internet, neue Fahrplandaten kommen nur mit einem Firmware-Update. Linien sind deckend wie im amtlichen Plan, bei ausgeschalteten Zonen bleiben dünne graue Grenzen (Wünsche des Nutzers).
+- **Regiokarte ohne namenlose Punkte** (Wunsch des Nutzers): In der Übersicht nur wichtige Bahnhöfe mit Namen (`far`), die übrigen beim Hineinzoomen; Zonengrenzen dort nur M, Mitte und Rand.
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
   **Vier Karten, Auswahl im Seitenmenü** (Wunsch des Nutzers; Menü, Sprache und Darstellung wie auf der Projektseite, CSS aus `web/index.html`; das Menü beider Seiten verlinkt
   unter „Seiten“ Projektseite, Demo und Fahrplankarte im selben Tab) in dieser Reihenfolge (Wunsch des Nutzers;
