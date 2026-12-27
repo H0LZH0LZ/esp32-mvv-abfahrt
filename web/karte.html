@@ -639,7 +639,7 @@ const gap=()=>view==='bus'?T(' Wege vereinfacht, im Umland ein Punkt je Ort. Pfe
 function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München','Munich timetable map');$('t').textContent=T('Fahrplankarte','Timetable map')+' · '+T(VIEWS[view].de,VIEWS[view].en);
  $('sLang').value=en?'en':'de';$('lLang').textContent=T('Sprache','Language');$('lTheme').textContent=T('Darstellung','Appearance');$('hMaps').textContent=T('Fahrplankarte','Timetable map');$('hPages').textContent=T('Seiten','Pages');$('menuBtn').setAttribute('aria-label',T('Menü','Menu'));
  [T('Automatisch','Automatic'),T('Hell','Light'),T('Dunkel','Dark')].forEach((t,i)=>$('sTheme').options[i].textContent=t);
- (DEVICE?[['aHome','/',T('Einstellungen','Settings')],['aDemo','https://h0lzh0lz.github.io/esp32-mvv-abfahrt/',T('Projektseite ↗','Project page ↗')]]:[['aHome','../',T('Projektseite','Project page')],['aDemo','../demo/','Demo']]).forEach(([i,u,t])=>{$(i).href=u+'?lang='+(en?'en':'de');$(i).textContent=t});
+ (DEVICE?[['aHome','https://h0lzh0lz.github.io/esp32-mvv-abfahrt/',T('Projektseite ↗','Project page ↗')],['aDemo','/',T('Einstellungen','Settings')]]:[['aHome','../',T('Projektseite','Project page')],['aDemo','../demo/','Demo']]).forEach(([i,u,t])=>{$(i).href=u+'?lang='+(en?'en':'de');$(i).textContent=t});
  $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.'+(DEVICE?' Neue bringt ein Firmware-Update.':''),'<b>Old timetable:</b> the data has expired, an earlier week is shown.'+(DEVICE?' A firmware update brings new data.':''))
   :busState===1&&needBus()?T('<b>Busdaten werden geladen …</b>','<b>Loading bus data …</b>')
   :!cars?T('<b>Netzübersicht ohne Fahrzeuge.</b>','<b>Network overview without vehicles.</b>')+gap()
@@ -665,7 +665,7 @@ function navState(){const o=wide.matches?!doc.classList.contains('navoff'):doc.c
 function menu(o){doc.classList.toggle('navopen',o);navState()}
 $('menuBtn').onclick=()=>{if(!wide.matches)return menu(!doc.classList.contains('navopen'));const off=doc.classList.toggle('navoff');try{localStorage.setItem('mvv-abfahrt.navoff',off?'1':'0')}catch(e){}navState()};
 $('shade').onclick=()=>menu(false);wide.addEventListener('change',()=>menu(false));document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});navState();
-if(DEVICE){$('aDemo').target='_blank';$('aDemo').rel='noopener'}
+if(DEVICE){$('aHome').target='_blank';$('aHome').rel='noopener'}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colors);
 texts();colors();new ResizeObserver(size).observe(cv);size();
 // Ist inzwischen eine neuere Fassung veröffentlicht, die Seite einmal neu laden: beim Öffnen und beim Zurückkehren in den Tab
