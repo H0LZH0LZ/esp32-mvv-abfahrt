@@ -188,7 +188,8 @@ def main():
     joined = {}
     for x in freq:
         g = town_of(x)
-        if x in single or x in on_rail or g in ("München", ""):
+        # Halte der Stadtbusse außerhalb Münchens (Dachau, Karlsfeld) behalten nur diese; Express- und Regionalbusse halten auch dort nur einmal je Ort
+        if x in on_rail or g in ("München", ""):
             joined[x] = x
         elif stations[g]:
             joined[x] = min(stations[g], key=lambda y: dist(x, y))

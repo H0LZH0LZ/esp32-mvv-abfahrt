@@ -115,6 +115,7 @@ Garmisch-Partenkirchen; Farchant; Oberau; Eschenlohe; Ohlstadt; Murnau; Uffing a
 Garmisch-Partenkirchen; Klais; Mittenwald: RE61 RB6
 München Hbf; Karlsplatz (Stachus); Marienplatz; Isartor; Rosenheimer Platz; Ostbahnhof; Leuchtenbergring; Berg am Laim: RB40 RE4 RE5 RB54
 Berg am Laim; Trudering; Gronsdorf; Haar; Vaterstetten; Baldham; Zorneding; Eglharting; Kirchseeon; Grafing-Bahnhof: RE5 RB54
+Grafing-Bahnhof; Aßling; Ostermünchen; Großkarolinenfeld; Rosenheim: RB48 RE5 RB54
 Berg am Laim; Riem; Feldkirchen; Heimstetten; Grub; Poing; Markt Schwaben; Hörlkofen; Walpertskirchen; Thann-Matzbach; Dorfen; Schwindegg; Ampfing; Mühldorf: RB40 RE4
 Heimeranplatz; Harras; Mittersendling; Siemenswerke; Solln; Deisenhofen; Sauerlach; Otterfing; Holzkirchen: RB58 RB55
 Landshut Hbf; Landshut Süd; Geisenhausen; Vilsbiburg; Aich (Niederbay); Egglkofen; Neumarkt-St. Veit; Rohrbach (Oberbay); Mühldorf: RB46 RB45 RB44
