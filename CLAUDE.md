@@ -44,6 +44,8 @@ Jeder Push auf `main` veröffentlicht.
   Bahnhöfe groß, reine Regionalbahnhöfe fett (Füssen). `make_map.py` ist mit festem Hash-Startwert wiederholbar.
 - **Karte auch im Gerät** (Wunsch des Nutzers): unter `/karte/` aus dem Flash (rund 340 KB gepackt, `DEVICE` in `karte.html`), Kurzlinks im Menü von Gerät und Projektseite.
   Läuft ohne Internet, neue Fahrplandaten kommen nur mit einem Firmware-Update. Linien sind deckend wie im amtlichen Plan, bei ausgeschalteten Zonen bleiben dünne graue Grenzen (Wünsche des Nutzers).
+- **Fahrzeuge fahren auf der gezeichneten Linie**, auch in Bögen, und stehen zur Fahrplanzeit am gezeichneten Halt (Wunsch des Nutzers): `track` baut den Weg aus `geo` (Teilstücke, Bögen und
+  Haltebalken aus `drawBase`). Nennt der Fahrplan nur die Abfahrt, kommt das Fahrzeug etwas früher an und hält sichtbar (`come`).
 - **Antippen:** Auch der Name einer Haltestelle öffnet ihre Abfahrten, nicht nur der Punkt (`tap`, Wunsch des Nutzers).
 - **Regiokarte ohne namenlose Punkte** (Wunsch des Nutzers): In der Übersicht nur wichtige Bahnhöfe mit Namen (`far`), die übrigen beim Hineinzoomen; Zonengrenzen dort nur M, Mitte und Rand.
 - **Regio- und Buskarte zeigen das Netz der ganzen Woche** (`load`, `weekly`), die anderen Karten das des Tages: Die RB58 fährt sonntags nur Holzkirchen – Rosenheim. Was heute nicht fährt, ist grau (`idle`, Wunsch des Nutzers). Express- und Regionalbusse halten

@@ -103,7 +103,9 @@ const strand=(p,e)=>p.mode===4?shared.has(e)?'R':D.strich[p.line]??p.line:GROUP[
 function prepare(){
  P=D.muster.map(([line,dest,stops,f,starts])=>{const dep=[0],arr=[0],legs=[];let t=0;for(let i=0;i<f.length;i+=3){t+=f[i];arr.push(t);t+=f[i+1];dep.push(t);legs.push(f[i+2])}
   const list=Object.entries(starts).map(([c,s])=>{let x=0;return[D.kalender[c],s.map(v=>x+=v)]});
-  return{line,mode:D.linien[line][1],dest,stops,arr,dep,way:legs,dur:arr[arr.length-1],list}})}
+  // Der Fahrplan nennt oft nur die Abfahrt. Für die Bewegung kommt das Fahrzeug darum kurz vorher an, hält sichtbar und fährt auf die Minute ab
+  const mode=D.linien[line][1],halt=[25,20,15,10,35][mode]||10,come=arr.map((a,i)=>i&&i<arr.length-1?a-Math.min(Math.max(0,halt-(dep[i]-a)),(a-dep[i-1])*.3):a);
+  return{line,mode,dest,stops,arr,dep,come,way:legs,dur:arr[arr.length-1],list}})}
 // Strecken ohne Fahrten: Regionallinien, die im Datensatz fehlen, und die U5 nach Pasing, die noch im Bau ist (Ebene 9)
 let ohne=[];const soon=o=>o.l[0][0]==='U';
 // Wege der gewählten Ansicht: Punkte, Längen und je Teilstück der Schlüssel in edges
@@ -500,7 +502,7 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
   link(j.g,j.ge,j.h,j.he,c);link(j.h,j.he,j.g,j.ge,[c[2],c[3],c[0],c[1]])});
  // Enden bis zur Höhe des Haltepunkts verlängern oder kürzen
  segs.forEach(g=>[0,1].forEach(k=>{const D=ending.get(g.s+'@'+g.e.k+'#'+k);if(D){const t=(D[0]*g.ux+D[1]*g.uy)*(w+.6);if(Math.abs(t)<g.len*.4){if(k)g.tb=-t;else g.ta=t}}}));
- plain.forEach(([g,k,h,l])=>{link(g,k,h,l);link(h,l,g,k)});const dash=Math.max(4,w*2);
+ plain.forEach(([g,k,h,l])=>{link(g,k,h,l);link(h,l,g,k)});geo={seg,links,mids,bars:new Map()};seenAt=[cx,cy,scale];const dash=Math.max(4,w*2);
  const by=new Map();segs.forEach(g=>{(by.get(g.s)||by.set(g.s,[[],[]]).get(g.s))[0].push(g)});arcs.forEach(a=>by.get(a.s)[1].push(a));
  [...by].sort((a,c)=>ORDER[modeOf(a[0])]-ORDER[modeOf(c[0])]).forEach(([s,[gs,as]])=>{const md=modeOf(s),tram=md===2||md===7,bus=isBus(md);b.beginPath();
   const two=striped(s);b.globalAlpha=md===8?.7:bus?.8:1;b.lineWidth=bus?w*(md===8?.7:.85):tram?w*TRAM_W:w;
@@ -539,7 +541,7 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
   const M=mids.get(h.xy+''),mine=[...h.s].filter(q=>on[modeOf(q)]);
   if(M&&mine.length&&mine.every(q=>M.get(q))){const m=mine.map(q=>M.get(q));let best=[0,m[0],m[0]];m.forEach(p=>m.forEach(q=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>best[0])best=[d,p,q]}));
    const[d,p,q]=best;if(!d||m.every(t=>Math.abs((t[0]-p[0])*(q[1]-p[1])-(t[1]-p[1])*(q[0]-p[0]))/d<4)){from=p;to=q}}
-  pills.push({h,from,to,r})});
+  pills.push({h,from,to,r});(geo.bars.get(h.xy+'')||geo.bars.set(h.xy+'',[]).get(h.xy+'')).push({h,from,to})});
  // Fahrtrichtung in Schleifen: wie die Nummern in der Linie und in ihrer Farbe (Wunsch des Nutzers)
  layoutText(b,vis,w).arrows.forEach(p=>{const x=p.x+W/2-cx*scale,y=p.y+H/2-cy*scale;if(x<-9||x>W+9||y<-9||y>H+9)return;const h=thick(p.s,w),r=Math.max(3.6,h/2);b.save();b.translate(x,y);b.rotate(p.a);b.fillStyle=C.bg;b.fillRect(-r-2.5,-h/2-.6,2*r+5,h+1.2);
   b.beginPath();b.moveTo(r,0);b.lineTo(-r,-r);b.lineTo(-r,r);b.closePath();if(h<2*r){b.lineJoin='round';b.lineWidth=2.5;b.strokeStyle=C.bg;b.stroke()}b.fillStyle=ink(p.s);b.fill();b.restore()});
@@ -576,14 +578,39 @@ const lateAt=(t,i)=>t.live?(t.live.find(x=>x.i>=i)||t.live[t.live.length-1]):nul
 const gone=(t,sec)=>{const x=t.live&&(t.live.find(x=>t.s+t.p.dep[x.i]+x.d>=sec)||t.live[t.live.length-1]);return!!(x&&x.c)};
 // Uhrzeit mit Verspätung: „14:20 +5“
 const clock=(s,x)=>{const e=el('span',{textContent:hm(s)});if(x){const m=Math.round(x.d/60);e.append(' ',el('b',{className:x.c||m>=3?'late':'fine',textContent:x.c?T('fällt aus','cancelled'):(m<0?'−':'+')+Math.abs(m)}))}return e};
-function place(tr,sec){const p=tr.p,t=sec-tr.s-late(tr,sec);if(t<0||t>p.dur)return null;let i=0,hi=p.arr.length-1;
- while(i<hi){const m=(i+hi+1)>>1;if(p.arr[m]<=t)i=m;else hi=m-1}                 // letzter erreichter Halt
+// Die Fahrzeuge fahren auf der gezeichneten Linie, auch in den Bögen (Wunsch des Nutzers). geo kommt aus drawBase: Teilstücke, Bögen und
+// Bogenmitten in Bildpunkten des letzten Bildes. track setzt daraus den Weg eines Abschnitts von Halt zu Halt zusammen
+let geo=null;
+function track(p,i){if(p.tk!==geo){p.tk=geo;p.ways=[]}if(p.ways[i])return p.ways[i];
+ const at=(l,k)=>{const e=l.e[k],ed=edges.get(e[0]),s=strand(p,e[0]);return{g:geo.seg.get(s+'@'+e[0]),s,on:ed?e[1]*ed.f>0:true,a:l.pts[k-1],b:l.pts[k]}},
+  L=p.legs[i],n=L.e.length-1,all=[],X=v=>W/2+(v-seenAt[0])*seenAt[2],Y=v=>H/2+(v-seenAt[1])*seenAt[2];
+ for(let k=1;k<=n;k++)all.push(at(L,k));
+ const before=i?at(p.legs[i-1],p.legs[i-1].e.length-1):null,after=i<p.legs.length-1?at(p.legs[i+1],1):null;
+ const nom=(o,end)=>{if(!o.g){const q=end?o.b:o.a;return[X(q[0]),Y(q[1])]}return(end?o.on:!o.on)?o.g.b:o.g.a},                 // rechnerisches Ende
+  cut=(o,end)=>{if(!o.g)return nom(o,end);const g=o.g;return(end?o.on:!o.on)?[g.b[0]-g.ux*g.tb,g.b[1]-g.uy*g.tb]:[g.a[0]+g.ux*g.ta,g.a[1]+g.uy*g.ta]};   // gezeichnetes Ende
+ // ganzer Übergang zum nächsten Teilstück, am Linienende bis zum Haltepunkt
+ const over=(o,next)=>{const P=cut(o,true),k=o.on?1:0,ls=o.g&&geo.links.get(o.g),all=ls?ls[k]:[];
+  if(!next){const m=geo.mids.get(o.b+''),q=m&&m.get(o.s);return q?[P,q]:all.length?[P,nom(o,true)]:[P]}
+  const Q=cut(next,false),l=next.g&&all.find(x=>x.to===next.g&&x.end===(next.on?0:1));
+  if(l&&l.c){const c=l.c,out=[];for(let j=0;j<=16;j++){const t=j/16,u=1-t;out.push([0,1].map(a=>u*u*u*P[a]+3*u*u*t*c[a]+3*u*t*t*c[a+2]+t*t*t*Q[a]))}return out}
+  const a=nom(o,true),b=nom(next,false);return[P,[(a[0]+b[0])/2,(a[1]+b[1])/2],Q]};
+ const mid=o=>{const a=cut(o,false),b=cut(o,true);return[(a[0]+b[0])/2,(a[1]+b[1])/2]};
+ // Am Halt den Weg dort teilen, wo er den gezeichneten Haltebalken kreuzt
+ const stop=(o,next)=>{const flip=!o,x=o||{...next,on:!next.on,a:next.b,b:next.a},w=[mid(x),...over(x,flip?null:next)];if(o&&next)w.push(mid(next));
+  const bars=(geo.bars.get(x.b+'')||[]),mine=bars.filter(b=>b.h.s.has(x.s)),use=mine.length?mine:bars;let best=[1e9,(w.length-1)>>1,0];
+  if(!use.length){const l=[0];for(let k=1;k<w.length;k++)l.push(l[k-1]+Math.hypot(w[k][0]-w[k-1][0],w[k][1]-w[k-1][1]));if(!next||flip)best=[0,w.length-2,1];else{const n=w.length-2;best=n%2?[0,(n+1)>>1,.5]:[0,1+((n-1)>>1),0]}}
+  use.forEach(({from:[ax,ay],to:[bx,by]})=>{const d=(bx-ax)**2+(by-ay)**2;for(let k=1;k<w.length;k++)for(let j=0;j<=12;j++){const u=j/12,X=w[k-1][0]+(w[k][0]-w[k-1][0])*u,Y=w[k-1][1]+(w[k][1]-w[k-1][1])*u,t=d<.01?0:Math.max(0,Math.min(1,((X-ax)*(bx-ax)+(Y-ay)*(by-ay))/d)),q=Math.hypot(ax+(bx-ax)*t-X,ay+(by-ay)*t-Y);if(q<best[0]-1e-6)best=[q,k-1,u]}});
+  const[,k,u]=best,c=[w[k][0]+(w[k+1][0]-w[k][0])*u,w[k][1]+(w[k+1][1]-w[k][1])*u],pre=[...w.slice(0,k+1),c],post=[c,...w.slice(k+1)];return flip?{post:pre.reverse()}:{pre,post}};
+ const pts=[...stop(before,all[0]).post];for(let k=0;k<n-1;k++)pts.push(...over(all[k],all[k+1]));pts.push(...stop(all[n-1],after).pre);
+ const len=[0];for(let k=1;k<pts.length;k++)len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
+ return p.ways[i]={pts,len}}
+function place(tr,sec){const p=tr.p,t=sec-tr.s-late(tr,sec);if(t<0||t>p.dur||!geo)return null;let i=0,hi=p.come.length-1;
+ while(i<hi){const m=(i+hi+1)>>1;if(p.come[m]<=t)i=m;else hi=m-1}                 // letzter erreichter Halt
  const last=p.legs.length;if(i>=last)i=last-1;
- let f=t<=p.dep[i]?0:(t-p.dep[i])/Math.max(1,p.arr[i+1]-p.dep[i]);f=Math.min(1,f);f=.4*f+.6*f*f*(3-2*f);   // sanft anfahren und bremsen
- const{pts,len,e}=p.legs[i],L=len[len.length-1]*f;let k=1;while(k<pts.length-1&&len[k]<L)k++;
- const a=pts[k-1],b=pts[k],s=len[k]-len[k-1]||1,u=Math.max(0,Math.min(1,(L-len[k-1])/s)),dx=(b[0]-a[0])/s,dy=(b[1]-a[1])/s;
- const ed=edges.get(e[k][0]),o=shift(ed,strand(p,e[k][0]))*e[k][1]*(ed?ed.f:1);
- return{x:sx(a[0]+(b[0]-a[0])*u)-dy*o,y:sy(a[1]+(b[1]-a[1])*u)+dx*o,dx,dy,next:t<p.dep[i]&&i?i:i+1}}
+ let f=t<=p.dep[i]?0:(t-p.dep[i])/Math.max(1,p.come[i+1]-p.dep[i]);f=Math.min(1,f);f=.4*f+.6*f*f*(3-2*f);   // sanft anfahren und bremsen
+ const{pts,len}=track(p,i),L=len[len.length-1]*f;let k=1;while(k<pts.length-1&&(len[k]<L||len[k]===len[k-1]))k++;
+ const a=pts[k-1],b=pts[k],s=len[k]-len[k-1]||1,u=Math.max(0,Math.min(1,(L-len[k-1])/s)),z=scale/seenAt[2];
+ return{x:W/2+(a[0]+(b[0]-a[0])*u-W/2)*z+(seenAt[0]-cx)*scale,y:H/2+(a[1]+(b[1]-a[1])*u-H/2)*z+(seenAt[1]-cy)*scale,dx:(b[0]-a[0])/s,dy:(b[1]-a[1])/s,next:t<p.dep[i]&&i?i:i+1}}
 // Fläche halb durchsichtig, damit Halte und Namen darunter lesbar bleiben; die Nummer bleibt kräftig
 function badge(c,x,y,l,w,h,fs,solid){c.globalAlpha=solid||!fs?1:.62;const r=l[1]===0?h/2:l[1]===1?0:3;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r);c.fillStyle='#'+l[2];c.fill();
  if(l[2]!==l[3]){c.save();c.clip();c.beginPath();c.moveTo(x-w/2,y+h/2);c.lineTo(x+w/2,y+h/2);c.lineTo(x+w/2,y-h/2);c.fillStyle='#'+l[3];c.fill();c.restore();c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r)}
