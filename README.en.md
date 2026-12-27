@@ -52,7 +52,7 @@ Board not detected? Hold `BOOT`, press `RST`, release `BOOT` and try again.
 
 ### Settings in the browser
 
-In your home network at `http://mvv-abfahrt.local`, in the setup Wi-Fi at `http://192.168.4.1`. The menu also holds the timetable map (`/karte/`): it is stored on the board and works without internet, a firmware update brings new timetables. Without a board you can try everything in the [demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=en). Several boards on the same network number themselves: the first is called `mvv-abfahrt-1.local`, the second `mvv-abfahrt-2.local`. The first one also answers to `mvv-abfahrt.local`.
+In your home network at `http://mvv-abfahrt.local`, in the setup Wi-Fi at `http://192.168.4.1`. The menu also holds the timetable map (`/karte/`): it is stored on the board and works without internet, a firmware update brings new timetables. When the board is online, “Regional” shows trains with live data there: green dot on time, red dot late, no dot by timetable. Positions are calculated from timetable and delay, not GPS. The online map stays with the timetable. Without a board you can try everything in the [demo](https://h0lzh0lz.github.io/esp32-mvv-abfahrt/demo/?lang=en). Several boards on the same network number themselves: the first is called `mvv-abfahrt-1.local`, the second `mvv-abfahrt-2.local`. The first one also answers to `mvv-abfahrt.local`.
 
 | Setting | Meaning | Default |
 |---|---|---|

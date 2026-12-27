@@ -316,6 +316,7 @@ def main():
         # „Hauptbahnhof“ allein sagt nichts: dann das Ziel nach dem letzten Halt nennen (Würzburg Hbf)
         if dest.lower() in ("hauptbahnhof", "hbf", "bahnhof", "zob", "bahnhof/zob"):
             dest = place[stops[-1]][0]
+        dest = re.sub(r" Gl\. ?[\d/-]+$", "", dest)               # „München Hbf Gl. 5-10“
         out.append([ix(line_ix, line), ix(dest_ix, dest), [ix(stop_ix, x) for x in stops], flat, packed])
     # Lücke in den Daten: S-, U- oder Trambahn, die nur in einer Richtung fährt (Dezember 2026: S5)
     oneway = sorted(n for (n, m), d in both.items() if m < 3 and len(d) < 2)

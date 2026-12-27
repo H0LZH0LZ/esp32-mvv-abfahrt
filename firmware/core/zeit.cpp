@@ -22,6 +22,14 @@ uint32_t utcFromCivil(int y, int mo, int d, int h, int mi, int s) {
   return uint32_t(days(y, mo, d)) * 86400u + uint32_t(h * 3600 + mi * 60 + s);
 }
 
+void civilFromUtc(uint32_t utc, int& y, int& mo, int& d) {
+  const int32_t t = int32_t(utc / 86400);
+  y = yearOf(utc);
+  mo = 12;
+  while (days(y, mo, 1) > t) mo--;
+  d = int(t - days(y, mo, 1)) + 1;
+}
+
 static bool num(const char*& p, int digits, int& out) {
   out = 0;
   while (digits--) {

@@ -4,7 +4,7 @@ Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem LILYGO T-Display-
 
 Der vollständige Auftrag steht in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Diesen Stand nach jedem Schritt aktualisieren.
 
-## Stand (27.12.2026): Version 1.1 (Fahrplankarte im Gerät) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
+## Stand (27.12.2026): Version 1.2 (Live-Regiozüge auf der Karte im Gerät) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
 Anzeige, Auswertung, Firmware, Weboberfläche, Demo, Projektseite und automatischer Bau sind da.
 Geprüft am PC: Tests, echte Abfragen beider Quellen, Webseiten in Chromium. **Offen:** Test am Board durch den Nutzer.
 Jeder Push auf `main` veröffentlicht.
@@ -70,10 +70,11 @@ Jeder Push auf `main` veröffentlicht.
   und Lage von dort, `make_map.py` ordnet die Halte der nächsten Gemeinde zu (`GEMEINDEN`). Sobald die MVV-Liste vollständig ist, reicht ein neuer Lauf beider Skripte.
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
   öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
-- **Regio live (geprüft am 27.12.2026, noch nicht gebaut):** Andere Zugradare rechnen meist Fahrplan plus Verspätung, echte GPS-Lage hat nur die Bahn teilweise. Unsere Karte
-  bräuchte also nur die Verspätungen. Die MVV-EFA liefert sie auch für Regiozüge: 17 Knotenbahnhöfe deckten 62 von 90 fahrenden Zügen ab, je Abfrage rund 80 KB. Browser dürfen
-  EFA nicht abfragen (CORS), das Board schon. Öffentliche Karte nur mit eigenem Zwischenserver; für eine Weitergabe der EFA-Daten gibt es keine ausdrückliche Erlaubnis.
-  Der freie Datenstrom von gtfs.de (CC BY-SA) nennt laut Suche nur drei Verbünde, keine bayerischen Regiozüge.
+- **Regio live (seit 1.2, nur auf der Karte im Gerät):** Lage = Fahrplan plus Verspätung, kein GPS. `core/live.cpp` sammelt an 23 Knotenbahnhöfen der MVV-EFA (`LIVE_NODES`) die Verspätungen,
+  `/api/live` gibt sie an `karte.html` (`matchLive`, `late`: Zuordnung über Linie, Halt, geplante Minute und Ziel). Abgefragt wird nur, solange jemand die Regio-Karte offen hat, ein Knoten alle 7 s, die
+  Abfahrtstafel geht vor. **Falle:** Nach der planmäßigen Abfahrt meldet EFA pauschal „Plan minus 1 Sekunde“, das ist keine Messung; darum zählt nur ein Knoten vor dem Zug, danach der letzte gemerkte Stand.
+  Gemessen am 27.12.2026: 59 von 87 Zügen mit Echtzeit. Nach einem Fahrplanwechsel die Knoten prüfen (`gen_pages.py` meldet unbekannte Namen).
+  Die öffentliche Karte bleibt beim Fahrplan: Browser dürfen EFA nicht abfragen (CORS), und für eine Weitergabe der EFA-Daten gibt es keine ausdrückliche Erlaubnis.
 - **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber
   ohne CORS. Die Karte verlinkt darum nur; das Board könnte es selbst abfragen (noch nicht gebaut).
 - Zwei Ansichten, **Dunkelblau** und **Schwarz**, keine hellen (Wunsch des Nutzers). Je Spalte immer eine feste Schriftgröße,

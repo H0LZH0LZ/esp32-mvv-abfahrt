@@ -5,6 +5,7 @@
 #include <sstream>
 #include <string>
 #include "../emu/demo.h"
+#include "../firmware/core/live.h"
 #include "../firmware/core/parse.h"
 #include "../firmware/core/tafel.h"
 #include "../firmware/core/zeit.h"
@@ -196,8 +197,50 @@ static void testBoard() {
   CHECK(true);
 }
 
+// Live-Regiozüge der Karte: Verspätungen sammeln, ersetzen, vergessen
+static void testLive() {
+  static LiveTrain mem[LIVE_MAX];
+  static char out[LIVE_JSON];
+  LiveTable t; t.attach(mem);
+  const uint32_t now = utcFromCivil(2026, 12, 27, 12, 0, 0);
+  auto train = [&](const char* line, const char* dest, int inMin, int late, bool real = true) {
+    Departure d = {}; strcpy(d.line, line); strcpy(d.dest, dest); d.mode = M_TRAIN; d.realtime = real;
+    d.planned = now + inMin * 60; d.expected = d.planned + late * 60; return d; };
+  Departure a[] = {train("RB6", "München \"Hbf\"", 5, 7), train("RB6", "Mittenwald", 5, 0), train("RE5", "Salzburg Hbf", 9, 0, false)};
+  t.update(1, a, 3, now);
+  CHECK(t.count() == 2);                                             // ohne Echtzeit nicht merken, Gegenrichtung getrennt halten
+  a[0].expected = a[0].planned + 12 * 60; a[1].cancelled = true;
+  t.update(1, a, 2, now + 60);
+  CHECK(t.count() == 2 && t[0].delay == 12 && t[1].cancelled);       // neuer Stand ersetzt den alten
+  a[0].expected = a[0].planned - 90; t.update(1, a, 1, now); CHECK(t[0].delay == -2);
+  a[0].mode = M_SBAHN; t.update(2, a, 1, now); CHECK(t.count() == 2);
+  a[0].mode = M_TRAIN; a[0].expected = a[0].planned + 9 * 60; t.update(1, a, 1, now);
+  a[0].expected = a[0].planned - 1; t.update(1, a, 1, a[0].planned + 60); CHECK(t[0].delay == 9);    // „Plan minus 1 Sekunde“ ist keine Messung
+  a[0].expected = a[0].planned + 11 * 60; t.update(1, a, 1, a[0].planned + 60); CHECK(t[0].delay == 11);
+  Departure b[] = {train("RE1", "Nürnberg Hbf", 20, 4)}; t.update(4, b, 1, now); CHECK(t.count() == 3);
+  b[0].realtime = false; b[0].expected = b[0].planned; t.update(4, b, 1, now); CHECK(t.count() == 2);  // Echtzeit weggefallen
+  t.update(1, a, 0, now);
+  const size_t n = t.json(out, sizeof(out), now + 30);
+  JsonDocument doc; CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok);
+  CHECK(doc["k"].size() == LIVE_NODE_COUNT && doc["a"][1] == 30 && doc["a"][0] == -1 && doc["d"].size() == 2);
+  SAME(doc["d"][0][5].as<const char*>(), "München \"Hbf\"");
+  CHECK(doc["d"][0][2] == now + 300 && doc["d"][1][4] == 1);
+  Departure none[1]; t.update(3, none, 0, now + 4 * 3600); CHECK(t.count() == 0);
+  static Departure many[LIVE_DEPS];                                  // voll: nichts läuft über, die Antwort bleibt gültig
+  for (int k = 0; k < 20; k++) {
+    for (int i = 0; i < LIVE_DEPS; i++) many[i] = train("RB12345678", "Garmisch-Partenkirchen, sehr lang", k * 60 + i, i);
+    t.update(k % LIVE_NODE_COUNT, many, LIVE_DEPS, now);
+  }
+  CHECK(t.count() == LIVE_MAX && t.json(out, sizeof(out), now) < sizeof(out));
+  CHECK(deserializeJson(doc, out) == DeserializationError::Ok);
+  char url[512]; liveUrl(url, sizeof(url), 0, utcFromCivil(2026, 12, 31, 23, 5, 0));   // 0:05 Ortszeit an Neujahr, 30 min früher
+  CHECK(strstr(url, "itdDate=20261231&itdTime=2335") && strlen(url) < 400);
+  liveUrl(url, sizeof(url), 0, utcFromCivil(2027, 2, 28, 23, 45, 0)); CHECK(strstr(url, "itdDate=20270301&itdTime=0015"));
+  for (int i = 0; i < LIVE_NODE_COUNT; i++) CHECK(validStopId(LIVE_NODES[i].id));
+}
+
 int main() {
-  testTime(); testEfa(); testMvg(); testFind(); testFilter(); testShorten(); testBoard();
+  testTime(); testEfa(); testMvg(); testFind(); testFilter(); testShorten(); testBoard(); testLive();
   printf("%d Prüfungen, %d Fehler\n", checks, failed);
   return failed != 0;
 }

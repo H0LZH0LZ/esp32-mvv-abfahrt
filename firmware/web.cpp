@@ -4,6 +4,7 @@
 #include <sys/time.h>
 #include "app.h"
 #include "config.h"
+#include "core/live.h"
 #include "core/parse.h"
 #include "core/rle.h"
 #include "core/zeit.h"
@@ -47,6 +48,14 @@ void sendMap(const char* type, const uint8_t* data, size_t len, const char* tag)
   if (server.header("If-None-Match") == tag) { server.send(304); return; }
   server.sendHeader("Content-Encoding", "gzip");
   server.send_P(200, type, reinterpret_cast<const char*>(data), len);
+}
+
+void sendLive() {
+  static char* out = static_cast<char*>(bigAlloc(LIVE_JSON));
+  if (!out || !net::online() || !utcNow()) { json("{\"off\":1}"); return; }
+  const size_t n = feed::liveJson(out, LIVE_JSON);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send_P(200, "application/json", out, n);
 }
 
 void sendConfig() {
@@ -234,6 +243,7 @@ void begin() {
   server.on("/karte/", HTTP_GET, [] { sendMap("text/html; charset=utf-8", MAP_PAGE_GZ, MAP_PAGE_GZ_LEN, MAP_PAGE_TAG); });
   server.on("/karte/karte-daten.json", HTTP_GET, [] { sendMap("application/json", MAP_DATA_GZ, MAP_DATA_GZ_LEN, MAP_DATA_TAG); });
   server.on("/karte/karte-busse.json", HTTP_GET, [] { sendMap("application/json", MAP_BUS_GZ, MAP_BUS_GZ_LEN, MAP_DATA_TAG); });
+  server.on("/api/live", HTTP_GET, sendLive);
   server.on("/api/config", HTTP_GET, sendConfig);
   server.on("/api/config", HTTP_POST, postConfig);
   server.on("/api/defaults", HTTP_POST, postDefaults);

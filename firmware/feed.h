@@ -7,6 +7,7 @@ void begin();
 bool startSearch(const String& query);          // false, wenn noch eine läuft
 bool searching();
 int  results(FoundStop* out, bool& failed);     // höchstens MAX_FOUND_STOPS
+size_t liveJson(char* out, size_t size);        // Live-Regiozüge für die Karte; der Aufruf hält die Abfragen am Laufen
 struct State { int httpCode; uint32_t bytes, tookMs, failures, nextIn; };
 State state();
 }

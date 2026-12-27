@@ -5,6 +5,7 @@
 #include "app.h"
 #include "certs.h"
 #include "config.h"
+#include "core/live.h"
 #include "core/parse.h"
 #include "log.h"
 
@@ -27,6 +28,12 @@ volatile bool searchPending = false;
 char       query[64];
 State      st = {};
 volatile uint32_t nextAt = 0;                 // millis der nächsten erlaubten Abfrage nach einem Fehler
+
+// Live-Regiozüge: nur solange jemand die Regio-Karte offen hat, und immer hinter den Abfahrten der Tafel
+LiveTable  live;
+volatile uint32_t liveAsked = 0, livePause = 0;   // millis; 0 = nie
+uint32_t   liveLast = 0;
+int        liveNode = 0, liveFails = 0;
 
 // Lädt url nach buf. Liefert die Länge oder -1; http enthält Statuscode oder Fehlernummer (< 0)
 int download(const char* url, int& http) {
@@ -127,6 +134,35 @@ void departures(const char* id) {
        len >= 0 ? "Antwort unlesbar," : http > 0 ? "HTTP" : "Verbindung", http, (unsigned long)wait);
 }
 
+bool liveDue(uint32_t now) {
+  if (!liveAsked || millis() - liveAsked > LIVE_WANT_S * 1000) return false;
+  if (livePause && int32_t(livePause - millis()) > 0) return false;
+  bool first;                                 // die erste Runde schneller, damit die Karte bald Echtzeit zeigt
+  { Lock l; first = !live.fetchedAt(liveNode) || now - live.fetchedAt(liveNode) > 600; }
+  return millis() - liveLast >= (first ? 2 : LIVE_GAP_S) * 1000;
+}
+
+void liveFetch(uint32_t now) {
+  char url[512];
+  liveUrl(url, sizeof(url), liveNode, now);
+  int http, n = -1;
+  const int len = download(url, http);
+  if (len >= 0) n = SOURCES[0].depParse(buf, size_t(len), deps, LIVE_DEPS, &psram);
+  liveLast = millis();
+  if (n < 0) {
+    const uint32_t wait = http == 403 || http == 429 ? FETCH_MAX_S : min<uint32_t>(FETCH_MAX_S, FETCH_S << min(liveFails, 5));
+    liveFails++;
+    livePause = (millis() + wait * 1000) | 1;
+    logf("Live-Karte: %s nicht lesbar (%d), Pause %lu s", LIVE_NODES[liveNode].name, http, (unsigned long)wait);
+  } else {
+    liveFails = 0;
+    livePause = 0;
+    Lock l;
+    live.update(liveNode, deps, n, utcNow());
+  }
+  liveNode = (liveNode + 1) % LIVE_NODE_COUNT;
+}
+
 void task(void*) {
   uint32_t lastAny = 0;
   for (;;) {
@@ -139,7 +175,10 @@ void task(void*) {
     const uint32_t now = utcNow();
     if (!now || (nextAt && int32_t(nextAt - millis()) > 0)) continue;
     char id[sizeof(Stop::id)];
-    if (!due(id, now, lastAny)) continue;
+    if (!due(id, now, lastAny)) {
+      if (liveDue(now)) liveFetch(now);
+      continue;
+    }
     lastAny = millis();
     departures(id);
   }
@@ -148,7 +187,9 @@ void task(void*) {
 
 void begin() {
   buf  = static_cast<char*>(bigAlloc(BUF_SIZE));
-  deps = static_cast<Departure*>(bigAlloc(sizeof(Departure) * MAX_DEPS));
+  static_assert(LIVE_DEPS >= MAX_DEPS, "deps dient beiden Abfragen");
+  deps = static_cast<Departure*>(bigAlloc(sizeof(Departure) * LIVE_DEPS));
+  live.attach(static_cast<LiveTrain*>(bigAlloc(sizeof(LiveTrain) * LIVE_MAX)));
   if (!buf || !deps) { logf("FEHLER: kein PSRAM fuer Abfragen"); return; }
   xTaskCreatePinnedToCore(task, "feed", 14 * 1024, nullptr, 1, nullptr, 0);
 }
@@ -166,6 +207,11 @@ int results(FoundStop* out, bool& failed) {
   memcpy(out, found, sizeof(found));
   failed = foundFailed;
   return foundN;
+}
+size_t liveJson(char* out, size_t size) {
+  liveAsked = millis() | 1;
+  Lock l;
+  return live.json(out, size, utcNow());
 }
 State state() {
   Lock l;

@@ -33,7 +33,7 @@ h1{flex:none}h1 .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-ov
 #info header{display:flex;align-items:center;gap:10px;font-weight:600}#info header b{flex:1;min-width:0;overflow-wrap:anywhere}
 #info header button{width:44px;margin:-8px -10px -8px 0;padding:0;background:transparent;color:var(--fg)}#info header button:hover{background:var(--hov);filter:none}
 #info ul{list-style:none;margin:10px 0 0;padding:0;font-size:15px}#info li{display:flex;gap:10px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
-#info li span:nth-last-child(1){margin-left:auto;font-variant-numeric:tabular-nums lining-nums;font-weight:600}#info li.done{opacity:.55}
+#info li span:nth-last-child(1){margin-left:auto;font-variant-numeric:tabular-nums lining-nums;font-weight:600}#info li.done{opacity:.55}#info .late{color:#d11a1a}#info .fine{color:#14803a}:root[data-theme=dark] #info .late{color:#ff7b7b}:root[data-theme=dark] #info .fine{color:#5ed88a}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #info .late{color:#ff7b7b}:root:not([data-theme=light]) #info .fine{color:#5ed88a}}
 @media(max-width:600px){#info{max-height:45%}}
 .zone{flex:none;font-size:13px;font-weight:400;color:var(--mute)}
 .lift{display:flex;align-items:center;min-height:44px;margin-top:6px;font-size:14px}
@@ -552,7 +552,31 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
 
 // ---- Fahrzeuge ----
 let active=[],activeAt=-1,sel=null,selStop=null,shown=[];
-function place(tr,sec){const p=tr.p,t=sec-tr.s;if(t<0||t>p.dur)return null;let i=0,hi=p.arr.length-1;
+// Live-Regiozüge, nur auf der Karte im Gerät: Das Board fragt Knotenbahnhöfe beim MVV ab (/api/live), Browser dürfen das nicht selbst.
+// Die Lage kommt weiter aus dem Fahrplan, verschoben um die Verspätung am nächsten Knoten (Wunsch des Nutzers)
+let live=null,liveAt=-1e9,liveN=[0,0];
+const liveOn=()=>DEVICE&&solo()&&cars&&!fast&&!old&&Math.abs(simNow()-Date.now())<90e3;
+const words=s=>s.toLowerCase().split(/[^a-zäöüß]+/).filter(w=>w.length>3&&!/^(hauptbahnhof|bahnhof|bayern|bayer|oberbay)$/.test(w));
+function pollLive(){if(!liveOn()){if(live){live=null;trips.forEach(t=>delete t.live);texts()}return}
+ if(document.hidden||performance.now()-liveAt<10000)return;liveAt=performance.now();
+ fetch('/api/live').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(j.off||!j.d)throw 0;matchLive(j)}).catch(()=>{live=null;trips.forEach(t=>delete t.live)}).then(()=>{activeAt=-1;frame();texts()})}
+function matchLive(j){const at=j.k.map(n=>D.halte.findIndex(h=>h[0]===n)),M=new Map();j.d.forEach(([l,k,t,d,c,z])=>{const id=l+'|'+at[k]+'|'+Math.round(t/60);(M.get(id)||M.set(id,[]).get(id)).push({d:d*60,c,z:words(z)})});
+ const nodes=new Set(at),{sec}=wall(simNow()),zero=Math.round(simNow()/1000)-sec;live=j;
+ trips.forEach(t=>{delete t.live;const p=t.p;if(p.mode!==4||t.s>sec+10800||t.s+p.dur+10800<sec)return;const l=[],n=D.linien[p.line][0];
+  for(let i=0;i<p.stops.length-1;i++){if(!nodes.has(p.stops[i]))continue;const m=Math.round((zero+t.s+p.dep[i])/60);let hit=null;
+   for(const o of[0,1,-1]){const c=M.get(n+'|'+p.stops[i]+'|'+(m+o));if(!c)continue;
+    // Gegenrichtung ausschließen: Das Ziel muss ein späterer Halt sein. Unbekannte Ziele gelten nur, wenn sie nicht schon hinter dem Zug liegen
+    const is=(z,a,b)=>p.stops.slice(a,b).some(h=>words(D.halte[h][0]).some(w=>z.includes(w)));
+    hit=c.find(x=>is(x.z,i+1,p.stops.length)||words(D.ziele[p.dest]).some(w=>x.z.includes(w)))||c.find(x=>c.length===1&&!is(x.z,0,i));if(hit)break}
+   if(hit)l.push({i,d:hit.d,c:hit.c})}
+  if(l.length)t.live=l})}
+// Verspätung in Sekunden: zwischen zwei Knoten gleitend, sonst die des nächsten oder letzten
+function late(t,sec){const l=t.live;if(!l)return 0;let a=null;for(const x of l){const u=t.s+t.p.dep[x.i]+x.d;if(u>=sec){if(!a)return x.d;const v=t.s+t.p.dep[a.i]+a.d;return a.d+(x.d-a.d)*Math.max(0,Math.min(1,(sec-v)/Math.max(1,u-v)))}a=x}return a.d}
+const lateAt=(t,i)=>t.live?(t.live.find(x=>x.i>=i)||t.live[t.live.length-1]):null;
+const gone=(t,sec)=>{const x=t.live&&(t.live.find(x=>t.s+t.p.dep[x.i]+x.d>=sec)||t.live[t.live.length-1]);return!!(x&&x.c)};
+// Uhrzeit mit Verspätung: „14:20 +5“
+const clock=(s,x)=>{const e=el('span',{textContent:hm(s)});if(x){const m=Math.round(x.d/60);e.append(' ',el('b',{className:x.c||m>=3?'late':'fine',textContent:x.c?T('fällt aus','cancelled'):(m<0?'−':'+')+Math.abs(m)}))}return e};
+function place(tr,sec){const p=tr.p,t=sec-tr.s-late(tr,sec);if(t<0||t>p.dur)return null;let i=0,hi=p.arr.length-1;
  while(i<hi){const m=(i+hi+1)>>1;if(p.arr[m]<=t)i=m;else hi=m-1}                 // letzter erreichter Halt
  const last=p.legs.length;if(i>=last)i=last-1;
  let f=t<=p.dep[i]?0:(t-p.dep[i])/Math.max(1,p.arr[i+1]-p.dep[i]);f=Math.min(1,f);f=.4*f+.6*f*f*(3-2*f);   // sanft anfahren und bremsen
@@ -565,6 +589,8 @@ function badge(c,x,y,l,w,h,fs,solid){c.globalAlpha=solid||!fs?1:.62;const r=l[1]
  if(l[2]!==l[3]){c.save();c.clip();c.beginPath();c.moveTo(x-w/2,y+h/2);c.lineTo(x+w/2,y+h/2);c.lineTo(x+w/2,y-h/2);c.fillStyle='#'+l[3];c.fill();c.restore();c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r)}
  c.lineWidth=l[2]==='FFFFFF'?2:1;c.strokeStyle=l[2]==='FFFFFF'?'#'+l[4]:C.dark?'rgba(255,255,255,.75)':'rgba(255,255,255,.95)';c.stroke();
 c.globalAlpha=1;if(fs){c.fillStyle='#'+l[4];c.font='700 '+fs+'px Raleway,system-ui,sans-serif';c.fillText(l[0],x,y+.5)}}
+// Züge mit Echtzeit tragen einen Punkt: grün pünktlich, rot ab drei Minuten Verspätung
+function punctual(p,x,y,r){if(p.late===undefined)return;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=p.late>=3?'#e02424':'#1a9e3f';g.fill();g.lineWidth=1.2;g.strokeStyle='#fff';g.stroke()}
 const ORDER={8:-4,3:-3,5:-2,6:-1,7:-.5,2:0,1:1,4:2,0:3};
 function frame(){const now=simNow(),{day,sec}=wall(now);
  if(day!==tripDay){load(day);activeAt=-1;texts()}
@@ -574,12 +600,12 @@ function frame(){const now=simNow(),{day,sec}=wall(now);
  // ohne Flächen eilen die Grenzen nicht: erst nach dem ersten Bild rechnen
  if(!zones&&!zoneJob&&hubs.length)zoneJob=setTimeout(()=>{if(!zones)makeZones();dirty=true},400);
  const t1=performance.now();if(dirty&&(slow<30||t1-drawn>Math.max(160,slow*2.5)||!pt.size&&t1-drawn>slow+60)){drawBase();slow=performance.now()-t1;drawn=performance.now();seenAt=[cx,cy,scale]}
- if(Math.abs(sec-activeAt)>(fast?5:1)){activeAt=sec;active=trips.filter(t=>t.s<=sec+(fast?6:2)&&t.s+t.p.dur>=sec).sort((a,b)=>ORDER[a.p.mode]-ORDER[b.p.mode]);
+ if(Math.abs(sec-activeAt)>(fast?5:1)){activeAt=sec;active=trips.filter(t=>t.s<=sec+(fast?6:2)&&t.s+t.p.dur+(t.live?10800:0)>=sec&&!gone(t,sec)).sort((a,b)=>ORDER[a.p.mode]-ORDER[b.p.mode]);
   $('time').textContent=hm(sec);if(sel||selStop!==null)info(sec)}
  g.setTransform(1,0,0,1,0,0);blit();g.setTransform(dpr,0,0,dpr,0,0);g.textAlign='center';g.textBaseline='middle';
  const big=detail()>{bahn:solo()?.02:.034,bus:.085,nacht:.034}[view],s=Math.min(1.25,Math.max(.8,detail()/.05)),h=big?15*s:8,fs=big?10.5*s:0;shown=[];count=0;
  if(cars)active.forEach(t=>{if(!shows(t.p))return;const p=place(t,sec);if(!p)return;count++;if(p.x<-30||p.x>W+30||p.y<-30||p.y>H+30){t.o=null;return}
-  p.t=t;p.l=D.linien[t.p.line];p.w=big?Math.max(24,8+p.l[0].length*7)*s:p.l[1]===4?9:isBus(p.l[1])?6:8;shown.push(p)});
+  p.t=t;p.l=D.linien[t.p.line];if(t.live){p.late=Math.round(late(t,sec)/60);if(p.late>=3)p.l=[p.l[0]+' +'+p.late,...p.l.slice(1)]}p.w=big?Math.max(24,8+p.l[0].length*7)*s:p.l[1]===4?9:isBus(p.l[1])?6:8;shown.push(p)});
  // Nummern überdecken sich nie: Schild auf der Linie, sonst daneben, sonst nur ein Punkt
  if(big){const boxes=[],hit=(x,y,w)=>boxes.some(o=>Math.abs(o[0]-x)<(o[2]+w)/2+1.5&&Math.abs(o[1]-y)<h+1.5);
   [...shown].sort((a,b)=>(b.t===sel)-(a.t===sel)||ORDER[b.t.p.mode]-ORDER[a.t.p.mode]||(a.t.id<b.t.id?-1:1)).forEach(p=>{
@@ -589,18 +615,19 @@ function frame(){const now=simNow(),{day,sec}=wall(now);
    const k=c.find(k=>!hit(p.x+nx*d*k,p.y+ny*d*k,p.w));p.t.o=k===undefined?9:k;if(k===undefined){p.dot=true;return}
    p.bx=p.x+nx*d*k;p.by=p.y+ny*d*k;p.k=k;boxes.push([p.bx,p.by,p.w])})}
  shown.filter(p=>!big||p.dot||p.k).forEach(p=>{if(p.k){g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.bx,p.by);g.lineWidth=1.5;g.strokeStyle=C.fg;g.stroke()}
-  if(sel===p.t&&!big){g.beginPath();g.arc(p.x,p.y,p.w/2+7,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()}badge(g,p.x,p.y,p.l,big?8:p.w,8,0)});
+  if(sel===p.t&&!big){g.beginPath();g.arc(p.x,p.y,p.w/2+7,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()}badge(g,p.x,p.y,p.l,big?8:p.w,8,0);punctual(p,p.x+5,p.y-5,2.8)});
  // Schilder sind halbtransparent: Striche und Punkte darunter wegnehmen, damit sie am Schildrand enden und nur die Linien durchscheinen
  if(big){g.save();g.beginPath();shown.forEach(p=>{if(!p.dot)g.roundRect(p.bx-p.w/2,p.by-h/2,p.w,h,p.l[1]===0?h/2:p.l[1]===1?0:3)});g.clip();g.setTransform(1,0,0,1,0,0);blit();g.restore()}
  if(big)shown.forEach(p=>{if(p.dot)return;const x=p.bx,y=p.by,w=p.w;
   if(!p.k){const r=Math.min(w/2/Math.max(.01,Math.abs(p.dx)),h/2/Math.max(.01,Math.abs(p.dy)))+6,ax=x+p.dx*r,ay=y+p.dy*r;   // Pfeil in Fahrtrichtung
    g.beginPath();g.moveTo(ax,ay);g.lineTo(ax-p.dx*6-p.dy*4,ay-p.dy*6+p.dx*4);g.lineTo(ax-p.dx*6+p.dy*4,ay-p.dy*6-p.dx*4);g.fillStyle=C.fg;g.fill()}
   if(sel===p.t){g.beginPath();g.arc(x,y,w/2+7,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()}
-  badge(g,x,y,p.l,w,h,fs,sel===p.t);p.x=x;p.y=y});
+  badge(g,x,y,p.l,w,h,fs,sel===p.t);punctual(p,x+w/2-1,y-h/2+1,4);p.x=x;p.y=y});
+ if(live){const a=active.filter(t=>t.p.mode===4&&sec-t.s-late(t,sec)>=0&&sec-t.s-late(t,sec)<=t.p.dur);liveN=[a.filter(t=>t.live).length,a.length]}
  if(selStop!==null)hubs.forEach(h=>{if(h.i!==selStop)return;g.beginPath();g.arc(sx(h.xy[0]),sy(h.xy[1]),12,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()})}
 let slow=0,drawn=0,seenAt=[0,0,1];
 function blit(){const k=scale/seenAt[2],x=(W/2+(seenAt[0]-cx)*scale-W/2*k)*dpr,y=(H/2+(seenAt[1]-cy)*scale-H/2*k)*dpr;if(k===1&&!x&&!y)g.drawImage(base,0,0);else{g.fillStyle=C.bg;g.fillRect(0,0,cv.width,cv.height);g.drawImage(base,x,y,base.width*k,base.height*k)}}
-let last=0;function loop(t){if(t-last>32&&!document.hidden){last=t;frame()}requestAnimationFrame(loop)}
+let last=0;function loop(t){if(t-last>32&&!document.hidden){last=t;frame();pollLive()}requestAnimationFrame(loop)}
 
 // ---- Auskunft zu Fahrzeug oder Halt ----
 const el=(n,o,...k)=>{const e=document.createElement(n);Object.assign(e,o||{});e.append(...k);return e};
@@ -608,21 +635,21 @@ function tag(l){const e=el('span',{className:'ln',textContent:l[0]});e.style.bac
  e.style.borderRadius=l[1]===0?'99px':l[1]===1?'0':'4px';if(l[2]==='FFFFFF')e.style.borderColor='#'+l[4];return e}
 const close=()=>{sel=selStop=null;$('info').hidden=true};
 // Nur neu aufbauen, wenn sich etwas geändert hat, sonst ginge ein Tippen in der Tafel verloren
-function show(head,rows,link){const sig=(en?'e':'d')+[...head,...rows].map(e=>e.className+e.textContent).join('|');if(sig===show.sig&&!$('info').hidden)return;show.sig=sig;
+function show(head,rows,link,rt){const sig=(en?'e':'d')+[...head,...rows].map(e=>e.className+e.textContent).join('|');if(sig===show.sig&&!$('info').hidden)return;show.sig=sig;
  const u=el('ul',{},...rows),b=el('button',{type:'button',textContent:'✕'});b.setAttribute('aria-label',T('Schließen','Close'));b.onclick=close;
- const box=$('info'),sc=box.scrollTop;box.replaceChildren(el('header',{},...head,b),u,el('small',{textContent:T('Laut Fahrplan, ohne Verspätungen','According to the timetable, without delays')}));if(link)box.append(link);box.hidden=false;box.scrollTop=sc}
+ const box=$('info'),sc=box.scrollTop;box.replaceChildren(el('header',{},...head,b),u,el('small',{textContent:rt?T('Mit Echtzeit der MVV-Auskunft, sonst laut Fahrplan','With live data from MVV, otherwise by timetable'):T('Laut Fahrplan, ohne Verspätungen','According to the timetable, without delays')}));if(link)box.append(link);box.hidden=false;box.scrollTop=sc}
 function info(sec){
  if(sel){const p=sel.p,pos=place(sel,sec);if(!pos){close();return}
-  const rows=[];for(let i=Math.max(0,pos.next-1);i<p.stops.length;i++)rows.push(el('li',{className:i<pos.next?'done':''},el('span',{textContent:D.halte[p.stops[i]][0]}),el('span',{textContent:hm(sel.s+(i<p.stops.length-1?p.dep[i]:p.arr[i]))})));
-  show([tag(D.linien[p.line]),el('b',{textContent:D.ziele[p.dest]})],rows)}
- else if(selStop!==null){const l=[];trips.forEach(t=>{if(!shows(t.p)||t.s>sec+7200||t.s+t.p.dur<sec)return;const i=t.p.stops.indexOf(selStop);if(i<0||i===t.p.stops.length-1)return;const d=t.s+t.p.dep[i];if(d>=sec&&d<sec+7200)l.push([d,t])});
-  l.sort((a,b)=>a[0]-b[0]);const rows=l.slice(0,10).map(([d,t])=>el('li',{},tag(D.linien[t.p.line]),el('span',{textContent:D.ziele[t.p.dest]}),el('span',{textContent:hm(d)})));
+  const rows=[];for(let i=Math.max(0,pos.next-1);i<p.stops.length;i++)rows.push(el('li',{className:i<pos.next?'done':''},el('span',{textContent:D.halte[p.stops[i]][0]}),clock(sel.s+(i<p.stops.length-1?p.dep[i]:p.arr[i]),lateAt(sel,i))));
+  show([tag(D.linien[p.line]),el('b',{textContent:D.ziele[p.dest]})],rows,null,!!sel.live)}
+ else if(selStop!==null){const l=[];trips.forEach(t=>{if(!shows(t.p)||t.s>sec+7200||t.s+t.p.dur+(t.live?10800:0)<sec)return;const i=t.p.stops.indexOf(selStop);if(i<0||i===t.p.stops.length-1)return;const d=t.s+t.p.dep[i],x=lateAt(t,i);if(d+(x?x.d:0)>=sec&&d<sec+7200)l.push([d,t,x])});
+  l.sort((a,b)=>a[0]-b[0]);const rows=l.slice(0,10).map(([d,t,x])=>el('li',{},tag(D.linien[t.p.line]),el('span',{textContent:D.ziele[t.p.dest]}),clock(d,x))),rt=l.slice(0,10).some(x=>x[2]);
   const no=(hubs.find(h=>h.i===selStop)||{}).no;if(no==='U5')rows.push(el('li',{textContent:T('Im Bau: Verlängerung der U5 nach Pasing. Hier fährt noch nichts.','Under construction: U5 extension to Pasing. No service yet.')}));
   else if(no)rows.push(el('li',{textContent:T('Für '+no+' enthält der Datensatz des MVV keine Fahrten.','The MVV data contains no trips for '+no+'.')}));
   if(!rows.length)rows.push(el('li',{textContent:T('In den nächsten zwei Stunden fährt hier nichts.','Nothing departs here in the next two hours.')}));
   // Zustand der Aufzüge und Rolltreppen: Die MVG lässt keine Abfrage von fremden Seiten zu, darum nur ein Link
   show([el('b',{textContent:D.halte[selStop][0]}),...(D.zonen[selStop]==null?[]:[el('span',{className:'zone',textContent:'Zone '+zname(D.zonen[selStop])})])],rows,!hubs.some(h=>h.i===selStop&&h.m.has(1))?null:el('a',{className:'lift',target:'_blank',rel:'noopener',
-   href:'https://www.mvg.de/ueber-die-mvg/unser-engagement/barrierefreiheit/zoom.html'+(en?'?lang=en':''),textContent:T('Aufzüge und Rolltreppen: Status bei der MVG ↗','Lifts and escalators: status at MVG ↗')}))}}
+   href:'https://www.mvg.de/ueber-die-mvg/unser-engagement/barrierefreiheit/zoom.html'+(en?'?lang=en':''),textContent:T('Aufzüge und Rolltreppen: Status bei der MVG ↗','Lifts and escalators: status at MVG ↗')}),rt)}}
 function tap(x,y){let best=null,d=22;shown.forEach(p=>{const k=Math.hypot(p.x-x,p.y-y);if(k<=d){d=k;best=p.t}});let st=null,ds=d<10?0:20;
  if(!best||d>=10)hubs.forEach(h=>{if(![...h.m].some(m=>on[m]||m<2&&under(m))||!seen(h)||solo()&&detail()<.09&&text.named&&!text.named.has(h.i))return;const k=Math.hypot(sx(h.xy[0])-x,sy(h.xy[1])-y);if(k<ds&&k<d){ds=k;st=h.i}});
  // Auch der Name zählt als Haltestelle, er ist am Handy leichter zu treffen als der Punkt (Wunsch des Nutzers). Punkt und Fahrzeug direkt unter dem Finger gehen vor
@@ -668,6 +695,7 @@ function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München'
  (DEVICE?[['aHome','https://h0lzh0lz.github.io/esp32-mvv-abfahrt/',T('Projektseite ↗','Project page ↗')],['aDemo','/',T('Einstellungen','Settings')]]:[['aHome','../',T('Projektseite','Project page')],['aDemo','../demo/','Demo']]).forEach(([i,u,t])=>{$(i).href=u+'?lang='+(en?'en':'de');$(i).textContent=t});
  $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.'+(DEVICE?' Neue bringt ein Firmware-Update.':''),'<b>Old timetable:</b> the data has expired, an earlier week is shown.'+(DEVICE?' A firmware update brings new data.':''))
   :busState===1&&needBus()?T('<b>Busdaten werden geladen …</b>','<b>Loading bus data …</b>')
+  :live?T('<b>Live: '+liveN[0]+' von '+liveN[1]+' Regiozügen mit Echtzeit.</b> Punkt grün: pünktlich, rot: verspätet, ohne Punkt: laut Fahrplan. Grau: fährt heute nicht. Gestrichelt: Fahrten fehlen in den Daten.','<b>Live: '+liveN[0]+' of '+liveN[1]+' regional trains with live data.</b> Green dot: on time, red: late, no dot: by timetable. Grey: not running today. Dashed: trips missing in the data.')
   :!cars?T('<b>Netzübersicht ohne Fahrzeuge.</b>','<b>Network overview without vehicles.</b>')+gap()
   :T('<b>Nach Fahrplan berechnet, nicht live.</b> Verspätungen und Ausfälle sind nicht zu sehen.'+gap(),'<b>Calculated from the timetable, not live.</b> Delays and cancellations are not shown.'+gap());
  [...$('modes').children].slice(0,MODES.length).forEach((b,i)=>{const n=MODES[i][en?2:1];b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',on[MODES[i][0]]);b.style.display=onMap(MODES[i][0])&&VIEWS[view].own.length>1&&view!=='nacht'?'':'none'});
