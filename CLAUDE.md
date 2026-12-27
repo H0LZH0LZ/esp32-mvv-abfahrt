@@ -4,7 +4,7 @@ Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem LILYGO T-Display-
 
 Der vollständige Auftrag steht in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Diesen Stand nach jedem Schritt aktualisieren.
 
-## Stand (27.12.2026): Version 1.5 (Live-Karte lädt schneller und im Hintergrund) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
+## Stand (27.12.2026): Version 1.6 (Gleise auf der Karte) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
 Anzeige, Auswertung, Firmware, Weboberfläche, Demo, Projektseite und automatischer Bau sind da.
 Geprüft am PC: Tests, echte Abfragen beider Quellen, Webseiten in Chromium. **Offen:** Test am Board durch den Nutzer.
 Jeder Push auf `main` veröffentlicht.
@@ -46,6 +46,8 @@ Jeder Push auf `main` veröffentlicht.
   Läuft ohne Internet, neue Fahrplandaten kommen nur mit einem Firmware-Update. Linien sind deckend wie im amtlichen Plan, bei ausgeschalteten Zonen bleiben dünne graue Grenzen (Wünsche des Nutzers).
 - **Fahrzeuge fahren auf der gezeichneten Linie**, auch in Bögen, und stehen zur Fahrplanzeit am gezeichneten Halt (Wunsch des Nutzers): `track` baut den Weg aus `geo` (Teilstücke, Bögen und
   Haltebalken aus `drawBase`). Nennt der Fahrplan nur die Abfahrt, kommt das Fahrzeug etwas früher an und hält sichtbar (`come`).
+- **Infotafel (Wünsche des Nutzers):** Ziele beginnen alle in derselben Spalte. Danach steht bei S-Bahn und Regio das Gleis, ganz hinten die Uhrzeit: überall das geplante (GTFS, sechstes Feld der Muster; fehlt bei manchen kleinen
+  Bahnhöfen), am Gerät das aktuelle, ein Gleiswechsel rot. Der Hauptbahnhof heißt „München Hauptbahnhof“ statt „Hbf“ (`long`), auf der Karte „Hauptbahnhof“, bei Enge zweizeilig, nur im Notfall „Hbf“.
 - **Antippen:** Auch der Name einer Haltestelle öffnet ihre Abfahrten, nicht nur der Punkt (`tap`, Wunsch des Nutzers).
 - **Regiokarte ohne namenlose Punkte** (Wunsch des Nutzers): In der Übersicht nur wichtige Bahnhöfe mit Namen (`far`), die übrigen beim Hineinzoomen; Zonengrenzen dort nur M, Mitte und Rand.
 - **Regio- und Buskarte zeigen das Netz der ganzen Woche** (`load`, `weekly`), die anderen Karten das des Tages: Die RB58 fährt sonntags nur Holzkirchen – Rosenheim. Was heute nicht fährt, ist grau (`idle`, Wunsch des Nutzers). Express- und Regionalbusse halten

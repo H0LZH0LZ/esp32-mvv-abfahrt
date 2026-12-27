@@ -242,6 +242,15 @@ static void testLive() {
   CHECK(trip(stop("departure", -30, 99) + "," + stop("arrival", 30, 99), now + 1900) && re.count == 3);   // nach der Ankunft: letzter Stand bleibt
   CHECK(trip(stop("departure", -30, 0) + "," + stop("departure", -20, 3) + "," + stop("arrival", 30, -1), now) && re.count == 3);
   CHECK(t.next(job, now) && job.trip == 0 && trip("", now) && t[0].fails == 1);
+  { // Gleise: ohne Abschnitt, Wechsel markiert
+    const LiveTable::Job keep = job; job.trip = 1;
+    const auto at = [&](int inMin, const char* is, const char* plan) { return "{\"departureTimePlanned\":\"" + iso(now + inMin * 60) + "\",\"departureTimeEstimated\":\"" + iso(now + inMin * 60) + "\",\"properties\":{\"platformName\":\"" + is + "\",\"plannedPlatformName\":\"" + plan + "\"}}"; };
+    const std::string before = stop("departure", -30, 0) + "," + stop("departure", -20, 3) + "," + stop("arrival", 30, -1);
+    CHECK(trip(at(-30, "3", "3 A-B") + "," + at(-10, "26", "24") + "," + at(5, "Süd", "1") + "," + at(9, "5\\\"C", ""), now) && t[1].tracks == 3);
+    CHECK(!t[1].track[0].changed && t[1].track[1].changed && !strcmp(t[1].track[1].name, "26") && t[1].track[1].at == 20);
+    const size_t k = t.json(out, sizeof(out), 0, now + 1); JsonDocument d; CHECK(deserializeJson(d, out, k) == DeserializationError::Ok);
+    SAME(d["d"][1][4].as<const char*>(), "0:3,20:26!,39:5");
+    CHECK(trip(before, now) && t[1].tracks == 0); job = keep; }
   CHECK(!fg(now + 40));                                     // alles frisch
   t.want(1 << LIVE_REGIO, ids, "", now + 95); CHECK(t.next(job, now + 95) && job.back && board(job.node, "", now + 95));   // im Wechsel mit dem Hintergrund
   { LiveTable::Job b = job; b.back = true; t.board(b, "{\"version\":\"1\"}", 15, now + 95, nullptr); }
@@ -251,12 +260,12 @@ static void testLive() {
   size_t n = t.json(out, sizeof(out), 0, now + 32);
   JsonDocument doc; CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok);
   CHECK(doc["k"].size() == LIVE_NODE_COUNT && doc["d"].size() == 3 && doc["d"][1][3].size() == 6 && doc["d"][1][2] == (now - 1800) / 60);
-  SAME(doc["d"][0][7].as<const char*>(), "Garmisch \"P\"");
+  SAME(doc["d"][0][8].as<const char*>(), "Garmisch \"P\"");
   for (const char* bad : {"", "<html>", "{}", "{\"version\":"}) { CHECK(!t.board({hbf, -1, now, false}, bad, strlen(bad), now, nullptr)); job.trip = 1; CHECK(!t.trip(job, bad, strlen(bad), now, nullptr)); }
   CHECK(t[1].count == 3);                                            // unlesbar: letzter Stand bleibt
   n = t.json(out, sizeof(out), t[1].uid, now + 32);                  // schon bekannte nur kurz und nur, wenn sie im Bild sind
-  CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok && doc["d"].size() == 2 && doc["d"][0].size() == 4 && doc["d"][1].size() == 8);
-  n = t.json(out, sizeof(out), 99999, now + 32); CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok && doc["d"][0].size() == 8);   // nach einem Neustart alles
+  CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok && doc["d"].size() == 2 && doc["d"][0].size() == 5 && doc["d"][1].size() == 9);
+  n = t.json(out, sizeof(out), 99999, now + 32); CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok && doc["d"][0].size() == 9);   // nach einem Neustart alles
   // Busse: nur gewünschte Knoten in der gewünschten Zeitspanne
   { char b[96]; const unsigned m = now / 60; snprintf(b, sizeof(b), "7:%u:%u,2:%u:%u,9999:1:2,4:x", m - 20, m + 5, m - 900, m + 900);
     t.want(1 << LIVE_BUS, "", b, now); const int A = LIVE_NODE_COUNT + 7, B = LIVE_NODE_COUNT + 2;

@@ -21,7 +21,7 @@ Aufbau der Ausgabe (Zeiten in Sekunden):
   zonen    [z, …]                                           Tarifzone je Halt: 0 = M, 0.5 = M/1, 1 = 1 …, null = außerhalb
   linien   [[Name, Art, Hintergrund, zweite Farbe, Schrift], …]   Art: 0 S, 1 U, 2 Tram, 3 Bus, 4 Regio, 5 ExpressBus, 6 Nachtbus
   strecken [[Halt, …], …]                                  Weg zwischen zwei Halten, samt durchfahrener Stationen
-  muster   [[Linie, Ziel, [Halt, …], [Fahrzeit, Standzeit, Strecke, …], {Kalender: [Startzeiten, je Differenz zur vorigen]}, [Live-Knoten, Sekunden ab Start] nur Bus], …]
+  muster   [[Linie, Ziel, [Halt, …], [Fahrzeit, Standzeit, Strecke, …], {Kalender: [Startzeiten, je Differenz zur vorigen]}, Bus: [Live-Knoten, Sekunden ab Start], S-Bahn und Regio: "Gleis|Gleis|…"], …]
   karte-busse.json hat dieselben Listen und zählt alle Nummern weiter, die Karte lädt sie erst mit der Bus- oder Nachtkarte.
   Dort steht bei Halten, die für eine ganze Gemeinde stehen, [Name, 1]
   kalender ["1011…", …]                                    ein Zeichen je Tag ab "von"
@@ -113,8 +113,11 @@ def main():
         if r["route_id"] in routes and "1" in cal[r["service_id"]]:
             both[routes[r["route_id"]]].add(r["direction_id"])
             trips[r["trip_id"]] = (routes[r["route_id"]], " ".join(r["trip_headsign"].split()), "".join(cal[r["service_id"]]))
-    parent, place = {}, {}
+    parent, place, platform = {}, {}, {}
     for r in rows("stops.txt"):
+        # „Gleis 9 - Holzkirchner Flügelbf (Süd)“, „Gleis1“, „Gleis 3/4“ -> 9, 1, 3/4
+        if m := re.match(r"Gleis ?(\d+[a-z]?(?:/\d+)?)", r["platform_code"]):
+            platform[r["stop_id"]] = m[1]
         # Manchen Bahnsteigen fehlt der Verweis auf ihren Halt, dessen Kennung steckt in den ersten drei Teilen
         parent[r["stop_id"]] = r["parent_station"] or ":".join(r["stop_id"].split(":")[:3])
         place.setdefault(parent[r["stop_id"]], None)
@@ -128,13 +131,15 @@ def main():
     loth = next((x for x, n in main_id.items() if n == "Hochschule München (Lothstr.)"), None)
     parent = {s: loth if loth and main_id.get(x) == "Hochschule München" else x for s, x in parent.items()}
 
-    times = collections.defaultdict(list)
+    times, track = collections.defaultdict(list), {}        # track: geplantes Gleis von S-Bahn und Regio
     reader = csv.reader(io.TextIOWrapper(z.open("stop_times.txt"), "utf-8-sig"))
     head = next(reader)
     ti, ai, di, si, qi = (head.index(k) for k in ("trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"))
     for r in reader:
         if r[ti] in trips:
             times[r[ti]].append((int(r[qi]), seconds(r[ai]), seconds(r[di]), parent[r[si]]))
+            if trips[r[ti]][0][1] in (0, 4) and r[si] in platform:
+                track[r[ti], int(r[qi])] = platform[r[si]]
 
     def dist(a, b):
         (_, la, lo), (_, lb, lp) = place[a], place[b]
@@ -333,6 +338,8 @@ def main():
                 cache[k] = way(*k)
             legs += [max(0, arr - dep), max(0, dep2 - arr), cache[k]]
         live = (node_at[t][0], node_at[t][1] - start) if t in node_at else ()
+        if line[1] in (0, 4) and any((t, x[0]) in track for x in l):
+            live = "|".join(track.get((t, x[0]), "") for x in l)
         pattern[line, dest or place[l[-1][3]][0], tuple(x[3] for x in l), tuple(legs), live][days].add(start)
     tint, out, extra = colors(), [], {}
     for (line, dest, stops, legs, live), starts in sorted(pattern.items(), key=lambda p: (p[0][0][1] in BUS, p[0][0][1], p[0][0][0], p[0][1], -len(p[0][2]))):

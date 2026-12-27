@@ -14,9 +14,11 @@ constexpr int LIVE_NODE_COUNT = 31;
 constexpr int LIVE_BUS_NODES  = 400;                         // höchstens; die Kennungen stehen in live_bus.h, erzeugt aus web/karte-busse.json
 constexpr int LIVE_MAX    = 4000;                            // gemerkte Fahrten
 constexpr int LIVE_POINTS = 48;                              // Stellen einer Fahrt, an denen sich die Verspätung ändert
-constexpr size_t LIVE_JSON = 64 * 1024;
+constexpr size_t LIVE_JSON = 80 * 1024;
 
 struct LivePoint { int16_t at, delay; };                     // Minuten seit base, Verspätung in Minuten
+struct LiveTrack { int16_t at; char name[5]; bool changed; };                // Minuten seit base, Gleis, anders als geplant
+constexpr int LIVE_TRACKS = 32;
 struct LiveTrip {
   char     line[12], dest[28];
   char     ref[36];                                          // Linie und Fahrtnummer in der Zählung des Servers
@@ -25,9 +27,10 @@ struct LiveTrip {
   uint32_t askedAt, wantedAt;                                // letzter Fahrtverlauf, zuletzt auf einer Karte zu sehen
   uint32_t uid;
   uint16_t rank, node;                                       // node: LIVE_NODES, dahinter die Knoten der Busse
-  uint8_t  count, fails;
+  uint8_t  count, fails, tracks;
   bool     cancelled;
   LivePoint p[LIVE_POINTS];
+  LiveTrack track[LIVE_TRACKS];                              // Regio alle Halte, S-Bahn nur geänderte Gleise
 };
 
 class LiveTable {
@@ -45,7 +48,7 @@ class LiveTable {
   bool board(const Job& job, const char* json, size_t len, uint32_t now, JsonAlloc* mem);   // false = Antwort unlesbar
   bool trip(const Job& job, const char* json, size_t len, uint32_t now, JsonAlloc* mem);
   // {"t":Zeit,"u":höchste uid,"k":[Knoten],"d":[…]}, Zeiten in Minuten seit 1970. Fahrten mit uid > since vollständig:
-  // [uid,Ausfall,erster Halt,[Minute,Verspätung,…],Linie,Knoten,Abfahrt,"Ziel"]; schon bekannte nur, wenn sie im Bild sind, und ohne die letzten vier
+  // [uid,Ausfall,erster Halt,[Minute,Verspätung,…],"Minute:Gleis,Minute:Gleis!,…" (! = geändert),Linie,Knoten,Abfahrt,"Ziel"]; schon bekannte nur, wenn sie im Bild sind, und ohne die letzten vier
   size_t json(char* out, size_t size, uint32_t since, uint32_t now) const;
   int  count() const { return n_; }
   const LiveTrip& operator[](int i) const { return t_[i]; }

@@ -194,6 +194,13 @@ void LiveTable::url(char* out, size_t size, const Job& job) const {
            ref, idOf(t.node), long(t.code), when);
 }
 
+// "3 A-B", "3A-B", "26" -> "3", "3", "26": ohne den Abschnitt am Bahnsteig
+static void trackName(char (&out)[5], const char* in) {
+  size_t n = 0;
+  while (in && in[n] && in[n] != ' ' && !(in[n] >= 'A' && in[n] <= 'Z') && uint8_t(in[n]) < 0x80 && in[n] != '"' && in[n] != ',' && in[n] != '!' && in[n] != '\\' && n < sizeof(out) - 1) { out[n] = in[n]; n++; }
+  out[n] = 0;
+}
+
 static int minutes(uint32_t expected, uint32_t planned) {
   const int32_t s = int32_t(expected) - int32_t(planned);
   const int32_t m = (s >= 0 ? s + 30 : s - 30) / 60;
@@ -295,6 +302,7 @@ bool LiveTable::trip(const Job& job, const char* json, size_t len, uint32_t now,
   filter["version"] = filter["leg"]["realtimeStatus"] = true;
   JsonObject s = filter["leg"]["stopSequence"].add<JsonObject>();
   s["departureTimePlanned"] = s["departureTimeEstimated"] = s["arrivalTimePlanned"] = s["arrivalTimeEstimated"] = true;
+  s["properties"]["platformName"] = s["properties"]["plannedPlatformName"] = true;
   JsonDocument doc = mem ? JsonDocument(mem) : JsonDocument();
   t.askedAt = now;
   boardLast_ = false;
@@ -309,6 +317,8 @@ bool LiveTable::trip(const Job& job, const char* json, size_t len, uint32_t now,
   bool any = false;
   t.cancelled = cancelled(doc["leg"]["realtimeStatus"]);
   uint32_t first = 0;
+  const int group = groupOfNode(t.node);
+  t.tracks = 0;
   for (JsonObject x : stops) {
     uint32_t p = parseIso(x["departureTimePlanned"]), e = parseIso(x["departureTimeEstimated"]);
     if (!p) p = parseIso(x["arrivalTimePlanned"]);
@@ -316,6 +326,14 @@ bool LiveTable::trip(const Job& job, const char* json, size_t len, uint32_t now,
     if (!p) continue;
     if (!first) t.base = first = p;
     t.end = p;
+    if ((group == LIVE_REGIO || group == LIVE_S) && t.tracks < LIVE_TRACKS) {
+      LiveTrack k = {int16_t((p - first) / 60), "", false};
+      char plan[5];
+      trackName(k.name, x["properties"]["platformName"] | "");
+      trackName(plan, x["properties"]["plannedPlatformName"] | "");
+      k.changed = k.name[0] && plan[0] && strcmp(k.name, plan);
+      if (k.name[0] && (k.changed || group == LIVE_REGIO)) t.track[t.tracks++] = k;
+    }
     if (!e) continue;                            // ohne Angabe gilt die Verspätung des Halts davor
     if (!any) { any = true; t.count = 0; }
     const int16_t d = int16_t(minutes(e, p));
@@ -347,7 +365,7 @@ size_t LiveTable::json(char* out, size_t size, uint32_t since, uint32_t now) con
   for (int i = 0; i < LIVE_NODE_COUNT; i++) { if (i) out[n++] = ','; n += quoted(out + n, LIVE_NODES[i].name); }
   n += size_t(snprintf(out + n, size - n, "],\"d\":["));
   bool first = true;
-  for (int i = 0; i < n_ && n + 200 + LIVE_POINTS * 12 < size; i++) {
+  for (int i = 0; i < n_ && n + 200 + LIVE_POINTS * 12 + LIVE_TRACKS * 12 < size; i++) {
     const LiveTrip& t = t_[i];
     const int g = groupOfNode(t.node);
     const bool full = t.uid > since;
@@ -355,7 +373,9 @@ size_t LiveTable::json(char* out, size_t size, uint32_t since, uint32_t now) con
     n += size_t(snprintf(out + n, size - n, "%s[%lu,%d,%lu,[", first ? "" : ",", (unsigned long)t.uid, t.cancelled ? 1 : 0, (unsigned long)(t.base / 60)));
     first = false;
     for (int k = 0; k < t.count; k++) n += size_t(snprintf(out + n, size - n, "%s%d,%d", k ? "," : "", t.p[k].at, t.p[k].delay));
-    out[n++] = ']';
+    n += size_t(snprintf(out + n, size - n, "],\""));
+    for (int k = 0; k < t.tracks; k++) n += size_t(snprintf(out + n, size - n, "%s%d:%s%s", k ? "," : "", t.track[k].at, t.track[k].name, t.track[k].changed ? "!" : ""));
+    out[n++] = '"';
     if (full) {
       out[n++] = ',';
       n += quoted(out + n, t.line);

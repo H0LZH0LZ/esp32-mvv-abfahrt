@@ -33,7 +33,7 @@ h1{flex:none}h1 .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-ov
 #info header{display:flex;align-items:center;gap:10px;font-weight:600}#info header b{flex:1;min-width:0;overflow-wrap:anywhere}
 #info header button{width:44px;margin:-8px -10px -8px 0;padding:0;background:transparent;color:var(--fg)}#info header button:hover{background:var(--hov);filter:none}
 #info ul{list-style:none;margin:10px 0 0;padding:0;font-size:15px}#info li{display:flex;gap:10px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
-#info li span:nth-last-child(1){margin-left:auto;font-variant-numeric:tabular-nums lining-nums;font-weight:600}#info li.done{opacity:.55}#info .late{color:#d11a1a}#info .fine{color:#14803a}:root[data-theme=dark] #info .late{color:#ff7b7b}:root[data-theme=dark] #info .fine{color:#5ed88a}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #info .late{color:#ff7b7b}:root:not([data-theme=light]) #info .fine{color:#5ed88a}}
+#info li .ln{min-width:54px;box-sizing:border-box;text-align:center}#info li .to{flex:1;min-width:0;overflow-wrap:anywhere}#info li .tm,#info li .gl{flex:none;font-variant-numeric:tabular-nums lining-nums;font-weight:600}#info li .tm{min-width:46px;text-align:right}#info .rts .tm{min-width:68px;text-align:left}#info li .gl{display:none;color:var(--mute)}#info .gls .gl{display:block;min-width:42px;text-align:left;font-weight:500}#info .gls li{gap:8px}#info li .gl.late{color:#d11a1a}#info li.done{opacity:.55}#info .late{color:#d11a1a}#info .fine{color:#14803a}:root[data-theme=dark] #info .late{color:#ff7b7b}:root[data-theme=dark] #info .fine{color:#5ed88a}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #info .late{color:#ff7b7b}:root:not([data-theme=light]) #info .fine{color:#5ed88a}}
 @media(max-width:600px){#info{max-height:45%}}
 .zone{flex:none;font-size:13px;font-weight:400;color:var(--mute)}
 .lift{display:flex;align-items:center;min-height:44px;margin-top:6px;font-size:14px}
@@ -105,7 +105,7 @@ function prepare(){
   const list=Object.entries(starts).map(([c,s])=>{let x=0;return[D.kalender[c],s.map(v=>x+=v)]});
   // Der Fahrplan nennt oft nur die Abfahrt. Für die Bewegung kommt das Fahrzeug darum kurz vorher an, hält sichtbar und fährt auf die Minute ab
   const mode=D.linien[line][1],halt=[25,20,15,10,35][mode]||10,come=arr.map((a,i)=>i&&i<arr.length-1?a-Math.min(Math.max(0,halt-(dep[i]-a)),(a-dep[i-1])*.3):a);
-  return{line,mode,dest,stops,arr,dep,come,node,way:legs,dur:arr[arr.length-1],list}})}
+  return{line,mode,dest,stops,arr,dep,come,node:typeof node==='string'?null:node,gl:typeof node==='string'?node.split('|'):null,way:legs,dur:arr[arr.length-1],list}})}
 // Strecken ohne Fahrten: Regionallinien, die im Datensatz fehlen, und die U5 nach Pasing, die noch im Bau ist (Ebene 9)
 let ohne=[];const soon=o=>o.l[0][0]==='U';
 // Wege der gewählten Ansicht: Punkte, Längen und je Teilstück der Schlüssel in edges
@@ -400,7 +400,7 @@ function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&d
  const city=(view==='bus'||view==='nacht')&&detail()<.014&&hubs.find(h=>D.halte[h.i][0]==='Marienplatz');if(city){const t=T('München','Munich'),tw=width(t),x=city.xy[0]*scale-tw/2,y=city.xy[1]*scale;boxes.add([x-3,y-8,x+tw+3,y+8]);names.push({main:true,t,x,y,w:tw,f:1.15,ls:[{t,x:-tw*.075,y:0}]})}
  const inside=new Set(show),info=new Map(),up=new Map(show.map(h=>[h,h])),root=h=>{while(up.get(h)!==h)h=up.get(h);return h},active=m=>on[m]||(m<2||m===4&&view!=='bahn')&&under(m);
  show.forEach(h=>{const v=span(h),near=[0,0,0,0];h.nb.forEach((q,o)=>{if(inside.has(o)&&[...q.m].some(active))near[q.c]+=[...q.m].some(m=>m<2)?3:1});let c=v.n?course(v.ny,-v.nx):-1;if(c<0||!near[c])c=near.indexOf(Math.max(...near));
-  info.set(h,{v,c:near[c]?c:-1,t:D.halte[h.i][0].replace(/^München /,'').replace(/ \(.*\)$/,'').replace(/^.*, /,'')})});
+  info.set(h,{v,c:near[c]?c:-1,t:D.halte[h.i][0].replace(/^München Hbf$/,'Hauptbahnhof').replace(/^München /,'').replace(/ \(.*\)$/,'').replace(/^.*, /,'')})});
  show.forEach(h=>h.nb.forEach((q,o)=>{if(inside.has(o)&&q.c===info.get(h).c&&q.c===info.get(o).c&&[...q.m].some(active))up.set(root(h),root(o))}));
  const rows=new Map();show.forEach(h=>{if(info.get(h).c<0)return;const t=root(h);(rows.get(t)||rows.set(t,[]).get(t)).push(h)});
  const halves=t=>{let best=null;for(let i=2;i<t.length-2;i++)if(t[i]===' '||t[i]==='-'){const l=[t.slice(0,i+(t[i]==='-'?1:0)),t.slice(i+1)],m=Math.max(...l.map(width));if(!best||m<best.m)best={l,m}}return best&&best.m<width(t)*.8?best.l:[t]};
@@ -417,7 +417,7 @@ function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&d
   let best=null;SIDE[c].forEach((side,i)=>{const v=l.reduce((n,h)=>n+Math.min(...side.map(([x,y])=>{const p=spotOf(h,x,y,f,info.get(h).ls);return boxes.hit(p.k)?6:p.n})),0)+i*.5;if(!best||v<best.v)best={v,side}});
   l.forEach(h=>Object.assign(info.get(h),{f,side:best.side}))});
  show.forEach(h=>{const q=info.get(h),spot=(h.xy[0]*scale).toFixed()+'|'+(h.xy[1]*scale).toFixed();if(named.has(spot)||named.has(h.i))return;named.add(spot);        // Hbf und Hauptbahnhof (U) liegen im Plan übereinander
-  const all=[[1,-1],[1,1],[-1,-1],[-1,1],[1,0],[-1,0],[0,-1],[0,1],[1,-2],[1,2],[-1,-2],[-1,2]],limit=view==='bus'||view==='nacht'||/^(Hbf|Marienplatz)$/.test(q.t)?14:4;let best=null;
+  const all=[[1,-1],[1,1],[-1,-1],[-1,1],[1,0],[-1,0],[0,-1],[0,1],[1,-2],[1,2],[-1,-2],[-1,2]],limit=view==='bus'||view==='nacht'||/^(Hauptbahnhof|Marienplatz)$/.test(q.t)?14:4;let best=null;
   const look=(l,ls,f)=>{for(const [i,[fx,fy]] of l.entries()){if(Math.abs(fy)===2&&detail()<.09)continue;const p=spotOf(h,fx,fy,f,ls);if(boxes.hit(p.k))continue;
    // seitlich versetzt darf ein Name nicht bis zum Nachbarhalt reichen, sonst gehört er scheinbar zu dem
    const x0=h.xy[0]*scale;if(q.room&&fx&&l!==all&&(p.x+p.w-x0>q.room[1]||p.x-x0<q.room[0]))continue;p.n+=q.side&&i?.5:0;if(!best||p.n<best.n)best=p;if(!p.n)break}};
@@ -425,6 +425,8 @@ function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&d
    // an senkrechten und schrägen Strecken bleibt auch die andere Seite eindeutig, weil der Name auf Höhe des Halts steht
    if((!best||best.n>=limit)&&q.c)look(SIDE[q.c][SIDE[q.c][0]===q.side?1:0],q.ls,q.f);
    if((!best||best.n>=limit)&&new Set([...h.nb.values()].filter(x=>[...x.m].some(active)).map(x=>x.c)).size>1&&h.n>=2.5)look(all,q.ls,q.f)}else look(all,[q.t],1);
+  // Der Hauptbahnhof soll nie ohne Namen sein: wird es eng, zweizeilig und erst zuletzt kurz
+  if(q.t==='Hauptbahnhof')for(const[ls,f]of[[['Haupt-','bahnhof'],1],[['Haupt-','bahnhof'],.88],[['Hbf'],1]])if(!best||best.n>=limit){best=null;look(all,ls,f)}
   // lieber erst beim Hineinzoomen als quer über Linien und Halte
   if(best&&best.n<limit){boxes.add(best.k);named.add(h.i);names.push({i:h.i,main:view!=='bahn'&&!solo()&&h.m.has(4)&&!h.m.has(0)&&!h.m.has(1),t:q.t,x:best.x,y:best.y,w:best.w,f:best.f,ls:best.ls.map((t,i)=>({t,x:(best.w-width(t)*best.f)*(best.fx>0?0:best.fx<0?1:.5),y:(i-(best.ls.length-1)/2)*13*best.f}))})}});
  // Pfeile in Schleifen, die nur in einer Richtung befahren werden: zuletzt und nur, wo nichts anderes liegt, denn sie sind Nebensache (Wunsch des Nutzers)
@@ -562,7 +564,7 @@ let live=null,liveAt=-1e9,liveN=[0,0],polls=0,liveKey='',seen_=0;const known=new
 let picked=[];const choose=t=>{if(DEVICE&&t&&isBus(t.p.mode)&&!wanted(t.p)){picked=[t.p.line,...picked].slice(0,4);polls=0;liveAt=-1e9}};
 const wanted=p=>!isBus(p.mode)||p.mode===3||p.mode===6||p.mode===5&&/^X\d\d$/.test(D.linien[p.line][0])||picked.includes(p.line);
 const groups=()=>solo()?8:view==='bahn'?[1,2,4].reduce((n,b,m)=>n+(on[m]?b:0),0):view==='nacht'?20:16,
- liveOn=()=>DEVICE&&groups()&&cars&&!fast&&!old&&(view!=='bus'&&view!=='nacht'||busState===2)&&Math.abs(simNow()-Date.now())<90e3,noLive=()=>{live=null;seen_=0;known.clear();trips.forEach(t=>{delete t.live;delete t.uid})};
+ liveOn=()=>DEVICE&&groups()&&cars&&!fast&&!old&&(view!=='bus'&&view!=='nacht'||busState===2)&&Math.abs(simNow()-Date.now())<90e3,noLive=()=>{live=null;seen_=0;known.clear();trips.forEach(t=>{delete t.live;delete t.uid;delete t.gl})};
 const words=s=>s.toLowerCase().split(/[^a-zäöüß]+/).filter(w=>w.length>3&&!/^(hauptbahnhof|bahnhof|bayern|bayer|oberbay|münchen)$/.test(w));
 function pollLive(){if(!liveOn()){if(live){noLive();texts()}return}
  const key=view+groups();if(key!==liveKey){liveKey=key;polls=0;liveAt=-1e9;seen_=0;known.clear()}
@@ -576,16 +578,16 @@ function pollLive(){if(!liveOn()){if(live){noLive();texts()}return}
 function matchLive(j){const at=j.k.map(n=>D.halte.flatMap((h,i)=>h[0]===n?[i]:[])),F=at.length,M=new Map(),add=(id,x)=>(M.get(id)||M.set(id,[]).get(id)).unshift(x);
  // Das Board schickt nur Neues; nach seinem Neustart zählt es von vorn
  if(j.u<seen_){known.clear();seen_=0}
- j.d.forEach(([u,c,b,p,l,k,m,z])=>{const x=known.get(u);if(l!==undefined){known.set(u,{u,c,b,p,l,k,m,z:words(z)});seen_=Math.max(seen_,u)}else if(x)Object.assign(x,{c,b,p})});
+ j.d.forEach(([u,c,b,p,g,l,k,m,z])=>{const x=known.get(u);if(l!==undefined){known.set(u,{u,c,b,p,g,l,k,m,z:words(z)});seen_=Math.max(seen_,u)}else if(x)Object.assign(x,{c,b,p,g})});
  const old_=Math.round(simNow()/6e4)-300;known.forEach((x,u)=>{if(x.m<old_){known.delete(u);return}if(x.k<F)at[x.k].forEach(h=>add(x.l+'|'+h+'|'+x.m,x));else add(x.l+'|k'+(x.k-F)+'|'+x.m,x)});
  const nodes=new Set(at.flat()),{sec}=wall(simNow()),zero=Math.round(simNow()/1000)-sec;live=j;
- trips.forEach(t=>{delete t.live;delete t.uid;const p=t.p,bus=isBus(p.mode);if(!shows(p)||!wanted(p)||t.s>sec+(bus?2700:10800)||t.s+p.dur+10800<sec)return;const n=D.linien[p.line][0],mins=i=>Math.round((zero+t.s+p.dep[i])/60);let hit=null;
+ trips.forEach(t=>{delete t.live;delete t.uid;delete t.gl;const p=t.p,bus=isBus(p.mode);if(!shows(p)||!wanted(p)||t.s>sec+(bus?2700:10800)||t.s+p.dur+10800<sec)return;const n=D.linien[p.line][0],mins=i=>Math.round((zero+t.s+p.dep[i])/60);let hit=null;
   // Gegenrichtung ausschließen: Das Ziel muss ein späterer Halt sein. Unbekannte Ziele gelten nur, wenn sie nicht schon hinter dem Fahrzeug liegen
   const is=(z,a,b)=>p.stops.slice(a,b).some(h=>words(D.halte[h][0]).some(w=>z.includes(w))),find=(h,m,i)=>{for(const o of[0,1,-1]){const c=M.get(n+'|'+h+'|'+(m+o));if(!c)continue;
     const x=c.find(x=>is(x.z,i+1,p.stops.length)||words(D.ziele[p.dest]).some(w=>x.z.includes(w)))||c.find(x=>c.length===1&&!is(x.z,0,i));if(x)return x}return null};
   if(bus){if(p.node){let i=0;while(i<p.stops.length-1&&p.dep[i+1]<=p.node[1])i++;hit=find('k'+p.node[0],Math.floor((zero+t.s+p.node[1])/60),i)}}
   else for(let i=0;i<p.stops.length-1&&!hit;i++)if(nodes.has(p.stops[i]))hit=find(p.stops[i],mins(i),i);
-  if(!hit)return;t.uid=hit.u;const v=hit.p;if(!v.length&&!hit.c)return;
+  if(!hit)return;t.uid=hit.u;t.gl=hit.g?new Map(hit.g.split(',').map(x=>{const[m,g]=x.split(':');return[hit.b+ +m,g]})):null;const v=hit.p;if(!v.length&&!hit.c)return;
   // Die Verspätung gilt ab ihrer Minute, bis sie sich ändert
   t.live=p.stops.map((_,i)=>{const m=mins(i)-hit.b;let d=v.length?v[1]:0;for(let k=0;k<v.length&&v[k]<=m;k+=2)d=v[k+1];return{i,d:d*60,c:hit.c}})})}
 // Verspätung in Sekunden: zwischen zwei Halten gleitend, sonst die des nächsten oder letzten
@@ -593,7 +595,7 @@ function late(t,sec){const l=t.live;if(!l)return 0;let a=null;for(const x of l){
 const lateAt=(t,i)=>t.live?(t.live.find(x=>x.i>=i)||t.live[t.live.length-1]):null;
 const gone=(t,sec)=>{const x=t.live&&(t.live.find(x=>t.s+t.p.dep[x.i]+x.d>=sec)||t.live[t.live.length-1]);return!!(x&&x.c)};
 // Uhrzeit mit Verspätung: „14:20 +5“
-const clock=(s,x)=>{const e=el('span',{textContent:hm(s)});if(x){const m=Math.round(x.d/60);e.append(' ',el('b',{className:x.c||m>=3?'late':'fine',textContent:x.c?T('fällt aus','cancelled'):(m<0?'−':'+')+Math.abs(m)}))}return e};
+const clock=(s,x)=>{const e=el('span',{className:'tm',textContent:hm(s)});if(x){const m=Math.round(x.d/60);e.append(' ',el('b',{className:x.c||m>=3?'late':'fine',textContent:x.c?T('fällt aus','cancelled'):(m<0?'−':'+')+Math.abs(m)}))}return e};
 // Die Fahrzeuge fahren auf der gezeichneten Linie, auch in den Bögen (Wunsch des Nutzers). geo kommt aus drawBase: Teilstücke, Bögen und
 // Bogenmitten in Bildpunkten des letzten Bildes. track setzt daraus den Weg eines Abschnitts von Halt zu Halt zusammen
 let geo=null;
@@ -620,6 +622,11 @@ function track(p,i){if(p.tk!==geo){p.tk=geo;p.ways=[]}if(p.ways[i])return p.ways
  const pts=[...stop(before,all[0]).post];for(let k=0;k<n-1;k++)pts.push(...over(all[k],all[k+1]));pts.push(...stop(all[n-1],after).pre);
  const len=[0];for(let k=1;k<pts.length;k++)len.push(len[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));
  return p.ways[i]={pts,len}}
+// Gleis bei S-Bahn und Regio: am Gerät das aktuelle, sonst das geplante; ein Wechsel ist rot (Wunsch des Nutzers)
+function track_(t,i){const a=t.gl,m=a?(()=>{const{sec}=wall(simNow());return Math.round((Math.round(simNow()/1000)-sec+t.s+(i<t.p.stops.length-1?t.p.dep[i]:t.p.arr[i]))/60)})():0,g=a&&(a.get(m)||a.get(m-1)||a.get(m+1))||t.p.gl&&t.p.gl[i]||'',x=g.endsWith('!');
+ return el('span',{className:'gl'+(x?' late':''),textContent:g?T('Gl. ','Pl. ')+g.replace('!',''):''})}
+// Auf der Karte heißt der Bahnhof ausgeschrieben (Wunsch des Nutzers)
+const long=s=>s==='München Hbf'?'München Hauptbahnhof':s;
 function place(tr,sec){const p=tr.p,t=sec-tr.s-late(tr,sec);if(t<0||t>p.dur||!geo)return null;let i=0,hi=p.come.length-1;
  while(i<hi){const m=(i+hi+1)>>1;if(p.come[m]<=t)i=m;else hi=m-1}                 // letzter erreichter Halt
  const last=p.legs.length;if(i>=last)i=last-1;
@@ -679,19 +686,19 @@ function tag(l){const e=el('span',{className:'ln',textContent:l[0]});e.style.bac
 const close=()=>{sel=selStop=null;$('info').hidden=true};
 // Nur neu aufbauen, wenn sich etwas geändert hat, sonst ginge ein Tippen in der Tafel verloren
 function show(head,rows,link,rt){const sig=(en?'e':'d')+[...head,...rows].map(e=>e.className+e.textContent).join('|');if(sig===show.sig&&!$('info').hidden)return;show.sig=sig;
- const u=el('ul',{},...rows),b=el('button',{type:'button',textContent:'✕'});b.setAttribute('aria-label',T('Schließen','Close'));b.onclick=close;
+ const u=el('ul',{className:(rows.some(r=>r.querySelector('.gl')?.textContent)?'gls ':'')+(rows.some(r=>r.querySelector('.tm b'))?'rts':'')},...rows),b=el('button',{type:'button',textContent:'✕'});b.setAttribute('aria-label',T('Schließen','Close'));b.onclick=close;
  const box=$('info'),sc=box.scrollTop;box.replaceChildren(el('header',{},...head,b),u,el('small',{textContent:rt?T('Mit Echtzeit der MVV-Auskunft, sonst laut Fahrplan','With live data from MVV, otherwise by timetable'):T('Laut Fahrplan, ohne Verspätungen','According to the timetable, without delays')}));if(link)box.append(link);box.hidden=false;box.scrollTop=sc}
 function info(sec){
  if(sel){const p=sel.p,pos=place(sel,sec);if(!pos){close();return}
-  const rows=[];for(let i=Math.max(0,pos.next-1);i<p.stops.length;i++)rows.push(el('li',{className:i<pos.next?'done':''},el('span',{textContent:D.halte[p.stops[i]][0]}),clock(sel.s+(i<p.stops.length-1?p.dep[i]:p.arr[i]),lateAt(sel,i))));
-  show([tag(D.linien[p.line]),el('b',{textContent:D.ziele[p.dest]})],rows,null,!!sel.live)}
- else if(selStop!==null){const l=[];trips.forEach(t=>{if(!shows(t.p)||t.s>sec+7200||t.s+t.p.dur+(t.live?10800:0)<sec)return;const i=t.p.stops.indexOf(selStop);if(i<0||i===t.p.stops.length-1)return;const d=t.s+t.p.dep[i],x=lateAt(t,i);if(d+(x?x.d:0)>=sec&&d<sec+7200)l.push([d,t,x])});
-  l.sort((a,b)=>a[0]-b[0]);const rows=l.slice(0,10).map(([d,t,x])=>el('li',{},tag(D.linien[t.p.line]),el('span',{textContent:D.ziele[t.p.dest]}),clock(d,x))),rt=l.slice(0,10).some(x=>x[2]);
+  const rows=[];for(let i=Math.max(0,pos.next-1);i<p.stops.length;i++)rows.push(el('li',{className:i<pos.next?'done':''},el('span',{className:'to',textContent:long(D.halte[p.stops[i]][0])}),track_(sel,i),clock(sel.s+(i<p.stops.length-1?p.dep[i]:p.arr[i]),lateAt(sel,i))));
+  show([tag(D.linien[p.line]),el('b',{textContent:long(D.ziele[p.dest])})],rows,null,!!sel.live)}
+ else if(selStop!==null){const l=[];trips.forEach(t=>{if(!shows(t.p)||t.s>sec+7200||t.s+t.p.dur+(t.live?10800:0)<sec)return;const i=t.p.stops.indexOf(selStop);if(i<0||i===t.p.stops.length-1)return;const d=t.s+t.p.dep[i],x=lateAt(t,i);if(d+(x?x.d:0)>=sec&&d<sec+7200)l.push([d,t,x,i])});
+  l.sort((a,b)=>a[0]-b[0]);const rows=l.slice(0,10).map(([d,t,x,i])=>el('li',{},tag(D.linien[t.p.line]),el('span',{className:'to',textContent:long(D.ziele[t.p.dest])}),track_(t,i),clock(d,x))),rt=l.slice(0,10).some(x=>x[2]);
   const no=(hubs.find(h=>h.i===selStop)||{}).no;if(no==='U5')rows.push(el('li',{textContent:T('Im Bau: Verlängerung der U5 nach Pasing. Hier fährt noch nichts.','Under construction: U5 extension to Pasing. No service yet.')}));
   else if(no)rows.push(el('li',{textContent:T('Für '+no+' enthält der Datensatz des MVV keine Fahrten.','The MVV data contains no trips for '+no+'.')}));
   if(!rows.length)rows.push(el('li',{textContent:T('In den nächsten zwei Stunden fährt hier nichts.','Nothing departs here in the next two hours.')}));
   // Zustand der Aufzüge und Rolltreppen: Die MVG lässt keine Abfrage von fremden Seiten zu, darum nur ein Link
-  show([el('b',{textContent:D.halte[selStop][0]}),...(D.zonen[selStop]==null?[]:[el('span',{className:'zone',textContent:'Zone '+zname(D.zonen[selStop])})])],rows,!hubs.some(h=>h.i===selStop&&h.m.has(1))?null:el('a',{className:'lift',target:'_blank',rel:'noopener',
+  show([el('b',{textContent:long(D.halte[selStop][0])}),...(D.zonen[selStop]==null?[]:[el('span',{className:'zone',textContent:'Zone '+zname(D.zonen[selStop])})])],rows,!hubs.some(h=>h.i===selStop&&h.m.has(1))?null:el('a',{className:'lift',target:'_blank',rel:'noopener',
    href:'https://www.mvg.de/ueber-die-mvg/unser-engagement/barrierefreiheit/zoom.html'+(en?'?lang=en':''),textContent:T('Aufzüge und Rolltreppen: Status bei der MVG ↗','Lifts and escalators: status at MVG ↗')}),rt)}}
 function tap(x,y){let best=null,d=22;shown.forEach(p=>{const k=Math.hypot(p.x-x,p.y-y);if(k<=d){d=k;best=p.t}});let st=null,ds=d<10?0:20;
  if(!best||d>=10)hubs.forEach(h=>{if(![...h.m].some(m=>on[m]||m<2&&under(m))||!seen(h)||solo()&&detail()<.09&&text.named&&!text.named.has(h.i))return;const k=Math.hypot(sx(h.xy[0])-x,sy(h.xy[1])-y);if(k<ds&&k<d){ds=k;st=h.i}});
