@@ -79,7 +79,7 @@ Treuchtlingen -18 -48; . -21 -51; Gunzenhausen -23 -51; Muhr am See; Triesdorf; 
 # gestrichelt und ohne Züge. "Linien: Kette"
 # Die Verlängerung der U5 nach Pasing ist im Bau. "(U)" unterscheidet ihren Halt vom gleichnamigen Halt der Tram
 OHNE_FAHRTEN = """
-U5: Laimer Platz -12.4 4; Willibaldstraße (U) -13.4 4; . -14.1 4; Am Knie (U) -15 3.1; . -15.7 2.4; . -15.7 0.3; Pasing -16 0
+U5: Laimer Platz -12.4 4; Willibaldstraße (U) -13.4 4; . -14.1 4; Am Knie (U) -15 3.1; . -16 2.1; Pasing -16 0
 RB67: Mering -44 -25; . -46 -23; Schmiechen -46 -12; Egling; Walleshausen; . -46 17; Geltendorf -43 20; . -43 21; . -41 23; St. Ottilien -41 24; Schondorf am Ammersee; Utting; Riederau; St. Alban; Dießen; Raisting -41 40; . -41 41; . -40 42; Weilheim -19.5 42
 RB67: Weilheim -19.5 42; . -21.5 44; Peißenberg Nord -24 44; Peißenberg; Hohenpeißenberg; Peiting Ost; Peiting Nord; Schongau -47 44
 RB69: Augsburg Hbf -54 -25; . -48 -19; Klosterlechfeld -48 2; Kaufering -48 23; Landsberg (Lech) Schule -48 26.5; Landsberg (Lech) -48 30
@@ -147,7 +147,7 @@ TRAM = """
 19 29: Hauptbahnhof (U, Tram) -5 0.72; . -5 1.2; . -5 1.6; . -5.4 1.6; Hauptbahnhof Süd -5.6 1.6
 18 19 29: Hauptbahnhof Süd -5.6 1.6; Holzkirchner Bahnhof; Hermann-Lingg-Straße; Holzapfelstraße; Schrenkstraße; Trappentreustraße; Barthstraße; Am Lokschuppen; Lautensackstraße -10.6 1.6
 19 29: Lautensackstraße -10.6 1.6; Agnes-Bernauer-Straße; Fürstenrieder Straße -12.4 1.6
-14 19 29: Fürstenrieder Straße -12.4 1.6; Agnes-Bernauer-Platz; Willibaldplatz; Lohensteinstraße; Westbad; Am Knie; Offenbachstraße -15.6 1.6; . -15.8 1.6; . -16 1.4; Rathaus Pasing -16 0.7; Pasing -16 0
+14 19 29: Fürstenrieder Straße -12.4 1.6; Agnes-Bernauer-Platz; Willibaldplatz; Lohensteinstraße; Westbad; Am Knie; Offenbachstraße -15.6 1.6; . -16.2 1.6; . -16.4 1.4; Rathaus Pasing -16.4 1.05; Pasing -16.4 0.5
 18: Lautensackstraße -10.6 1.6; Siglstraße; Hans-Thonauer-Straße; Westendstraße -10.6 4; Fachnerstraße; Säulingstraße -10.6 5.6; . -10.6 6; . -11 6.4; Stegener Weg -11.6 6.4; Ammerseestraße -12.9 6.4
 14: Fürstenrieder Straße -12.4 1.6; Laimer Platz -12.4 4; Aindorferstraße -12.4 5.1; . -12.4 5.9; Ammerseestraße -12.9 6.4
 14 18: Ammerseestraße -12.9 6.4; Senftenauerstraße; Gondrellplatz -14.9 6.4

@@ -32,11 +32,16 @@ import datetime
 import heapq
 import io
 import json
+import os
 import math
 import re
 import sys
 import zipfile
 from pathlib import Path
+
+# Mengen von Texten durchläuft Python jedes Mal in anderer Reihenfolge. Mit festem Startwert entsteht immer dieselbe Karte
+if __name__ == "__main__" and os.environ.get("PYTHONHASHSEED") != "0":
+    os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})
 
 import karte_bus
 import karte_plan
