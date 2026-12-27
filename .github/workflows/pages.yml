@@ -33,7 +33,7 @@ jobs:
       - name: Tests, Demo, Firmware und Projektseite
         run: bash tools/build_web.sh site
       - name: Eingebettete Seiten müssen zum Stand in web/ passen
-        run: git diff --exit-code firmware/webpage.h firmware/mappage.h firmware/mapdata.h
+        run: git diff --exit-code firmware/webpage.h firmware/mappage.h firmware/mapdata.h firmware/core/live_bus.h
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

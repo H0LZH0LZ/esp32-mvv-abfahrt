@@ -21,7 +21,7 @@ Aufbau der Ausgabe (Zeiten in Sekunden):
   zonen    [z, …]                                           Tarifzone je Halt: 0 = M, 0.5 = M/1, 1 = 1 …, null = außerhalb
   linien   [[Name, Art, Hintergrund, zweite Farbe, Schrift], …]   Art: 0 S, 1 U, 2 Tram, 3 Bus, 4 Regio, 5 ExpressBus, 6 Nachtbus
   strecken [[Halt, …], …]                                  Weg zwischen zwei Halten, samt durchfahrener Stationen
-  muster   [[Linie, Ziel, [Halt, …], [Fahrzeit, Standzeit, Strecke, …], {Kalender: [Startzeiten, je Differenz zur vorigen]}], …]
+  muster   [[Linie, Ziel, [Halt, …], [Fahrzeit, Standzeit, Strecke, …], {Kalender: [Startzeiten, je Differenz zur vorigen]}, [Live-Knoten, Sekunden ab Start] nur Bus], …]
   karte-busse.json hat dieselben Listen und zählt alle Nummern weiter, die Karte lädt sie erst mit der Bus- oder Nachtkarte.
   Dort steht bei Halten, die für eine ganze Gemeinde stehen, [Name, 1]
   kalender ["1011…", …]                                    ein Zeichen je Tag ab "von"
@@ -143,6 +143,40 @@ def main():
     for l in times.values():
         l.sort()
         l[:] = [x for i, x in enumerate(l) if not i or x[3] != l[i - 1][3]]
+
+    # Live-Busse im Gerät: wenige Knoten, an deren Abfahrtslisten sich jede Fahrt erkennen lässt. Je Fahrt der wichtigste Knoten auf
+    # ihrem Weg und die Abfahrt dort. Vor dem Zusammenfassen im Umland, denn gefragt wird nach echten Halten
+    node_at, nodes = {}, []
+    open_trips = {}
+    for t, l in times.items():
+        if trips[t][0][1] in BUS:
+            stops_ = {}
+            for _, _, dep, x in l[:-1]:
+                if re.fullmatch(r"de:\d+:\d+", x):
+                    stops_.setdefault(x, dep)
+            open_trips[t] = stops_, (l[-1][1] - l[0][2]) * trips[t][2].count("1")
+    for modes, share in ((3, 5, 6), .998), ((8,), .99):
+        rest = {t: v for t, v in open_trips.items() if trips[t][0][1] in modes and t not in node_at}
+        total = sum(w for _, w in rest.values())
+        for x in list(nodes):
+            for t in [t for t, (st, _) in rest.items() if x in st]:
+                node_at[t] = nodes.index(x), rest.pop(t)[0][x]
+        weight, passing = collections.Counter(), collections.defaultdict(set)
+        for t, (st, w) in rest.items():
+            for x in st:
+                weight[x] += w
+                passing[x].add(t)
+        while rest and sum(w for _, w in rest.values()) > (1 - share) * total:
+            x = min(weight, key=lambda k: (-weight[k], k))
+            if weight[x] <= 0:
+                break
+            nodes.append(x)
+            for t in passing[x] & rest.keys():
+                st, w = rest.pop(t)
+                node_at[t] = len(nodes) - 1, st[x]
+                for y in st:
+                    weight[y] -= w
+        print("Live-Knoten bis Busart", modes, len(nodes), "ohne Knoten:", len(rest), "Fahrten")
 
     # Umland: für ExpressBus und Regionalbus ein Punkt je Gemeinde, bei Gemeinden mit Bahnhof der nächste Bahnhof. Halte,
     # an denen Münchner Busse halten, und alle in München bleiben einzeln. Fahrten innerhalb einer Gemeinde entfallen
@@ -298,9 +332,10 @@ def main():
             if k not in cache:
                 cache[k] = way(*k)
             legs += [max(0, arr - dep), max(0, dep2 - arr), cache[k]]
-        pattern[line, dest or place[l[-1][3]][0], tuple(x[3] for x in l), tuple(legs)][days].add(start)
+        live = (node_at[t][0], node_at[t][1] - start) if t in node_at else ()
+        pattern[line, dest or place[l[-1][3]][0], tuple(x[3] for x in l), tuple(legs), live][days].add(start)
     tint, out, extra = colors(), [], {}
-    for (line, dest, stops, legs), starts in sorted(pattern.items(), key=lambda p: (p[0][0][1] in BUS, p[0][0][1], p[0][0][0], p[0][1], -len(p[0][2]))):
+    for (line, dest, stops, legs, live), starts in sorted(pattern.items(), key=lambda p: (p[0][0][1] in BUS, p[0][0][1], p[0][0][0], p[0][1], -len(p[0][2]))):
         if line[1] in BUS and not extra:    # Halte der Strecken ohne Fahrten gehören zu den Schienen, also vor die Bushalte
             have = {place[x][0] for x in stop_ix}
             for n in dict.fromkeys(n for _, l in static for n in l):
@@ -317,7 +352,7 @@ def main():
         if dest.lower() in ("hauptbahnhof", "hbf", "bahnhof", "zob", "bahnhof/zob"):
             dest = place[stops[-1]][0]
         dest = re.sub(r" Gl\. ?[\d/-]+$", "", dest)               # „München Hbf Gl. 5-10“
-        out.append([ix(line_ix, line), ix(dest_ix, dest), [ix(stop_ix, x) for x in stops], flat, packed])
+        out.append([ix(line_ix, line), ix(dest_ix, dest), [ix(stop_ix, x) for x in stops], flat, packed, *([live] if live else [])])
     # Lücke in den Daten: S-, U- oder Trambahn, die nur in einer Richtung fährt (Dezember 2026: S5)
     oneway = sorted(n for (n, m), d in both.items() if m < 3 and len(d) < 2)
     stops = list(stop_ix)
@@ -340,7 +375,7 @@ def main():
     fixed = {s: pos[n] for n, l in at.items() if n in pos for s in l}
     plan = {**karte_plan.place_rest(geo, fixed), **fixed}
     ways = collections.Counter()
-    for (line, _, _, legs), starts in pattern.items():
+    for (line, _, _, legs, _), starts in pattern.items():
         if line[1] in BUS:
             n = sum(len(v) for v in starts.values())
             path = [legs[2][0]]
@@ -431,6 +466,7 @@ def main():
     bus["muster"] = out[len(rail_out):]
     bus["knicke"] = {k: v for k, v in knicke.items() if k[0] == "B"}
     bus["ab"] = cut["halte"]
+    bus["knoten"] = nodes
     data.update({k: data[k][:n] for k, n in cut.items()})
     data["plan"], data["zonen"] = data["plan"][:cut["halte"]], data["zonen"][:cut["halte"]]
     data["muster"], data["knicke"] = rail_out, {k: v for k, v in knicke.items() if k[0] != "B"}

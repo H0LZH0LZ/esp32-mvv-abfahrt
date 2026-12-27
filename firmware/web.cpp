@@ -53,8 +53,9 @@ void sendMap(const char* type, const uint8_t* data, size_t len, const char* tag)
 void sendLive() {
   static char* out = static_cast<char*>(bigAlloc(LIVE_JSON));
   if (!out || !net::online() || !utcNow()) { json("{\"off\":1}"); return; }
-  const String uids = server.arg("v");
-  const size_t n = feed::liveJson(out, LIVE_JSON, uint8_t(server.arg("g").toInt()), uids.c_str());
+  const String uids = server.arg("v"), buses = server.arg("n");
+  const size_t n = feed::liveJson(out, LIVE_JSON, uint8_t(server.arg("g").toInt()), uids.c_str(), buses.c_str(),
+                                  uint32_t(strtoul(server.arg("s").c_str(), nullptr, 10)));
   if (!n) { json("{\"off\":1}"); return; }
   server.sendHeader("Cache-Control", "no-store");
   server.send_P(200, "application/json", out, n);

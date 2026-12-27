@@ -4,7 +4,7 @@ Abfahrtstafel für den Münchner Verkehrsverbund (MVV) auf dem LILYGO T-Display-
 
 Der vollständige Auftrag steht in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Diesen Stand nach jedem Schritt aktualisieren.
 
-## Stand (27.12.2026): Version 1.3 (Live-Fahrzeuge auf der Karte im Gerät) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
+## Stand (27.12.2026): Version 1.4 (Live-Fahrzeuge samt Bussen auf der Karte im Gerät) fertig gebaut und veröffentlicht, noch nicht am Gerät getestet
 Anzeige, Auswertung, Firmware, Weboberfläche, Demo, Projektseite und automatischer Bau sind da.
 Geprüft am PC: Tests, echte Abfragen beider Quellen, Webseiten in Chromium. **Offen:** Test am Board durch den Nutzer.
 Jeder Push auf `main` veröffentlicht.
@@ -14,7 +14,7 @@ Jeder Push auf `main` veröffentlicht.
 - `firmware/`: drei Tasks. Zeichnen in `loop` (Kern 1), `web.cpp` mit WLAN und `feed.cpp` mit Abfragen (Kern 0).
   Auf `tafel` nur mit `Lock` zugreifen (`app.h`), WLAN-Funktionen (`net.h`) nur aus dem Web-Task.
 - `emu/`: WebAssembly und **erfundene** Beispieldaten (`demo.cpp`). `web/`: Einstellungsseite, Mock, Projektseite (`projekt.html`).
-- `firmware/webpage.h`, `mappage.h`, `mapdata.h`, `certs.h`, `core/fonts.h` und `docs/img/` sind erzeugt (`tools/gen_pages.py`, `make_certs.py`, `make_font.py`,
+- `firmware/webpage.h`, `mappage.h`, `mapdata.h`, `core/live_bus.h`, `certs.h`, `core/fonts.h` und `docs/img/` sind erzeugt (`tools/gen_pages.py`, `make_certs.py`, `make_font.py`,
   `make_images.py`). Nach Änderungen an `web/index.html`, `web/sim.js`, `web/karte.html` oder den Kartendaten `gen_pages.py` laufen lassen und mit committen, sonst schlägt der Bau fehl.
 - Tests: `bash tests/run.sh`. Alles bauen: `bash tools/build_web.sh`.
 
@@ -72,11 +72,14 @@ Jeder Push auf `main` veröffentlicht.
   und Lage von dort, `make_map.py` ordnet die Halte der nächsten Gemeinde zu (`GEMEINDEN`). Sobald die MVV-Liste vollständig ist, reicht ein neuer Lauf beider Skripte.
 - **S-Bahn live:** ginge nur über geOps (`developer.geops.io`). Persönlicher Testschlüssel per E-Mail an support@geops.io, Einsatz auf einer
   öffentlichen Seite muss geOps erlauben. Bis dahin nur ein Link zur Karte der S-Bahn München.
-- **Live auf der Karte im Gerät (seit 1.3: U-Bahn, S-Bahn, Tram und Regio; Busse nicht):** Lage = Fahrplan plus Verspätung, kein GPS. `core/live.cpp` fragt die MVV-EFA in zwei Stufen:
+- **Live auf der Karte im Gerät (seit 1.3 U-Bahn, S-Bahn, Tram und Regio, seit 1.4 Busse):** Lage = Fahrplan plus Verspätung, kein GPS. `core/live.cpp` fragt die MVV-EFA in zwei Stufen:
   Abfahrtslisten an 31 Knoten (`LIVE_NODES`) verraten die Fahrten mit ihrer Fahrtnummer (`tripCode`, steht nicht im GTFS), danach liefert der **Fahrtverlauf** (`XML_TRIPSTOPTIMES_REQUEST`) je Fahrt
   die Verspätung an allen Halten. Gefragt wird nur bei offener Karte, nur nach Fahrzeugen im Bild, eine Abfrage nach der anderen; die Abfahrtstafel geht vor. `/api/live` (POST: `g` Verkehrsmittel, `v` Fahrten
   im Bild) gibt den Stand an `karte.html` (`matchLive`, `late`). **Fallen:** Den Fahrtverlauf ohne `version=` abfragen, sonst ist er leer. In Abfahrtslisten steht nach der Abfahrt pauschal
   „Plan minus 1 Sekunde“, das ist keine Messung. Nach der Ankunft löscht der Server seine Werte. Nach einem Fahrplanwechsel die Knoten prüfen (`gen_pages.py` meldet unbekannte Namen).
+  **Busse:** Von selbst live sind nur Stadt-, Metro- und Nachtbusse und zweistellige ExpressBusse (`wanted`). Im Umland gilt der Fahrplan, bis man einen Bus antippt, dann lädt seine Linie (Wunsch des
+  Nutzers, höchstens vier Linien). Jede Busfahrt hat in `karte-busse.json` einen Knoten samt Abfahrt dort (`knoten`, aus `make_map.py`; Kennungen in `core/live_bus.h`), weil das Umland auf der Karte zu Orten
+  zusammengefasst ist. Die Karte nennt dem Board nur die Knoten unerkannter Busse im Bild mit Zeitspanne (`n`), das Board schickt nur Neues (`s`).
   Die öffentliche Karte ist sonst dieselbe Seite, bleibt aber beim Fahrplan: Browser dürfen EFA nicht abfragen (CORS), und für eine Weitergabe der EFA-Daten gibt es keine ausdrückliche Erlaubnis.
   Andere Quellen am 27.12.2026 geprüft: MVG bei Regiozügen schlechter, TRIAS weiter geschlossen, DEFAS nur mit Vertrag, DB Timetables bräuchte einen eigenen Schlüssel.
 - **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber

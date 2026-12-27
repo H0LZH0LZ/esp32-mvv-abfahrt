@@ -2,6 +2,7 @@
 #include <HTTPClient.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <new>
 #include "app.h"
 #include "certs.h"
 #include "config.h"
@@ -31,7 +32,7 @@ volatile uint32_t nextAt = 0;                 // millis der nächsten erlaubten 
 
 // Live-Fahrzeuge der Karte: nur solange jemand sie offen hat, und immer hinter den Abfahrten der Tafel.
 // Eigene Sperre, damit das Zeichnen nie auf die Tabelle wartet
-LiveTable  live;
+LiveTable* live = nullptr;                    // im PSRAM, interner Speicher ist knapp
 SemaphoreHandle_t liveMutex = nullptr;
 struct LiveLock { LiveLock() { xSemaphoreTake(liveMutex, portMAX_DELAY); } ~LiveLock() { xSemaphoreGive(liveMutex); } };
 volatile uint32_t liveAsked = 0;              // millis; 0 = nie
@@ -159,12 +160,12 @@ void liveStep(uint32_t now) {
   livePause = 0;
   LiveTable::Job job;
   char url[512];
-  { LiveLock l; if (!live.next(job, now)) return; live.url(url, sizeof(url), job); }
+  { LiveLock l; if (!live->next(job, now)) return; live->url(url, sizeof(url), job); }
   int http;
   const int len = download(url, http);
   bool ok = len >= 0;
   // Nur dieser Task ändert die Reihenfolge der Tabelle, job gilt darum noch
-  if (ok) { LiveLock l; ok = job.node >= 0 ? live.board(job, buf, size_t(len), utcNow(), &psram) : live.trip(job, buf, size_t(len), utcNow(), &psram); }
+  if (ok) { LiveLock l; ok = job.node >= 0 ? live->board(job, buf, size_t(len), utcNow(), &psram) : live->trip(job, buf, size_t(len), utcNow(), &psram); }
   liveLast = millis();
   if (ok) { liveFails = 0; return; }
   const uint32_t wait = http == 403 || http == 429 ? FETCH_MAX_S : min<uint32_t>(FETCH_MAX_S, 10u << min(liveFails, 6));
@@ -198,7 +199,8 @@ void task(void*) {
 void begin() {
   buf  = static_cast<char*>(bigAlloc(BUF_SIZE));
   deps = static_cast<Departure*>(bigAlloc(sizeof(Departure) * MAX_DEPS));
-  live.attach(static_cast<LiveTrip*>(bigAlloc(sizeof(LiveTrip) * LIVE_MAX)));
+  live = new (bigAlloc(sizeof(LiveTable))) LiveTable;
+  live->attach(static_cast<LiveTrip*>(bigAlloc(sizeof(LiveTrip) * LIVE_MAX)));
   liveMutex = xSemaphoreCreateMutex();
   if (!buf || !deps) { logf("FEHLER: kein PSRAM fuer Abfragen"); return; }
   xTaskCreatePinnedToCore(task, "feed", 14 * 1024, nullptr, 1, nullptr, 0);
@@ -218,12 +220,12 @@ int results(FoundStop* out, bool& failed) {
   failed = foundFailed;
   return foundN;
 }
-size_t liveJson(char* out, size_t size, uint8_t groups, const char* uids) {
+size_t liveJson(char* out, size_t size, uint8_t groups, const char* uids, const char* buses, uint32_t since) {
   if (!liveMutex) return 0;
   liveAsked = millis() | 1;
   LiveLock l;
-  live.want(groups, uids, utcNow());
-  return live.json(out, size, utcNow());
+  live->want(groups, uids, buses, utcNow());
+  return live->json(out, size, since, utcNow());
 }
 State state() {
   Lock l;

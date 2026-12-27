@@ -101,11 +101,11 @@ let shared=new Set(),with27=new Map();
 const GROUP={3:'B',5:'X',6:'N',7:'T',8:'L'},MODE={R:4,B:3,X:5,N:6,T:7,L:8},nightTram=l=>D.linien[l][1]===2&&D.linien[l][0][0]==='N';
 const strand=(p,e)=>p.mode===4?shared.has(e)?'R':D.strich[p.line]??p.line:GROUP[p.mode]||(nightTram(p.line)?'T':p.mode===2&&D.linien[p.line][0]==='28'?with27.get(e)??p.line:p.line),modeOf=s=>MODE[s]??D.linien[s][1];
 function prepare(){
- P=D.muster.map(([line,dest,stops,f,starts])=>{const dep=[0],arr=[0],legs=[];let t=0;for(let i=0;i<f.length;i+=3){t+=f[i];arr.push(t);t+=f[i+1];dep.push(t);legs.push(f[i+2])}
+ P=D.muster.map(([line,dest,stops,f,starts,node])=>{const dep=[0],arr=[0],legs=[];let t=0;for(let i=0;i<f.length;i+=3){t+=f[i];arr.push(t);t+=f[i+1];dep.push(t);legs.push(f[i+2])}
   const list=Object.entries(starts).map(([c,s])=>{let x=0;return[D.kalender[c],s.map(v=>x+=v)]});
   // Der Fahrplan nennt oft nur die Abfahrt. Für die Bewegung kommt das Fahrzeug darum kurz vorher an, hält sichtbar und fährt auf die Minute ab
   const mode=D.linien[line][1],halt=[25,20,15,10,35][mode]||10,come=arr.map((a,i)=>i&&i<arr.length-1?a-Math.min(Math.max(0,halt-(dep[i]-a)),(a-dep[i-1])*.3):a);
-  return{line,mode,dest,stops,arr,dep,come,way:legs,dur:arr[arr.length-1],list}})}
+  return{line,mode,dest,stops,arr,dep,come,node,way:legs,dur:arr[arr.length-1],list}})}
 // Strecken ohne Fahrten: Regionallinien, die im Datensatz fehlen, und die U5 nach Pasing, die noch im Bau ist (Ebene 9)
 let ohne=[];const soon=o=>o.l[0][0]==='U';
 // Wege der gewählten Ansicht: Punkte, Längen und je Teilstück der Schlüssel in edges
@@ -556,25 +556,35 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
 let active=[],activeAt=-1,sel=null,selStop=null,shown=[];
 // Live, nur auf der Karte im Gerät: Das Board fragt die MVV-Auskunft ab (/api/live), Browser dürfen das nicht selbst.
 // Die Lage kommt weiter aus dem Fahrplan, verschoben um die Verspätung an den Halten. Gefragt wird nur nach Fahrzeugen im Bild
-let live=null,liveAt=-1e9,liveN=[0,0],polls=0,liveKey='';
-const groups=()=>solo()?8:view==='bahn'?[1,2,4].reduce((n,b,m)=>n+(on[m]?b:0),0):0,
- liveOn=()=>DEVICE&&groups()&&cars&&!fast&&!old&&Math.abs(simNow()-Date.now())<90e3,noLive=()=>{live=null;trips.forEach(t=>{delete t.live;delete t.uid})};
+let live=null,liveAt=-1e9,liveN=[0,0],polls=0,liveKey='',seen_=0;const known=new Map();
+// Busse: im Münchner Stadtgebiet von selbst (Stadt-, Metro- und Nachtbus, zweistelliger ExpressBus). Im Umland gilt der Fahrplan, bis man
+// einen Bus antippt, dann lädt seine Linie (Wunsch des Nutzers). Die letzten vier Linien bleiben live
+let picked=[];const choose=t=>{if(DEVICE&&t&&isBus(t.p.mode)&&!wanted(t.p)){picked=[t.p.line,...picked].slice(0,4);polls=0;liveAt=-1e9}};
+const wanted=p=>!isBus(p.mode)||p.mode===3||p.mode===6||p.mode===5&&/^X\d\d$/.test(D.linien[p.line][0])||picked.includes(p.line);
+const groups=()=>solo()?8:view==='bahn'?[1,2,4].reduce((n,b,m)=>n+(on[m]?b:0),0):view==='nacht'?20:16,
+ liveOn=()=>DEVICE&&groups()&&cars&&!fast&&!old&&(view!=='bus'&&view!=='nacht'||busState===2)&&Math.abs(simNow()-Date.now())<90e3,noLive=()=>{live=null;seen_=0;known.clear();trips.forEach(t=>{delete t.live;delete t.uid})};
 const words=s=>s.toLowerCase().split(/[^a-zäöüß]+/).filter(w=>w.length>3&&!/^(hauptbahnhof|bahnhof|bayern|bayer|oberbay|münchen)$/.test(w));
 function pollLive(){if(!liveOn()){if(live){noLive();texts()}return}
  const key=view+groups();if(key!==liveKey){liveKey=key;polls=0;liveAt=-1e9}
  if(document.hidden||performance.now()-liveAt<(polls<6?3000:8000))return;liveAt=performance.now();polls++;
  // die angetippte Fahrt zuerst, sie wird öfter erneuert
  const ids=[sel&&sel.uid||0,...new Set(shown.map(p=>p.t.uid).filter(Boolean))].slice(0,260);
- fetch('/api/live',{method:'POST',body:new URLSearchParams({g:groups(),v:ids.join()})}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(j.off||!j.d)throw 0;if(key===liveKey)matchLive(j)}).catch(noLive).then(()=>{activeAt=-1;frame();texts()})}
-function matchLive(j){const at=j.k.map(n=>D.halte.flatMap((h,i)=>h[0]===n?[i]:[])),M=new Map();
- j.d.forEach(([u,l,k,m,z,c,b,p])=>at[k].forEach(h=>{const id=l+'|'+h+'|'+m;(M.get(id)||M.set(id,[]).get(id)).push({u,c,b,p,z:words(z)})}));
+ // Noch unerkannte Busse im Bild: ihre Knoten, die mit den meisten Bussen zuerst, und wann die Busse dort abfahren
+ const need=new Map(),{sec}=wall(simNow()),zero=Math.round(simNow()/1000)-sec;[...new Set([sel,...shown.map(p=>p.t)])].forEach(t=>{if(!t||t.uid||!t.p.node||!wanted(t.p))return;const m=Math.floor((zero+t.s+t.p.node[1])/60),n=need.get(t.p.node[0]);if(n){n[0]=Math.min(n[0],m);n[1]=Math.max(n[1],m);n[2]+=t===sel?99:1}else need.set(t.p.node[0],[m,m,t===sel?99:1])});
+ const n=[...need].sort((a,b)=>b[1][2]-a[1][2]).slice(0,40).map(([i,[a,b]])=>i+':'+(a-1)+':'+(b+2));
+ fetch('/api/live',{method:'POST',body:new URLSearchParams({g:groups(),v:ids.join(),n:n.join(),s:seen_})}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(j.off||!j.d)throw 0;if(key===liveKey)matchLive(j)}).catch(noLive).then(()=>{activeAt=-1;frame();texts()})}
+function matchLive(j){const at=j.k.map(n=>D.halte.flatMap((h,i)=>h[0]===n?[i]:[])),F=at.length,M=new Map(),add=(id,x)=>(M.get(id)||M.set(id,[]).get(id)).unshift(x);
+ // Das Board schickt nur Neues; nach seinem Neustart zählt es von vorn
+ if(j.u<seen_){known.clear();seen_=0}
+ j.d.forEach(([u,c,b,p,l,k,m,z])=>{const x=known.get(u);if(l!==undefined){known.set(u,{u,c,b,p,l,k,m,z:words(z)});seen_=Math.max(seen_,u)}else if(x)Object.assign(x,{c,b,p})});
+ const old_=Math.round(simNow()/6e4)-300;known.forEach((x,u)=>{if(x.m<old_){known.delete(u);return}if(x.k<F)at[x.k].forEach(h=>add(x.l+'|'+h+'|'+x.m,x));else add(x.l+'|k'+(x.k-F)+'|'+x.m,x)});
  const nodes=new Set(at.flat()),{sec}=wall(simNow()),zero=Math.round(simNow()/1000)-sec;live=j;
- trips.forEach(t=>{delete t.live;delete t.uid;const p=t.p;if(!shows(p)||t.s>sec+10800||t.s+p.dur+10800<sec)return;const n=D.linien[p.line][0],mins=i=>Math.round((zero+t.s+p.dep[i])/60);let hit=null;
-  for(let i=0;i<p.stops.length-1&&!hit;i++){if(!nodes.has(p.stops[i]))continue;
-   for(const o of[0,1,-1]){const c=M.get(n+'|'+p.stops[i]+'|'+(mins(i)+o));if(!c)continue;
-    // Gegenrichtung ausschließen: Das Ziel muss ein späterer Halt sein. Unbekannte Ziele gelten nur, wenn sie nicht schon hinter dem Fahrzeug liegen
-    const is=(z,a,b)=>p.stops.slice(a,b).some(h=>words(D.halte[h][0]).some(w=>z.includes(w)));
-    hit=c.find(x=>is(x.z,i+1,p.stops.length)||words(D.ziele[p.dest]).some(w=>x.z.includes(w)))||c.find(x=>c.length===1&&!is(x.z,0,i));if(hit)break}}
+ trips.forEach(t=>{delete t.live;delete t.uid;const p=t.p,bus=isBus(p.mode);if(!shows(p)||!wanted(p)||t.s>sec+(bus?2700:10800)||t.s+p.dur+10800<sec)return;const n=D.linien[p.line][0],mins=i=>Math.round((zero+t.s+p.dep[i])/60);let hit=null;
+  // Gegenrichtung ausschließen: Das Ziel muss ein späterer Halt sein. Unbekannte Ziele gelten nur, wenn sie nicht schon hinter dem Fahrzeug liegen
+  const is=(z,a,b)=>p.stops.slice(a,b).some(h=>words(D.halte[h][0]).some(w=>z.includes(w))),find=(h,m,i)=>{for(const o of[0,1,-1]){const c=M.get(n+'|'+h+'|'+(m+o));if(!c)continue;
+    const x=c.find(x=>is(x.z,i+1,p.stops.length)||words(D.ziele[p.dest]).some(w=>x.z.includes(w)))||c.find(x=>c.length===1&&!is(x.z,0,i));if(x)return x}return null};
+  if(bus){if(p.node){let i=0;while(i<p.stops.length-1&&p.dep[i+1]<=p.node[1])i++;hit=find('k'+p.node[0],Math.floor((zero+t.s+p.node[1])/60),i)}}
+  else for(let i=0;i<p.stops.length-1&&!hit;i++)if(nodes.has(p.stops[i]))hit=find(p.stops[i],mins(i),i);
   if(!hit)return;t.uid=hit.u;const v=hit.p;if(!v.length&&!hit.c)return;
   // Die Verspätung gilt ab ihrer Minute, bis sie sich ändert
   t.live=p.stops.map((_,i)=>{const m=mins(i)-hit.b;let d=v.length?v[1]:0;for(let k=0;k<v.length&&v[k]<=m;k+=2)d=v[k+1];return{i,d:d*60,c:hit.c}})})}
@@ -622,8 +632,8 @@ function badge(c,x,y,l,w,h,fs,solid){c.globalAlpha=solid||!fs?1:.62;const r=l[1]
  if(l[2]!==l[3]){c.save();c.clip();c.beginPath();c.moveTo(x-w/2,y+h/2);c.lineTo(x+w/2,y+h/2);c.lineTo(x+w/2,y-h/2);c.fillStyle='#'+l[3];c.fill();c.restore();c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r)}
  c.lineWidth=l[2]==='FFFFFF'?2:1;c.strokeStyle=l[2]==='FFFFFF'?'#'+l[4]:C.dark?'rgba(255,255,255,.75)':'rgba(255,255,255,.95)';c.stroke();
 c.globalAlpha=1;if(fs){c.fillStyle='#'+l[4];c.font='700 '+fs+'px Raleway,system-ui,sans-serif';c.fillText(l[0],x,y+.5)}}
-// Züge mit Echtzeit tragen einen Punkt: grün pünktlich, rot ab drei Minuten Verspätung
-function punctual(p,x,y,r){if(p.late===undefined)return;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=p.late>=3?'#e02424':'#1a9e3f';g.fill();g.lineWidth=1.2;g.strokeStyle='#fff';g.stroke()}
+// Fahrzeuge mit Echtzeit tragen einen Punkt: grün pünktlich, rot ab drei Minuten Verspätung. Kleine Busse der Übersicht nur den roten
+function punctual(p,x,y,r){if(p.late===undefined||r<3&&isBus(p.l[1])&&p.late<3&&detail()<.03)return;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=p.late>=3?'#e02424':'#1a9e3f';g.fill();g.lineWidth=1.2;g.strokeStyle='#fff';g.stroke()}
 const ORDER={8:-4,3:-3,5:-2,6:-1,7:-.5,2:0,1:1,4:2,0:3};
 function frame(){const now=simNow(),{day,sec}=wall(now);
  if(day!==tripDay){load(day);activeAt=-1;texts()}
@@ -656,7 +666,7 @@ function frame(){const now=simNow(),{day,sec}=wall(now);
    g.beginPath();g.moveTo(ax,ay);g.lineTo(ax-p.dx*6-p.dy*4,ay-p.dy*6+p.dx*4);g.lineTo(ax-p.dx*6+p.dy*4,ay-p.dy*6-p.dx*4);g.fillStyle=C.fg;g.fill()}
   if(sel===p.t){g.beginPath();g.arc(x,y,w/2+7,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()}
   badge(g,x,y,p.l,w,h,fs,sel===p.t);punctual(p,x+w/2-1,y-h/2+1,4);p.x=x;p.y=y});
- if(live){const a=active.filter(t=>shows(t.p)&&sec-t.s-late(t,sec)>=0&&sec-t.s-late(t,sec)<=t.p.dur);liveN=[a.filter(t=>t.live).length,a.length]}
+ if(live){const a=active.filter(t=>shows(t.p)&&wanted(t.p)&&sec-t.s-late(t,sec)>=0&&sec-t.s-late(t,sec)<=t.p.dur);liveN=[a.filter(t=>t.live).length,a.length]}
  if(selStop!==null)hubs.forEach(h=>{if(h.i!==selStop)return;g.beginPath();g.arc(sx(h.xy[0]),sy(h.xy[1]),12,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()})}
 let slow=0,drawn=0,seenAt=[0,0,1];
 function blit(){const k=scale/seenAt[2],x=(W/2+(seenAt[0]-cx)*scale-W/2*k)*dpr,y=(H/2+(seenAt[1]-cy)*scale-H/2*k)*dpr;if(k===1&&!x&&!y)g.drawImage(base,0,0);else{g.fillStyle=C.bg;g.fillRect(0,0,cv.width,cv.height);g.drawImage(base,x,y,base.width*k,base.height*k)}}
@@ -687,7 +697,7 @@ function tap(x,y){let best=null,d=22;shown.forEach(p=>{const k=Math.hypot(p.x-x,
  if(!best||d>=10)hubs.forEach(h=>{if(![...h.m].some(m=>on[m]||m<2&&under(m))||!seen(h)||solo()&&detail()<.09&&text.named&&!text.named.has(h.i))return;const k=Math.hypot(sx(h.xy[0])-x,sy(h.xy[1])-y);if(k<ds&&k<d){ds=k;st=h.i}});
  // Auch der Name zählt als Haltestelle, er ist am Handy leichter zu treffen als der Punkt (Wunsch des Nutzers). Punkt und Fahrzeug direkt unter dem Finger gehen vor
  if((st===null||ds>9)&&(!best||d>=10)&&text.names){const X=x-W/2+cx*scale,Y=y-H/2+cy*scale;let near=1e9;text.names.forEach(n=>{if(n.i===undefined)return;const hh=(n.ls.length*6.5+3)*n.f+7,dx=Math.max(n.x-6-X,0,X-n.x-n.w-6),dy=Math.max(n.y-hh-Y,0,Y-n.y-hh);if(dx||dy)return;const k=Math.abs(Y-n.y);if(k<near){near=k;st=n.i}});if(near<1e9)best=null}
- sel=st===null?best:null;selStop=st;$('info').scrollTop=0;if(sel||st!==null)info(wall(simNow()).sec);else close()}
+ sel=st===null?best:null;selStop=st;choose(sel);$('info').scrollTop=0;if(sel||st!==null)info(wall(simNow()).sec);else close()}
 
 // ---- Bedienung: ziehen, zwei Finger, Rad, Tasten ----
 const pt=new Map();let moved=0;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -729,7 +739,7 @@ function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München'
  $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.'+(DEVICE?' Neue bringt ein Firmware-Update.':''),'<b>Old timetable:</b> the data has expired, an earlier week is shown.'+(DEVICE?' A firmware update brings new data.':''))
   :busState===1&&needBus()?T('<b>Busdaten werden geladen …</b>','<b>Loading bus data …</b>')
   :live?T('<b>Live: '+liveN[0]+' von '+liveN[1]+' Fahrzeugen mit Echtzeit.</b> Punkt grün: pünktlich, rot: verspätet, ohne Punkt: laut Fahrplan.','<b>Live: '+liveN[0]+' of '+liveN[1]+' vehicles with live data.</b> Green dot: on time, red: late, no dot: by timetable.')
-   +(solo()?T(' Grau: fährt heute nicht. Gestrichelt: Fahrten fehlen in den Daten.',' Grey: not running today. Dashed: trips missing in the data.'):T(' Gestrichelt: fährt nur zeitweise oder ist im Bau.',' Dashed: runs only at certain times or is under construction.'))
+   +(view==='bus'?T(' Grüne Punkte erst beim Hineinzoomen. Umland nach Fahrplan: Bus antippen, dann lädt seine Linie live.',' Green dots appear when zoomed in. Outside Munich by timetable: tap a bus to load its line live.'):view==='nacht'?'':solo()?T(' Grau: fährt heute nicht. Gestrichelt: Fahrten fehlen in den Daten.',' Grey: not running today. Dashed: trips missing in the data.'):T(' Gestrichelt: fährt nur zeitweise oder ist im Bau.',' Dashed: runs only at certain times or is under construction.'))
   :!cars?T('<b>Netzübersicht ohne Fahrzeuge.</b>','<b>Network overview without vehicles.</b>')+gap()
   :T('<b>Nach Fahrplan berechnet, nicht live.</b> Verspätungen und Ausfälle sind nicht zu sehen.'+gap(),'<b>Calculated from the timetable, not live.</b> Delays and cancellations are not shown.'+gap());
  [...$('modes').children].slice(0,MODES.length).forEach((b,i)=>{const n=MODES[i][en?2:1];b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',on[MODES[i][0]]);b.style.display=onMap(MODES[i][0])&&VIEWS[view].own.length>1&&view!=='nacht'?'':'none'});

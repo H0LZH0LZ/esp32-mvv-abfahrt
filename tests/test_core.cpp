@@ -212,7 +212,7 @@ static void testLive() {
   auto board = [&](int node, const std::string& ev, uint32_t at) { const std::string j = "{\"version\":\"11\",\"stopEvents\":[" + ev + "]}"; return t.board({node, -1, at - 3600}, j.c_str(), j.size(), at, nullptr); };
   LiveTable::Job job;
   CHECK(!t.next(job, now));                                          // keine Karte offen: keine Abfrage
-  t.want(1 << LIVE_REGIO, "", now);
+  t.want(1 << LIVE_REGIO, "", "", now);
   CHECK(t.next(job, now) && LIVE_NODES[job.node].group == LIVE_REGIO && job.from == now - 3 * 3600);
   t.url(url, sizeof(url), job); CHECK(strstr(url, "name_dm=de:09162:100&") && strstr(url, "itdDate=20261227&itdTime=1000") && strstr(url, "inclMOT_16=1"));
   const int hbf = job.node, pasing = hbf + 1;
@@ -224,12 +224,12 @@ static void testLive() {
   CHECK(board(pasing, event("RB 6", "ddb:90RB6: :H:j27", 82, "Garmisch", 13, 17, 0, "\"realtimeStatus\":[\"TRIP_CANCELLED\"],"), now));
   CHECK(t.count() == 3 && t[0].cancelled && t[0].node == hbf);       // dieselbe Fahrt an zwei Knoten nur einmal
   for (int i = 0; i < 7; i++) { CHECK(t.next(job, now) && job.node >= 0); board(job.node, "", now); }
-  { char one[16]; snprintf(one, sizeof(one), "0,%u", t[1].uid); t.want(1 << LIVE_REGIO, one, now); }
+  { char one[16]; snprintf(one, sizeof(one), "0,%u", t[1].uid); t.want(1 << LIVE_REGIO, one, "", now); }
   CHECK(t.next(job, now) && job.trip == 1);                          // ohne Angabe: vor den kleineren Knoten
-  t.want(1 << LIVE_REGIO, "", now + LIVE_WANT_S + 1);
+  t.want(1 << LIVE_REGIO, "", "", now + LIVE_WANT_S + 1);
   while (t.next(job, now + LIVE_WANT_S + 1) && job.node >= 0) CHECK(board(job.node, "", now));
   CHECK(!t.next(job, now + LIVE_WANT_S + 1));                        // Knoten bekannt, aber noch keine Fahrt im Bild
-  char ids[32]; snprintf(ids, sizeof(ids), "0,%u,%u,77,x", t[1].uid, t[0].uid); t.want(1 << LIVE_REGIO, ids, now);
+  char ids[32]; snprintf(ids, sizeof(ids), "0,%u,%u,77,x", t[1].uid, t[0].uid); t.want(1 << LIVE_REGIO, ids, "", now);
   CHECK(t.next(job, now) && job.trip == 1);                          // Reihenfolge der Karte
   t.url(url, sizeof(url), job); CHECK(strstr(url, "line=ddb:90RE5:%20:H&stopID=de:09162:100&tripCode=7&date=20261227&time=1240"));
   auto stop = [&](const char* kind, int inMin, int late) { return "{\"" + std::string(kind) + "TimePlanned\":\"" + iso(now + inMin * 60) + "\"" + (late == 99 ? "" : ",\"" + std::string(kind) + "TimeEstimated\":\"" + iso(now + (inMin + late) * 60) + "\"") + "}"; };
@@ -241,18 +241,33 @@ static void testLive() {
   CHECK(trip(stop("departure", -30, 0) + "," + stop("departure", -20, 3) + "," + stop("arrival", 30, -1), now) && re.count == 3);
   CHECK(t.next(job, now) && job.trip == 0 && trip("", now) && t[0].fails == 1);
   CHECK(!t.next(job, now + 40));                                     // alles frisch
-  t.want(1 << LIVE_REGIO, ids, now + 80); CHECK(t.next(job, now + 80) && job.trip == 1);            // leere Antwort: seltener fragen
-  snprintf(ids, sizeof(ids), "%u", t[1].uid); t.want(1 << LIVE_REGIO, ids, now + 31); CHECK(t.next(job, now + 31) && job.trip == 1);   // angetippt: alle 30 s
+  t.want(1 << LIVE_REGIO, ids, "", now + 80); CHECK(t.next(job, now + 80) && job.trip == 1);            // leere Antwort: seltener fragen
+  snprintf(ids, sizeof(ids), "%u", t[1].uid); t.want(1 << LIVE_REGIO, ids, "", now + 31); CHECK(t.next(job, now + 31) && job.trip == 1);   // angetippt: alle 30 s
   CHECK(!t.next(job, now + 80 + LIVE_WANT_S + 1));                   // Karte zu
-  size_t n = t.json(out, sizeof(out), now + 32);
+  size_t n = t.json(out, sizeof(out), 0, now + 32);
   JsonDocument doc; CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok);
-  CHECK(doc["k"].size() == LIVE_NODE_COUNT && doc["d"].size() == 3 && doc["d"][1][7].size() == 6 && doc["d"][1][6] == (now - 1800) / 60);
-  SAME(doc["d"][0][4].as<const char*>(), "Garmisch \"P\"");
+  CHECK(doc["k"].size() == LIVE_NODE_COUNT && doc["d"].size() == 3 && doc["d"][1][3].size() == 6 && doc["d"][1][2] == (now - 1800) / 60);
+  SAME(doc["d"][0][7].as<const char*>(), "Garmisch \"P\"");
   for (const char* bad : {"", "<html>", "{}", "{\"version\":"}) { CHECK(!t.board({hbf, -1, now}, bad, strlen(bad), now, nullptr)); job.trip = 1; CHECK(!t.trip(job, bad, strlen(bad), now, nullptr)); }
   CHECK(t[1].count == 3);                                            // unlesbar: letzter Stand bleibt
+  n = t.json(out, sizeof(out), t[1].uid, now + 32);                  // schon bekannte nur kurz und nur, wenn sie im Bild sind
+  CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok && doc["d"].size() == 2 && doc["d"][0].size() == 4 && doc["d"][1].size() == 8);
+  n = t.json(out, sizeof(out), 99999, now + 32); CHECK(deserializeJson(doc, out, n) == DeserializationError::Ok && doc["d"][0].size() == 8);   // nach einem Neustart alles
+  // Busse: nur gewünschte Knoten in der gewünschten Zeitspanne
+  { char b[96]; const unsigned m = now / 60; snprintf(b, sizeof(b), "7:%u:%u,2:%u:%u,9999:1:2,4:x", m - 20, m + 5, m - 900, m + 900);
+    t.want(1 << LIVE_BUS, "", b, now); const int A = LIVE_NODE_COUNT + 7, B = LIVE_NODE_COUNT + 2;
+    CHECK(t.next(job, now) && job.node == A && job.from == now - 1200);
+    t.url(url, sizeof(url), job); CHECK(strstr(url, "inclMOT_5=1&inclMOT_6=1&inclMOT_7=1") && strstr(url, "itdTime=1240"));
+    CHECK(t.board(job, "{\"version\":\"1\",\"stopEvents\":[]}", 32, now, nullptr));
+    CHECK(t.next(job, now) && job.node == B && job.from == now - 3 * 3600);
+    CHECK(t.board(job, "{\"version\":\"1\",\"stopEvents\":[]}", 32, now, nullptr) && !t.next(job, now));
+    const int was = t.count(); const std::string j = "{\"version\":\"11\",\"stopEvents\":[" + event("X30", "mvv:1", 5, "Harras", 7, 3, 9999) + "," + event("54", "mvv:2", 5, "Münchner Freiheit", 5, 4, 120) + "," + event("19", "mvv:3", 5, "Pasing", 4, 4, 120) + "]}";
+    CHECK(t.board({A, -1, now}, j.c_str(), j.size(), now, nullptr) && t.count() == was + 2 && t[was].count == 0 && t[was + 1].p[0].delay == 2);
+    snprintf(b, sizeof(b), "0,%u", unsigned(t[was].uid)); t.want(1 << LIVE_BUS, b, "", now); CHECK(t.next(job, now) && job.trip == was);
+    t.url(url, sizeof(url), job); CHECK(strstr(url, "line=mvv:1&stopID=de:")); }
   board(hbf, "", now + 5 * 3600); CHECK(t.count() == 0);             // längst angekommen
-  t.want(1 << LIVE_REGIO, "", now);
-  for (int k = 0; k < 28; k++) {                                     // voll: nichts läuft über, die Antwort bleibt gültig
+  t.want(1 << LIVE_REGIO, "", "", now);
+  for (int k = 0; k < 42; k++) {                                     // voll: nichts läuft über, die Antwort bleibt gültig
     std::string ev; for (int i = 0; i < 60; i++) ev += (i ? "," : "") + event("RB12345678901", "ddb:90RB6: :H:j27", k * 60 + i, "Garmisch-Partenkirchen, sehr lang", 13, i, 600);
     CHECK(board(hbf, ev, now));
   }
@@ -260,8 +275,8 @@ static void testLive() {
   std::string many; for (int i = 0; i < 70; i++) many += (i ? "," : "") + stop("departure", i, i % 7);
   for (int i = 0; i < LIVE_MAX; i++) { job.trip = i; CHECK(trip(many, now)); }
   CHECK(t[5].count == LIVE_POINTS);
-  t.want(1 << LIVE_REGIO, "", now); n = t.json(out, sizeof(out), now); CHECK(n < sizeof(out) && deserializeJson(doc, out, n) == DeserializationError::Ok);
-  t.want(1 << LIVE_U, "", now + 60); CHECK(t.board({3, -1, now}, ("{\"version\":\"11\",\"stopEvents\":[" + event("U6", "swm:010U6", 1, "Garching", 2, 3, 0) + "]}").c_str(), strlen(("{\"version\":\"11\",\"stopEvents\":[" + event("U6", "swm:010U6", 1, "Garching", 2, 3, 0) + "]}").c_str()), now + 60, nullptr));
+  t.want(1 << LIVE_REGIO, "", "", now); n = t.json(out, sizeof(out), 0, now); CHECK(n < sizeof(out) && deserializeJson(doc, out, n) == DeserializationError::Ok);
+  t.want(1 << LIVE_U, "", "", now + 60); CHECK(t.board({3, -1, now}, ("{\"version\":\"11\",\"stopEvents\":[" + event("U6", "swm:010U6", 1, "Garching", 2, 3, 0) + "]}").c_str(), strlen(("{\"version\":\"11\",\"stopEvents\":[" + event("U6", "swm:010U6", 1, "Garching", 2, 3, 0) + "]}").c_str()), now + 60, nullptr));
   CHECK(t.count() == 1 && !strcmp(t[0].line, "U6"));                // voll mit Regio, gezeigt wird die U-Bahn: Platz machen
   for (int i = 0; i < LIVE_NODE_COUNT; i++) CHECK(validStopId(LIVE_NODES[i].id));
 }
