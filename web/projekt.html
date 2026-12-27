@@ -116,6 +116,7 @@ esp-web-install-button{display:block;margin:10px 0 14px}
  padding:calc(env(safe-area-inset-top) + 16px) 12px 16px calc(env(safe-area-inset-left) + 12px);transform:translateX(-105%);transition:transform .25s ease;overflow-y:auto}
 #nav.open{transform:none}
 #nav h3{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:4px 8px 12px}
+#nav h3.more{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 #nav a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--rad);color:var(--fg);text-decoration:none;font-weight:400}
 #nav a:hover,#nav a.cur{background:var(--hov)}#nav a.cur{color:var(--acc)}
 #nav .navopt{margin:0 12px 10px}
@@ -166,6 +167,10 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
  <a href="#technik"><span data-l="de">Technik</span><span data-l="en">How it works</span></a>
  <a href="#fehlersuche"><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></a>
  <a href="#herkunft"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span></a>
+ <h3 class="more"><span data-l="de">Seiten</span><span data-l="en">Pages</span></h3>
+ <a href="./" class="cur" aria-current="page"><span data-l="de">Projektseite</span><span data-l="en">Project page</span></a>
+ <a href="demo/">Demo</a>
+ <a href="karte/"><span data-l="de">Fahrplankarte</span><span data-l="en">Timetable map</span></a>
 </nav>
 <div id="shade"></div>
 

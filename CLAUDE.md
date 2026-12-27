@@ -42,12 +42,13 @@ Jeder Push auf `main` veröffentlicht.
   kleiner (`rows`, `SIDE` in `layoutText`). Pfeile stehen in Schleifen von Bus und Tram, die nur in einer Richtung befahren werden (`oneWay`). Auf Bus- und Nachtkarte sind alle
   Bahnhöfe groß, reine Regionalbahnhöfe fett (Füssen). `make_map.py` ist mit festem Hash-Startwert wiederholbar.
 - **Start ist Zone M** (Wunsch des Nutzers), Rest über Zoom.
-  **Vier Karten als Tabs** in dieser Reihenfolge (Wunsch des Nutzers;
+  **Vier Karten, Auswahl im Seitenmenü** (Wunsch des Nutzers; Menü, Sprache und Darstellung wie auf der Projektseite, CSS aus `web/index.html`; das Menü beider Seiten verlinkt
+  unter „Seiten“ Projektseite, Demo und Fahrplankarte im selben Tab) in dieser Reihenfolge (Wunsch des Nutzers;
   `VIEWS` in `karte.html`): „U, S, Tram“ (Regio blass darunter), „Regio“ (`?karte=regio`, Planfarben, Start mit dem MVV-Gebiet, S-Bahn blass),
   „Nacht“ (`nacht`: Nachtbus und Nachttram), „Bus“ (`bus`: Stadt- und MetroBus 50 bis 199, ExpressBus, Umland). Bei Nacht und Bus liegt das Bahnnetz
-  blass darunter. Weitere Arbeit an den Bussen hat der Nutzer zurückgestellt. Bus zeigt Nummern erst beim Hineinzoomen. Busse stehen in `web/karte-busse.json`
+  blass darunter. Bus zeigt Nummern erst beim Hineinzoomen. Busse stehen in `web/karte-busse.json`
   (lädt erst mit der Bus- oder Nachtkarte). `tools/karte_bus.py` ordnet sie an: 45 Grad, keine spitzen Winkel, richtige Isarseite. Je Busart ein
-  gemeinsamer Strich. Fremde Busse meiden dieselbe Gerade (`overlap`). Gleichnamige Orte und Halte (St. Alban, Emmering) trennt `make_map.py` nach Entfernung. Im Umland ein Punkt je Gemeinde (8.000 Einzelhalte waren unlesbar und zu langsam). Zonen, Fahrzeuge und Umland sind grau, eingeschaltet dunkelgrau (Wunsch des Nutzers). Der Knopf „Fahrzeuge“ blendet
+  gemeinsamer Strich. Fremde Busse meiden dieselbe Gerade (`overlap`). Gleichnamige Orte und Halte (St. Alban, Emmering) trennt `make_map.py` nach Entfernung. In der Übersicht zuerst die wichtigen Orte, die übrigen beim Hineinzoomen (`far`, `outer`, `titled`, Wunsch des Nutzers). Im Umland ein Punkt je Gemeinde (8.000 Einzelhalte waren unlesbar und zu langsam). Zonen, Fahrzeuge und Umland sind grau, eingeschaltet dunkelgrau (Wunsch des Nutzers). Der Knopf „Fahrzeuge“ blendet
   die Fahrzeuge aus. Liniennummern stehen immer längs in der Linie und unterbrechen sie (`labels`, `inline`), Schilder haben nur Fahrzeuge (Wunsch des Nutzers, damit man Zug und Linie unterscheidet). Farben, gemeinsame Striche und Reihenfolge der Regionalzüge stammen aus dem
   amtlichen Plan M bis 14 (`REGIO_FARBEN`, `REGIO_BUNDLES`). Der Zug nach Hof heißt im Datensatz RE23, im Plan RE2.  Regiozüge haben im Umland ein eigenes Layout (`REGIO`).
   Tarifzonen M bis 14; was der Haltestellenliste fehlt, steht in `ZONEN` (aus dem Plan M bis 14). `OHNE_FAHRTEN`: Strecken, die im GTFS fehlen, gestrichelt
