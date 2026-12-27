@@ -15,6 +15,8 @@ Aufruf:  python3 tools/gen_pages.py                      nur die Dateien in firm
 import base64
 import gzip
 import hashlib
+import html
+import json
 import re
 import shutil
 import sys
@@ -48,6 +50,17 @@ def header(name, source, parts, mark=None):
     target.write_text(f"// {NOTE}\n// Quelle: {source}\n{tag}\n#pragma once\n#include <Arduino.h>\n\n" + body, encoding="utf-8")
 
 
+def sections(page, project):
+    """Menüpunkte unter „Abschnitte“ von Einstellungsseite und Projektseite, damit die Karte dieselben zeigt"""
+    english = dict(re.findall(r"[{,](\w+):'((?:[^'\\]|\\.)*)'", page[page.index("const EN={"):]))
+    nav = lambda s: s[s.index('<nav id="nav"'):s.index("</nav>")]
+    demo = [[h, html.unescape(t), html.unescape(english.get(k, t))] for h, k, t in re.findall(r'<a href="(#\w+)"(?: data-i="(\w+)")?>(.*?)</a>', nav(page))]
+    own = [[h, html.unescape(d), html.unescape(e)] for h, d, e in
+           re.findall(r'<a href="(#[\w-]+)"><span data-l="de">(.*?)</span><span data-l="en">(.*?)</span></a>', nav(project))]
+    assert len(demo) >= 7 and len(own) >= 9, (demo, own)
+    return demo, own
+
+
 def main():
     page, sim = read("web/index.html"), read("web/sim.js")
     # Das Gerät braucht nur drawFrame, nicht den Simulator
@@ -58,7 +71,9 @@ def main():
     font = (ROOT / "web/font.woff2").read_bytes()
     header("webpage.h", "web/index.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)", [("PAGE_GZ", device.encode()), ("FONT_WOFF2", font)])
     css = page[page.index("<style>") + 7:page.index("</style>")]
-    mine = read("web/karte.html").replace("/*CSS*/", css.replace("url(font.woff2)", "url(/font.woff2)"))
+    demo_items, own_items = sections(page, read("web/projekt.html"))
+    fill = lambda s, **lists: s.replace("/*ABSCHNITTE*/{}", json.dumps(lists, ensure_ascii=False, separators=(",", ":")))
+    mine = fill(read("web/karte.html"), demo=demo_items).replace("/*CSS*/", css.replace("url(font.woff2)", "url(/font.woff2)"))
     assert mine.count("const DEVICE=false;") == 1
     header("mappage.h", "web/karte.html", [("MAP_PAGE_GZ", mine.replace("const DEVICE=false;", "const DEVICE=true;").encode())], "MAP_PAGE_TAG")
     header("mapdata.h", "web/karte-daten.json und web/karte-busse.json, Daten: MVV, CC BY",
@@ -70,7 +85,8 @@ def main():
     full, site = f"/* {NOTE} */\nwindow.TAFEL_WASM='{wasm}';\n{sim}", Path(sys.argv[2])
     (site / "demo").mkdir(parents=True, exist_ok=True)
     (site / "sim.js").write_text(full, encoding="utf-8")
-    demo = page.replace("/*SIM*/", full).replace("/*MOCK*/", read("web/naehe.js") + read("web/mock-api.js")).replace("<!--DEMO-->", DEMO).replace('href="karte/', 'href="../karte/')
+    demo = page.replace("/*SIM*/", full).replace("/*MOCK*/", read("web/naehe.js") + read("web/mock-api.js")).replace("<!--DEMO-->", DEMO)
+    demo = re.sub(r'href="karte/\??', 'href="../karte/?von=demo&amp;', demo)
     demo = re.sub(r"<!--SEITEN-->.*?<!--/SEITEN-->", '<h3 data-i="pages">Seiten</h3>\n<a id="proj" href="../" data-base="../" data-i="projw">Projektseite</a>\n'
                   '<a href="./" class="cur" aria-current="page">Demo</a>\n', demo, count=1, flags=re.S)
     demo = demo.replace("<title>MVV-Abfahrtstafel</title>", "<title>MVV-Abfahrtstafel – Demo</title>")
@@ -82,7 +98,7 @@ def main():
     (site / "naehe/index.html").write_text(
         read("web/naehe.html").replace("/*CSS*/", css).replace("/*NAEHE*/", read("web/naehe.js")), encoding="utf-8")
     (site / "karte").mkdir(exist_ok=True)
-    (site / "karte/index.html").write_text(read("web/karte.html").replace("/*CSS*/", css), encoding="utf-8")
+    (site / "karte/index.html").write_text(fill(read("web/karte.html"), demo=demo_items, projekt=own_items).replace("/*CSS*/", css), encoding="utf-8")
     shutil.copy(ROOT / "web/karte-daten.json", site / "karte/karte-daten.json")
     shutil.copy(ROOT / "web/karte-busse.json", site / "karte/karte-busse.json")
     shutil.copy(ROOT / "web/haltestellen.json", site / "demo/haltestellen.json")

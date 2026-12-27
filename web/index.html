@@ -285,6 +285,9 @@ function spy(){const se=document.scrollingElement,m=se.scrollHeight-se.clientHei
  if(hold)return;const as=[...nav.querySelectorAll('a[href^="#"]')];let cur=as[0];as.forEach(a=>{if($(a.getAttribute('href').slice(1)).getBoundingClientRect().top<=140)cur=a});
  if(se.scrollTop>=m-2)cur=as[as.length-1];mark(cur)}
 addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);navState();
+// Von der Karte direkt zu einem Abschnitt: noch einmal springen, sobald die Listen geladen sind, außer jemand scrollt schon selbst
+{const t=/^#s_\w+$/.test(location.hash)&&$(location.hash.slice(1));let mine=true;const stop=()=>mine=false;['wheel','touchstart','keydown','pointerdown'].forEach(e=>addEventListener(e,stop,{passive:true,once:true}));
+ if(t){tog(t,true);[0,400,1200].forEach(d=>setTimeout(()=>{if(mine){t.scrollIntoView({block:'start'});mark(nav.querySelector('a[href="'+location.hash+'"]'))}},d))}}
 // ---- Meldung unten ----
 let msgT=null;
 function note(ok,t){const m=$('msg');m.classList.toggle('err',!ok);m.textContent=t;m.classList.remove('gone');clearTimeout(msgT);

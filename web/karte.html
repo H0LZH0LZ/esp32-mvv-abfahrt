@@ -45,6 +45,7 @@ footer a{display:inline-block}
 <nav id="nav" aria-hidden="true">
 <label for="sLang"><span id="lLang"></span><select id="sLang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
 <label for="sTheme"><span id="lTheme"></span><select id="sTheme"><option value="auto"></option><option value="light"></option><option value="dark"></option></select></label>
+<h3 id="hSecs"></h3><div id="secs"></div>
 <h3 id="hMaps"></h3><div id="maps" role="group" aria-labelledby="hMaps"><button type="button" data-k="bahn"></button><button type="button" data-k="regio"></button><button type="button" data-k="nacht"></button><button type="button" data-k="bus"></button></div>
 <h3 id="hPages"></h3><a id="aHome" href="../"></a><a id="aDemo" href="../demo/"></a>
 </nav><div id="shade"></div>
@@ -62,6 +63,8 @@ const $=id=>document.getElementById(id),doc=document.documentElement,cv=$('map')
 let en=false;try{const l=localStorage.getItem('mvv-abfahrt.lang');en=l?l==='en':!/^de/i.test(navigator.language||'de')}catch(e){}
 if(/^(de|en)$/.test(q.get('lang')||''))en=q.get('lang')==='en';
 const DEVICE=false;                                            // tools/gen_pages.py setzt true für die Fassung im Gerät
+// Abschnitte der Seite, von der man kommt: Das Menü bleibt beim Wechsel zur Karte gleich (Wunsch des Nutzers). Listen setzt tools/gen_pages.py ein
+const SECTIONS=/*ABSCHNITTE*/{},FROM=DEVICE||q.get('von')==='demo'?'demo':'projekt';
 const LIVE='https://s-bahn-muenchen-live.de/?mode=schematic';
 const T=(d,e)=>en?e:d,MODES=[[1,'U-Bahn','U-Bahn'],[0,'S-Bahn','S-Bahn'],[2,'Tram','Tram'],[4,'Regio','Regional'],[3,'Stadt- und MetroBus','City bus'],[5,'ExpressBus','Express bus'],[8,'Regional- und Stadtbusse im Umland','Regional and town buses'],[6,'Nachtlinien','Night lines']];
 // Vier Karten: welche Ebenen sie zeigen (own) und welche blass darunter liegen (back). 7: Nachttram, gehört zur Nachtkarte.
@@ -637,6 +640,7 @@ const gap=()=>view==='bus'?T(' Wege vereinfacht, im Umland ein Punkt je Ort. Pfe
  :solo()?T(' Gestrichelt: elf Linien, darunter RB63 und RB67, für die in den Daten des MVV die Fahrten fehlen.',' Dashed: eleven lines, among them RB63 and RB67, whose trips are missing in the MVV data.')
  :T(' Gestrichelt: fährt nur zeitweise oder ist im Bau (U5 nach Pasing). Pfeil: Tram fährt nur in dieser Richtung.',' Dashed: runs only at certain times or is under construction (U5 to Pasing). Arrow: tram runs this direction only.')+(D&&D.einseitig.length?T(' In den Daten des MVV fehlt die Gegenrichtung der '+D.einseitig.join(', ')+'.',' The MVV data lacks the return direction of '+D.einseitig.join(', ')+'.'):'');
 function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München','Munich timetable map');$('t').textContent=T('Fahrplankarte','Timetable map')+' · '+T(VIEWS[view].de,VIEWS[view].en);
+ $('hSecs').textContent=T('Abschnitte','Sections');$('secs').replaceChildren(...(SECTIONS[FROM]||[]).map(([h,d,e])=>el('a',{href:(DEVICE?'/':FROM==='demo'?'../demo/':'../')+'?lang='+(en?'en':'de')+h,textContent:T(d,e)})));
  $('sLang').value=en?'en':'de';$('lLang').textContent=T('Sprache','Language');$('lTheme').textContent=T('Darstellung','Appearance');$('hMaps').textContent=T('Fahrplankarte','Timetable map');$('hPages').textContent=T('Seiten','Pages');$('menuBtn').setAttribute('aria-label',T('Menü','Menu'));
  [T('Automatisch','Automatic'),T('Hell','Light'),T('Dunkel','Dark')].forEach((t,i)=>$('sTheme').options[i].textContent=t);
  (DEVICE?[['aHome','https://h0lzh0lz.github.io/esp32-mvv-abfahrt/',T('Projektseite ↗','Project page ↗')],['aDemo','/',T('Einstellungen','Settings')]]:[['aHome','../',T('Projektseite','Project page')],['aDemo','../demo/','Demo']]).forEach(([i,u,t])=>{$(i).href=u+'?lang='+(en?'en':'de');$(i).textContent=t});
