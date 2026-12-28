@@ -45,6 +45,7 @@ if __name__ == "__main__" and os.environ.get("PYTHONHASHSEED") != "0":
 
 import karte_bus
 import karte_plan
+import ziele
 
 BUS = (3, 5, 6, 8)                       # 8 Regional- und Stadtbus im Umland
 ROOT = Path(__file__).resolve().parent.parent
@@ -148,6 +149,9 @@ def main():
     for l in times.values():
         l.sort()
         l[:] = [x for i, x in enumerate(l) if not i or x[3] != l[i - 1][3]]
+    # letzter Halt vor dem Zusammenfassen im Umland, für eindeutige Ziele
+    end = {t: place[l[-1][3]][0] for t, l in times.items() if place.get(l[-1][3])}
+    vague, ends = ziele.unclear({(trips[t][1], n) for t, n in end.items()}), collections.defaultdict(collections.Counter)
 
     # Live-Busse im Gerät: wenige Knoten, an deren Abfahrtslisten sich jede Fahrt erkennen lässt. Je Fahrt der wichtigste Knoten auf
     # ihrem Weg und die Abfahrt dort. Vor dem Zusammenfassen im Umland, denn gefragt wird nach echten Halten
@@ -331,6 +335,7 @@ def main():
             continue
         line, dest, days = trips[t]
         start = l[0][2]
+        ends[line, dest, tuple(x[3] for x in l)][end.get(t, "")] += 1
         legs = []
         for (_, _, dep, a), (_, arr, dep2, b) in zip(l, l[1:]):
             k = (5 if line[1] == 5 else group(line[1]), a, b)
@@ -355,9 +360,9 @@ def main():
             s = sorted(s)
             packed[ix(cal_ix, days)] = [b - a for a, b in zip([0] + s, s)]
         flat = [v if i % 3 < 2 else ix(way_ix, tuple(ix(stop_ix, x) for x in v)) for i, v in enumerate(legs)]
-        # „Hauptbahnhof“ allein sagt nichts: dann das Ziel nach dem letzten Halt nennen (Würzburg Hbf)
-        if dest.lower() in ("hauptbahnhof", "hbf", "bahnhof", "zob", "bahnhof/zob"):
-            dest = place[stops[-1]][0]
+        # „Hauptbahnhof“ oder „Rathaus“ allein sagt nichts: dann das Ziel nach dem letzten Halt nennen (Würzburg Hbf)
+        if dest in vague and ends[line, dest, stops]:
+            dest = ziele.clear(dest, ends[line, dest, stops].most_common(1)[0][0], vague)
         dest = re.sub(r" Gl\. ?[\d/-]+$", "", dest)               # „München Hbf Gl. 5-10“
         out.append([ix(line_ix, line), ix(dest_ix, dest), [ix(stop_ix, x) for x in stops], flat, packed, *([live] if live else [])])
     # Lücke in den Daten: S-, U- oder Trambahn, die nur in einer Richtung fährt (Dezember 2026: S5)

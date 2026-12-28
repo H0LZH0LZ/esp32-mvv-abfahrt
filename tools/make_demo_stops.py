@@ -16,6 +16,9 @@ import re
 import sys
 import zipfile
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import ziele
 
 ROOT = Path(__file__).resolve().parent.parent
 MODES = {"S-Bahn": 0, "U-Bahn": 1, "Tram": 2, "Bus": 3, "Zug": 4}
@@ -52,6 +55,18 @@ def main():
             names[sid] = r["stop_name"], r["stop_lat"], r["stop_lon"]
         m = re.search(r"(?:Gleis|Gl\.|Pos\.|Bstg\.|Steig) ?(\d+)", r["platform_code"])
         platform[r["stop_id"]] = (sid, m[1] if m else "")
+
+    last = {}                              # letzter Halt je Fahrt, für eindeutige Ziele
+    reader = csv.reader(io.TextIOWrapper(z.open("stop_times.txt"), "utf-8-sig"))
+    head = next(reader)
+    ti, si, qi = (head.index(k) for k in ("trip_id", "stop_id", "stop_sequence"))
+    for r in reader:
+        if r[ti] in trips and int(r[qi]) >= last.get(r[ti], (0, ""))[0]:
+            last[r[ti]] = int(r[qi]), r[si]
+    end = {t: names[platform[s][0]][0] for t, (_, s) in last.items()}
+    vague = ziele.unclear({(trips[t][2], n) for t, n in end.items()})
+    trips = {t: (a, b, ziele.clear(d, end.get(t), vague)) for t, (a, b, d) in trips.items()}
+    print(len(vague), "mehrdeutige Ziele ausgeschrieben:", sorted(vague)[:20])
 
     count, plats = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
     prev = None                            # die letzte Zeile einer Fahrt ist nur Ankunft
@@ -92,7 +107,7 @@ def main():
         stops.append([sid, name, place, svc, *geo])       # Breite, Länge in 1/100000 Grad
     stops.sort(key=lambda s: (s[1], s[2]))
     out = {"quelle": f"Münchner Verkehrs- und Tarifverbund GmbH (MVV), CC BY, GTFS-Version {feed['feed_version']}, abgerufen am "
-                     f"{datetime.date.today():%d.%m.%Y}, bearbeitet", "linien": list(line_ix), "ziele": list(dest_ix), "halte": stops}
+                     f"{datetime.datetime.fromtimestamp(Path(sys.argv[1]).stat().st_mtime, ZoneInfo('Europe/Berlin')):%d.%m.%Y}, bearbeitet", "linien": list(line_ix), "ziele": list(dest_ix), "halte": stops}
     text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
     (ROOT / "web/haltestellen.json").write_text(text, encoding="utf-8")
     print(day, len(stops), "Haltestellen,", len(line_ix), "Linien,", len(dest_ix), "Ziele,", len(text.encode()) // 1024, "KB")
