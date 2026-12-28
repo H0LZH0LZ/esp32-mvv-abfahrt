@@ -48,8 +48,11 @@ Jeder Push auf `main` veröffentlicht.
   Haltebalken aus `drawBase`). Nennt der Fahrplan nur die Abfahrt, kommt das Fahrzeug etwas früher an und hält sichtbar (`come`).
 - **Infotafel (Wünsche des Nutzers):** Ziele beginnen alle in derselben Spalte. Danach steht bei S-Bahn und Regio das Gleis, ganz hinten die Uhrzeit: überall das geplante (GTFS, sechstes Feld der Muster; fehlt bei manchen kleinen
   Bahnhöfen), am Gerät das aktuelle, ein Gleiswechsel rot. Der Hauptbahnhof heißt „München Hauptbahnhof“ statt „Hbf“ (`long`), auf der Karte „Hauptbahnhof“, bei Enge zweizeilig, nur im Notfall „Hbf“.
+- **Tarifzonen (Wünsche des Nutzers):** Nummern liegen nur auf freien Stellen im eigenen Ring (`zoneTags`: keine Linien, Halte, Namen, Gewässer), bei wenig Platz kleiner. Ausgeschaltet bleiben alle Ringe dünn
+  grau. Auf „U, S, Tram“ nur M und 1 bis 5 (`zoneCount`), weiter fährt keine S-Bahn.
+- **Hinweis oben (Wunsch des Nutzers):** Texte auf höchstens drei Handyzeilen halten (`TAIL`, `note_`). `reserve` hält den Platz für den längsten frei, damit beim Umschalten nichts springt.
 - **Antippen:** Auch der Name einer Haltestelle öffnet ihre Abfahrten, nicht nur der Punkt (`tap`, Wunsch des Nutzers).
-- **Regiokarte ohne namenlose Punkte** (Wunsch des Nutzers): In der Übersicht nur wichtige Bahnhöfe mit Namen (`far`), die übrigen beim Hineinzoomen; Zonengrenzen dort nur M, Mitte und Rand.
+- **Regiokarte ohne namenlose Punkte** (Wunsch des Nutzers): In der Übersicht nur wichtige Bahnhöfe mit Namen (`far`), die übrigen beim Hineinzoomen.
 - **Regio- und Buskarte zeigen das Netz der ganzen Woche** (`load`, `weekly`), die anderen Karten das des Tages: Die RB58 fährt sonntags nur Holzkirchen – Rosenheim. Was heute nicht fährt, ist grau (`idle`, Wunsch des Nutzers). Express- und Regionalbusse halten
   außerhalb Münchens nur einmal je Ort, auch wo es Stadtbushalte gibt (Dachau). Einzelne Linienenden zielen genau auf den Haltepunkt (`ending`).
 - **Abgeschaltete U-Bahn, S-Bahn und Tram** bleiben auf der Karte „U, S, Tram“ als blasse graue Linien stehen, ohne Halte und Nummern (Wunsch des Nutzers, `pale`).

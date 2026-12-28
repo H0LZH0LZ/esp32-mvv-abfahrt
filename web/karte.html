@@ -13,7 +13,7 @@
 /*CSS*/
 html,body{height:100%}body{display:flex;flex-direction:column;overflow:hidden;min-height:0}
 h1{flex:none}h1 .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#warn{flex:none;margin:0;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px}
+#warn{flex:none;margin:0;box-sizing:border-box;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px}
 /* Seitenmenü wie auf der Projektseite: Handy als Schublade, breit fest links. Die Knöpfe sehen aus wie die Links dort */
 #maps button{display:flex;align-items:center;width:100%;min-height:44px;margin:0;padding:6px 10px;background:none;color:var(--fg);border:0;border-radius:var(--rad);font:inherit;font-weight:300;text-align:left}#maps button:hover{background:var(--hov);filter:none}#maps button[aria-pressed=true]{background:var(--hov);color:var(--fg);font-weight:600}
 @media(min-width:1100px){#warn,#wrap,footer{margin-left:280px!important}.navoff #warn,.navoff #wrap,.navoff footer{margin-left:0!important}}
@@ -223,6 +223,8 @@ function arrangeLines(){
 let zones=null,zoneJob=0;
 const zname=z=>z===0?'M':z%1?zname(z-.5)+'/'+zname(z+.5):String(z);
 const ZN=15;                                                            // M und 1 bis 14
+// Auf „U, S, Tram“ genügen M und 1 bis 5, weiter fährt keine S-Bahn (Wunsch des Nutzers)
+const zoneCount=()=>view==='bahn'?6:ZN;
 function makeZones(){
  // Je Grenze (0 = M|1 … 5 = 5|6, 6 = außen) ein Abstand für 180 Richtungen um den Marienplatz. Mehrere Halte
  // hintereinander können zu zwei Zonen gehören (M/1), die Grenze läuft dann mitten hindurch
@@ -255,10 +257,32 @@ function makeZones(){
  // Halte, die noch auf der falschen Seite liegen, schieben die Grenze an ihrer Stelle weiter
  const fitted=k=>{let best=null,bw=1e9;for(let it=0;it<9;it++){const q=octi(k),bad=miss(k,q);if(bad.length<bw){bw=bad.length;best=q}if(!bad.length)break;
   bad.forEach(({s,d:g})=>{const d=g*(350+90*it);for(let i=-8;i<=8;i++){const j=(Math.round(s.a)+i+N)%N;R[k][j]+=d*Math.exp(-i*i/16)}})}return best};
- const paths=R.map((_,k)=>{const P=new Path2D();{const q=fitted(k),n=q.length,mid=[(q[n-1][0]+q[0][0])/2,(q[n-1][1]+q[0][1])/2];P.moveTo(...mid);q.forEach((p,i)=>{const a=q[(i+n-1)%n],b=q[(i+1)%n];P.arcTo(...p,...b,Math.min(1500,Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(b[0]-p[0],b[1]-p[1]))/2/T8*.45))})}
+ const polys=R.map((_,k)=>fitted(k)),paths=polys.map(q=>{const P=new Path2D();{const n=q.length,mid=[(q[n-1][0]+q[0][0])/2,(q[n-1][1]+q[0][1])/2];P.moveTo(...mid);q.forEach((p,i)=>{const a=q[(i+n-1)%n],b=q[(i+1)%n];P.arcTo(...p,...b,Math.min(1500,Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(b[0]-p[0],b[1]-p[1]))/2/T8*.45))})}
   P.closePath();return P});
- const tags=[];[Math.round(N*.31),Math.round(N*.94),Math.round(N*.69)].forEach((i,n)=>R.forEach((q,k)=>{if(!k&&n)return;const r=k?(q[i]+R[k-1][i])/2:q[i]*.82,a=i/N*2*Math.PI;tags.push([c0[0]+Math.cos(a)*r,c0[1]+Math.sin(a)*r,k])}));
- zones={paths,tags}}
+ // Je Zone und Richtung (3 Grad), von wo bis wo ihr Ring reicht: dort sucht zoneTags einen freien Platz für die Nummer
+ const ray=(q,a)=>{const dx=Math.cos(a),dy=Math.sin(a),l=[];q.forEach((p,i)=>{const o=q[(i+1)%q.length],ax=p[0]-c0[0],ay=p[1]-c0[1],ex=o[0]-p[0],ey=o[1]-p[1],d=dx*ey-dy*ex;if(Math.abs(d)<1e-9)return;const t=(ax*ey-ay*ex)/d,u=(ax*dy-ay*dx)/d;if(t>0&&u>=0&&u<=1)l.push(t)});return l};
+ const band=[...Array(120).keys()].map(i=>{const a=i*Math.PI/60,l=polys.map(q=>ray(q,a));return{dx:Math.cos(a),dy:Math.sin(a),z:l.map((h,k)=>[k?Math.max(...l[k-1]):0,Math.min(...h)])}});
+ zones={paths,band,c0}}
+// Zonennummern verdecken nichts: keine Linien, Halte, Namen oder Liniennummern (Wunsch des Nutzers). Für die ganze Karte berechnet, damit sie beim
+// Verschieben nicht springen. Ist der Ring schmal oder voll, wird die Nummer kleiner; geht es gar nicht, erscheint sie erst beim Hineinzoomen
+let ztags={};
+function zoneTags(b,vis,w){const tx=layoutText(b,vis,w);if(ztags.tx===tx&&ztags.z===zones)return ztags.l;const segs=[],own=taken(),out=[],c=zones.c0.map(v=>v*scale);
+ edges.forEach(e=>{const l=beside(e).map(s=>shift(e,s));if(e.all.some(s=>!on[modeOf(s)]))l.push(0);const x1=e.p[0]*scale,y1=e.p[1]*scale,x2=e.q[0]*scale,y2=e.q[1]*scale,len=Math.hypot(x2-x1,y2-y1);if(len<.01)return;const ux=(x2-x1)/len,uy=(y2-y1)/len;l.forEach(o=>segs.push({s:0,e,len,a:[x1-uy*o,y1+ux*o],b:[x2-uy*o,y2+ux*o]}))});
+ if(on[4]||on[9])ohne.forEach(o=>{if(on[soon(o)?9:4])for(let i=1;i<o.pts.length;i++){const a=o.pts[i-1].map(v=>v*scale),d=o.pts[i].map(v=>v*scale);segs.push({s:0,len:Math.hypot(d[0]-a[0],d[1]-a[1]),a,b:d})}});
+ const cross=crossing(segs),stops=taken(),q=w/2+1.5;hubs.forEach(h=>{const x=h.xy[0]*scale,y=h.xy[1]*scale,r=w+3;stops.add([x-r,y-r,x+r,y+r])});
+ // auch Isar und Seen bleiben frei
+ const u=UNIT*scale,river=crossing(ISAR.slice(1).map((p,i)=>{const a=ISAR[i].map(v=>v*u),d=p.map(v=>v*u);return{s:0,a,b:d,len:Math.hypot(d[0]-a[0],d[1]-a[1])}})),rq=Math.max(3,Math.min(22,.5*u))/2+1;LAKES.forEach(([l,o,q,m])=>stops.add([l*u-2,o*u-2,q*u+2,m*u+2]));
+ const within=(k,x,y,r)=>{for(let j=0;j<8;j++){const X=(x+Math.cos(j*Math.PI/4)*(r+2))/scale,Y=(y+Math.sin(j*Math.PI/4)*(r+2))/scale;if(!b.isPointInPath(zones.paths[k],X,Y)||k&&b.isPointInPath(zones.paths[k-1],X,Y))return false}return true};
+ b.save();b.setTransform(1,0,0,1,0,0);
+ for(let k=0;k<zoneCount();k++){const at=[];
+  for(const r of[13,10.5,8.5,7]){for(const f of k?[.5,.35,.65]:[.9,.8,.7,.55,.4])for(let n=0;n<120;n++){const i=(37+(n%2?-1:1)*Math.ceil(n/2)+120)%120,d=zones.band[i],lo=d.z[k][0]*scale,hi=d.z[k][1]*scale;if(hi-lo<2*r+5)continue;
+     const m=Math.max(lo+r+2.5,Math.min(hi-r-2.5,lo+(hi-lo)*f)),x=c[0]+d.dx*m,y=c[1]+d.dy*m;if(at.some(p=>Math.hypot(p[0]-x,p[1]-y)<250))continue;
+     // der Ring muss auch neben der Richtung breit genug sein
+     const t=Math.max(1,Math.ceil(Math.asin(Math.min(1,(r+2)/Math.max(m,r+2)))*60/Math.PI));let ok=true;for(let j=-t;j<=t&&ok;j++){const e=zones.band[(i+j+120)%120].z[k];ok=e[0]*scale<m-r*.8&&e[1]*scale>m+r*.8}if(!ok)continue;
+     const g=[x-r-1,y-r-1,x+r+1,y+r+1];if(cross([g[0]-q,g[1]-q,g[2]+q,g[3]+q])||stops.hit(g)||tx.boxes.hit(g)||own.hit(g)||river([g[0]-rq,g[1]-rq,g[2]+rq,g[3]+rq])||!within(k,x,y,r))continue;
+     own.add(g);at.push([x,y]);out.push([x,y,k,r])}
+   if(at.length)break}}
+ b.restore();ztags={tx,z:zones,l:out};return out}
 const ZC={l:['#ffffff','#f7f3cd','#f2d3d0','#ddeaf7','#d2ddc7','#feebd3','#d3daf0','#ead9cc','#d3e3e4','#e4deb6','#d9e6dc','#dfc9d6','#c3cbe0','#d3cdb0','#cfdedb'],d:['#2b2b31','#3b3817','#432224','#1c3246','#22371f','#432f14','#2a2c52','#40281a','#20393d','#3b3716','#23392d','#3d2233','#222c4a','#34301a','#1d3633']},ZT=['#00678d','#b5a900','#b70838','#4fb0dd','#007732','#f39200','#3f6fb0','#a9642c','#6f9fae','#8a8126','#5b9a7f','#8e3b63','#3d66a5','#6f6222','#2c8272'];
 
 // ---- Ansicht ----
@@ -433,7 +457,7 @@ function layoutText(b,vis,w){const key=[scale,laneKey,view,view==='bus'&&cars&&d
  if(detail()>=.05){const bent=bentEnds();segs.forEach(g=>{const d=g.e.way&&g.e.way.get(g.s);if(!d||idle(g.e,g.s))return;const ux=(g.b[0]-g.a[0])/g.len,uy=(g.b[1]-g.a[1])/g.len,cut=Math.min(26,g.len*.35),lo=bent.has(g.s+'@'+g.e.k+'#0')?cut:0,hi=g.len-(bent.has(g.s+'@'+g.e.k+'#1')?cut:0),n=Math.max(1,Math.floor((hi-lo)/130)),q=Math.max(4,thick(g.s,w)/2)+1.5;
   if(hi-lo<16)return;for(let i=0;i<n;i++)for(const v of [.5,.35,.65,.2,.8]){const t=lo+(hi-lo)*(i+v)/n,x=g.a[0]+ux*t,y=g.a[1]+uy*t,k=[x-7,y-7,x+7,y+7];
    if(boxes.hit(k)||stops.hit(k)||cross([x-q,y-q,x+q,y+q],o=>o.s!==g.s)||arrows.some(p=>p.s===g.s&&Math.hypot(p.x-x,p.y-y)<48))continue;boxes.add(k);arrows.push({x,y,s:g.s,a:Math.atan2(uy*d*g.e.f,ux*d*g.e.f)});break}})}
- return text={key,tags,names,arrows,named}}
+ return text={key,tags,names,arrows,named,boxes}}
 // Die U5 nach Pasing setzt in der Spur der fertigen U5 an, damit der Strich am Laimer Platz durchläuft
 function ahead(h,w){if(h&&!(h.no==='U5'&&!h.e.length))return[0,0];const o=ohne.find(soon),l=o&&D.linien.findIndex(x=>x[0]==='U5'&&x[1]===1),x=o&&hubs.find(q=>q.i===o.h[0]&&q.e.length);if(!x||!on[1])return[0,0];
  const k=x.e.find(k=>edges.get(k).run&&edges.get(k).run.lane&&edges.get(k).run.lane.has(l));if(!k)return[0,0];const e=edges.get(k),L=Math.hypot(e.q[0]-e.p[0],e.q[1]-e.p[1]),v=e.run.lane.get(l)*(w+.6);return[0,(e.q[0]-e.p[0])/L*v]}
@@ -457,10 +481,9 @@ function gangways(b,pills){if(detail()<.045)return;const by=new Map(),u=UNIT*sca
  const line=(l,c,z)=>{b.beginPath();l.forEach(q=>q.forEach((v,i)=>i?b.lineTo(...v):b.moveTo(...v)));b.strokeStyle=c;b.lineWidth=z;b.lineJoin='round';b.stroke()},z=Math.max(2,Math.min(5,lw()*.45));
  b.globalAlpha=.4;line(thin,C.mute,1.5);b.globalAlpha=1;line(main,C.fg,z+2.4);line(main,C.card,z)}
 function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.fillStyle=C.bg;b.fillRect(0,0,W,H);b.lineCap='round';
- if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=ZN-1;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k];b.fill(zones.paths[k])}b.restore()}
- // Zonen aus: nur ihre Grenzen als dünne graue Linien, zur groben Orientierung (Wunsch des Nutzers)
- else if(zones){b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);b.strokeStyle=C.dark?'#6e6e76':'#77777f';b.lineWidth=1.2/scale;b.globalAlpha=Math.max(.28,Math.min(.75,detail()*20));// in der weiten Ansicht nur Zone M, die Mitte und den Rand
-  zones.paths.forEach((p,k)=>{if(detail()>=.03||k===0||k===5||k===ZN-1)b.stroke(p)});b.restore()}
+ if(rings){if(!zones)makeZones();b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);for(let k=zoneCount()-1;k>=0;k--){b.fillStyle=ZC[C.dark?'d':'l'][k];b.fill(zones.paths[k])}b.restore()}
+ // Zonen aus: alle Grenzen als dünne graue Ringe, zur groben Orientierung (Wunsch des Nutzers)
+ else if(zones){b.save();b.transform(scale,0,0,scale,W/2-cx*scale,H/2-cy*scale);b.strokeStyle=C.dark?'#6e6e76':'#77777f';b.lineWidth=1.2/scale;b.globalAlpha=Math.max(.38,Math.min(.75,detail()*20));zones.paths.slice(0,zoneCount()).forEach(p=>b.stroke(p));b.restore()}
  water(b);const vis=hubs.filter(h=>[...h.m].some(m=>on[m]||m<2&&under(m)));
  const w=lw();
  // Übrige Karten: Bahnnetz blass zur Orientierung
@@ -523,7 +546,7 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
   b.strokeStyle=u5?'#bc7a00':C.regio;b.beginPath();pt.forEach((p,i)=>i?b.lineTo(...p):b.moveTo(...p));b.stroke()});b.setLineDash([]);b.lineCap='round'}
  b.globalAlpha=1;
  // Halte und Namen, wichtige zuerst, ohne Überlappung
- if(rings){b.textAlign='center';b.textBaseline='middle';b.font='700 15px Raleway,system-ui,sans-serif';const set=[];zones.tags.forEach(([x,y,z])=>{const X=sx(x),Y=sy(y);if(set.some(t=>Math.hypot(t[0]-X,t[1]-Y)<34))return;set.push([X,Y]);b.beginPath();b.arc(X,Y,14,0,7);b.fillStyle=ZT[z];b.fill();b.lineWidth=1.5;b.strokeStyle='#fff';b.stroke();b.fillStyle='#fff';b.fillText(zname(z),X,Y+1)});b.textAlign='left'}
+ if(rings){b.textAlign='center';b.textBaseline='middle';const X=W/2-cx*scale,Y=H/2-cy*scale;zoneTags(b,vis,w).forEach(([x,y,z,r])=>{x+=X;y+=Y;if(x<-r||x>W+r||y<-r||y>H+r)return;b.beginPath();b.arc(x,y,r,0,7);b.fillStyle=ZT[z];b.fill();b.lineWidth=1.5;b.strokeStyle='#fff';b.stroke();b.fillStyle='#fff';b.font='700 '+(r*1.1).toFixed(1)+'px Raleway,system-ui,sans-serif';b.fillText(zname(z),x,y+.8)});b.textAlign='left'}
  const pills=[];
  // Umstieg zu Fuß zwischen verschieden benannten Halten: gepunktet wie im Plan
  if(view==='bahn'&&detail()>=.028){b.strokeStyle=C.fg;b.lineWidth=2.2;b.setLineDash([.1,4.2]);D.umstieg.forEach(u=>{const[a,z]=u.map(i=>vis.find(h=>h.i===i));if(!a||!z)return;b.beginPath();b.moveTo(sx(a.xy[0]),sy(a.xy[1]));b.lineTo(sx(a.xy[0]),sy(z.xy[1]));b.lineTo(sx(z.xy[0]),sy(z.xy[1]));b.stroke()});b.setLineDash([])}
@@ -734,10 +757,20 @@ document.querySelectorAll('#maps button').forEach(b=>b.onclick=()=>{const was=so
 
 // ---- Texte, Sprache, Darstellung ----
 // Bekannte Lücken im Datensatz des MVV nennen
-const gap=()=>view==='bus'?T(' Wege vereinfacht, im Umland ein Punkt je Ort. Pfeil: nur in dieser Richtung. Grau: fährt heute nicht.'+(cars?' Nummern beim Hineinzoomen.':''),' Routes simplified, one dot per town outside Munich. Arrow: this direction only. Grey: not running today.'+(cars?' Zoom in for numbers.':''))
- :view==='nacht'?T(' Nachtbusse und Nachttrams fahren etwa von 0:15 bis 5:30 Uhr. Linienwege der Busse vereinfacht. Pfeil: nur in dieser Richtung.',' Night buses and night trams run from about 0:15 to 5:30 a.m. Bus routes simplified. Arrow: this direction only.')
- :solo()?T(' Gestrichelt: elf Linien, darunter RB63 und RB67, für die in den Daten des MVV die Fahrten fehlen. Grau: fährt heute nicht.',' Dashed: eleven lines, among them RB63 and RB67, whose trips are missing in the MVV data. Grey: not running today.')
- :T(' Gestrichelt: fährt nur zeitweise oder ist im Bau (U5 nach Pasing). Pfeil: Tram fährt nur in dieser Richtung.',' Dashed: runs only at certain times or is under construction (U5 to Pasing). Arrow: tram runs this direction only.')+(D&&D.einseitig.length?T(' In den Daten des MVV fehlt die Gegenrichtung der '+D.einseitig.join(', ')+'.',' The MVV data lacks the return direction of '+D.einseitig.join(', ')+'.'):'');
+// Hinweis oben: je Karte und Zustand (plan, netz, live) ein Text von höchstens drei Handyzeilen. Der Platz ist immer für den längsten
+// reserviert, damit beim Umschalten nichts springt (Wunsch des Nutzers)
+const TAIL={bahn:()=>T('Gestrichelt: nur zeitweise oder im Bau (U5). Pfeil: nur diese Richtung.','Dashed: at certain times or under construction (U5). Arrow: this direction only.')+(D&&D.einseitig.length?T(' Gegenrichtung der '+D.einseitig.join(', ')+' fehlt in den Daten.',' Return direction of '+D.einseitig.join(', ')+' missing in the data.'):''),
+  regio:()=>T('Grau: fährt heute nicht. Gestrichelt: Fahrten fehlen in den Daten, etwa RB63 und RB67.','Grey: not running today. Dashed: trips missing in the data, such as RB63 and RB67.'),
+  nacht:()=>T('Fahrten etwa von 0:15 bis 5:30 Uhr. Buswege vereinfacht. Pfeil: nur diese Richtung.','Service from about 0:15 to 5:30 a.m. Bus routes simplified. Arrow: this direction only.'),
+  bus:()=>T('Wege vereinfacht, im Umland ein Punkt je Ort. Pfeil: nur diese Richtung. Grau: fährt heute nicht.','Routes simplified, one dot per town outside Munich. Arrow: this direction only. Grey: not today.')},
+ TAIL_LIVE={bahn:()=>T(' Gestrichelt: nur zeitweise oder im Bau.',' Dashed: at certain times or under construction.'),regio:()=>T(' Grau: fährt heute nicht.',' Grey: not running today.'),nacht:()=>'',
+  bus:()=>T(' Umland: Bus antippen, dann lädt seine Linie.',' Outside Munich: tap a bus to load its line.')},
+ note_=(v,st,n)=>st==='live'?T('<b>Live: '+n[0]+' von '+n[1]+' Fahrzeugen.</b> Grün'+(v==='bus'?' (beim Zoomen)':'')+': pünktlich, rot: verspätet, sonst nach Fahrplan.','<b>Live: '+n[0]+' of '+n[1]+' vehicles.</b> Green'+(v==='bus'?' (zoom in)':'')+': on time, red: late, otherwise by timetable.')+TAIL_LIVE[v]()
+  :(st==='netz'?T('<b>Netz ohne Fahrzeuge.</b> ','<b>Network without vehicles.</b> '):T('<b>Nach Fahrplan, nicht live.</b> ','<b>By timetable, not live.</b> '))+TAIL[v]();
+let noteKey='';
+function reserve(){const w=$('warn'),k=[w.clientWidth,en,fontOk,!!D].join('|');if(k===noteKey||!w.clientWidth)return;noteKey=k;const was=w.innerHTML;w.style.minHeight=0;let h=0;
+ for(const v in TAIL)for(const st of DEVICE?['plan','netz','live']:['plan','netz']){w.innerHTML=note_(v,st,[888,888]);h=Math.max(h,w.offsetHeight)}w.innerHTML=was;w.style.minHeight=h+'px'}
+addEventListener('resize',reserve);
 function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München','Munich timetable map');$('t').textContent=T('Fahrplankarte','Timetable map')+' · '+T(VIEWS[view].de,VIEWS[view].en);
  $('hSecs').textContent=T('Abschnitte','Sections');$('secs').replaceChildren(...(SECTIONS[FROM]||[]).map(([h,d,e])=>el('a',{href:(DEVICE?'/':FROM==='demo'?'../demo/':'../')+'?lang='+(en?'en':'de')+h,textContent:T(d,e)})));
  $('sLang').value=en?'en':'de';$('lLang').textContent=T('Sprache','Language');$('lTheme').textContent=T('Darstellung','Appearance');$('hMaps').textContent=T('Fahrplankarte','Timetable map');$('hPages').textContent=T('Seiten','Pages');$('menuBtn').setAttribute('aria-label',T('Menü','Menu'));
@@ -745,10 +778,7 @@ function texts(){doc.lang=en?'en':'de';document.title=T('Fahrplankarte München'
  (DEVICE?[['aHome','https://h0lzh0lz.github.io/esp32-mvv-abfahrt/',T('Projektseite ↗','Project page ↗')],['aDemo','/',T('Einstellungen','Settings')]]:[['aHome','../',T('Projektseite','Project page')],['aDemo','../demo/','Demo']]).forEach(([i,u,t])=>{$(i).href=u+'?lang='+(en?'en':'de');$(i).textContent=t});
  $('warn').innerHTML=old?T('<b>Alter Fahrplan:</b> Die Daten sind abgelaufen, gezeigt wird eine frühere Woche.'+(DEVICE?' Neue bringt ein Firmware-Update.':''),'<b>Old timetable:</b> the data has expired, an earlier week is shown.'+(DEVICE?' A firmware update brings new data.':''))
   :busState===1&&needBus()?T('<b>Busdaten werden geladen …</b>','<b>Loading bus data …</b>')
-  :live?T('<b>Live: '+liveN[0]+' von '+liveN[1]+' Fahrzeugen mit Echtzeit.</b> Punkt grün: pünktlich, rot: verspätet, ohne Punkt: laut Fahrplan.','<b>Live: '+liveN[0]+' of '+liveN[1]+' vehicles with live data.</b> Green dot: on time, red: late, no dot: by timetable.')
-   +(view==='bus'?T(' Grüne Punkte erst beim Hineinzoomen. Umland nach Fahrplan: Bus antippen, dann lädt seine Linie live.',' Green dots appear when zoomed in. Outside Munich by timetable: tap a bus to load its line live.'):view==='nacht'?'':solo()?T(' Grau: fährt heute nicht. Gestrichelt: Fahrten fehlen in den Daten.',' Grey: not running today. Dashed: trips missing in the data.'):T(' Gestrichelt: fährt nur zeitweise oder ist im Bau.',' Dashed: runs only at certain times or is under construction.'))
-  :!cars?T('<b>Netzübersicht ohne Fahrzeuge.</b>','<b>Network overview without vehicles.</b>')+gap()
-  :T('<b>Nach Fahrplan berechnet, nicht live.</b> Verspätungen und Ausfälle sind nicht zu sehen.'+gap(),'<b>Calculated from the timetable, not live.</b> Delays and cancellations are not shown.'+gap());
+  :note_(view,live?'live':cars?'plan':'netz',liveN);reserve();
  [...$('modes').children].slice(0,MODES.length).forEach((b,i)=>{const n=MODES[i][en?2:1];b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',on[MODES[i][0]]);b.style.display=onMap(MODES[i][0])&&VIEWS[view].own.length>1&&view!=='nacht'?'':'none'});
  document.querySelectorAll('#maps button').forEach(b=>{const v=VIEWS[b.dataset.k];b.textContent=T(v.de,v.en);b.setAttribute('aria-pressed',b.dataset.k===view)});
  $('modes').setAttribute('aria-label',T('Verkehrsmittel','Modes'));
@@ -782,6 +812,6 @@ const needBus=()=>view==='bus'||view==='nacht';
 function fetchBus(){if(!needBus()||busState||!D)return;busState=1;texts();
  fetch('karte-busse.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(b=>{for(const k of['halte','plan','zonen','linien','ziele','strecken','kalender','muster'])for(const x of b[k])D[k].push(x);
   Object.assign(D.knicke,b.knicke);busState=2;prepare();arrange();if(tripDay!==null)load(tripDay);activeAt=-1;texts()}).catch(()=>{busState=0;$('warn').textContent=T('Die Busdaten ließen sich nicht laden. Bitte die Karte im Menü erneut wählen.','The bus data could not be loaded. Please choose the map in the menu again.')})}
-fetch('karte-daten.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;prepare();arrange();fetchBus();if(document.fonts)document.fonts.load('600 12px Raleway').then(()=>{fontOk=1;dirty=true},()=>{});requestAnimationFrame(loop)})
+fetch('karte-daten.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;prepare();arrange();fetchBus();if(document.fonts)document.fonts.load('600 12px Raleway').then(()=>{fontOk=1;dirty=true;reserve()},()=>{});requestAnimationFrame(loop)})
  .catch(()=>{$('warn').textContent=T('Der Fahrplan ließ sich nicht laden. Bitte die Seite neu laden.','The timetable could not be loaded. Please reload the page.')});
 </script></body></html>
