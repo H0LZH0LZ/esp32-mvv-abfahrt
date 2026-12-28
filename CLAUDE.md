@@ -26,6 +26,8 @@ Jeder Push auf `main` veröffentlicht.
   mit den Bedingungen ist nicht mehr abrufbar. Sobald TRIAS offen ist: als dritte Zeile in `SOURCES` (`parse.cpp`) ergänzen.
 - Echtzeit in der Demo geht nicht: Die Server erlauben keine Abfragen von fremden Seiten (CORS). Haltestellen, Linien und Takte
   der Demo kommen aus den offenen MVV-Daten (`web/haltestellen.json`, erzeugt mit `tools/make_demo_stops.py`, nach Fahrplanwechsel erneuern).
+- **Eindeutige Ziele (Wunsch des Nutzers):** Im GTFS steht oft nur „Hauptbahnhof“ oder „Rathaus“. `tools/ziele.py` nimmt dann den letzten Halt samt Ort (RE22: „Regensburg Hbf“), für Demo und Karte. Das Gerät bekommt
+  von der EFA schon volle Namen.
 - **In meiner Nähe:** Browser geben den Standort nur https-Seiten. Das Gerät (http) führt darum über `naehe/` auf der Projektseite
   (`web/naehe.html`) und bekommt die Auswahl per Adresse zurück; ein Einmal-Kennwort im Browser verhindert untergeschobene Links.
 - **Fahrplankarte** (`web/karte.html`, Daten `web/karte-daten.json` aus `tools/make_map.py`): S-Bahn, U-Bahn, Tram und Regio nach
