@@ -26,10 +26,12 @@ def side(p, line):
     return best * s
 
 
-def elbow(a, b):
+def elbow(a, b, both=False):
     dx, dy = b[0] - a[0], b[1] - a[1]
     m = min(abs(dx), abs(dy))
-    if m < .02 or abs(abs(dx) - abs(dy)) < .02:
+    # Zwischen zwei fest liegenden Bahnhöfen (both) mit winzigem Versatz auf langer Strecke: gerade durch. Unter 3 Grad fällt nicht auf, eine Stufe schon
+    tiny = max(.02, min(.2, .05 * max(abs(dx), abs(dy)))) if both else .02
+    if m < tiny or abs(abs(dx) - abs(dy)) < tiny:
         return ((a, b),)
     sx, sy = math.copysign(m, dx), math.copysign(m, dy)
     return (a, (a[0] + sx, a[1] + sy), b), (a, (b[0] - sx, b[1] - sy), b)
@@ -38,6 +40,9 @@ def elbow(a, b):
 def unit(a, b):
     d = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
     return (b[0] - a[0]) / d, (b[1] - a[1]) / d
+
+
+STUFE = 3
 
 
 def layout(ways, warp, fixed, geo, river):
@@ -173,7 +178,8 @@ def layout(ways, warp, fixed, geo, river):
         if L < .4 * n:
             cost += 5 * (.4 * n - L) / n + (3 if L < .15 * n else 0)
         if len(path) == 3 and min(math.dist(path[0], path[1]), math.dist(path[1], path[2])) < .35:
-            cost += .6
+            # winzige Stufe: Die Linie läuft um einen Hauch versetzt weiter
+            cost += STUFE if min(abs(path[0][0] - path[2][0]), abs(path[0][1] - path[2][1])) < .25 else .6
         if n > 1:
             s = 0
             for h in c[1:-1]:
@@ -207,7 +213,8 @@ def layout(ways, warp, fixed, geo, river):
             first = c[0] == v
             o = c[-1] if first else c[0]
             best = None
-            for path in elbow(p, pos[o]) if first else elbow(pos[o], p):
+            both = v in fixed and o in fixed
+            for path in elbow(p, pos[o], both) if first else elbow(pos[o], p, both):
                 k = bend_cost(path, c) + overlap(i, path)
                 d, e = (unit(path[0], path[1]), unit(path[-1], path[-2])) if first else (unit(path[-1], path[-2]), unit(path[0], path[1]))
                 for j, f in dirs:
@@ -304,7 +311,7 @@ def layout(ways, warp, fixed, geo, river):
         # Liegt ein Halt fast am Knick, rückt er genau darauf. Sonst bliebe dazwischen ein winziges Stück, und der Bogen bekäme eine Delle
         if len(path) == 3 and n > 1:
             k = min(range(1, n), key=lambda k: abs(spots[k] - lens[1]))
-            if abs(spots[k] - lens[1]) < min(.2, .45 * lens[-1] / n):
+            if abs(spots[k] - lens[1]) < min(.36, .45 * lens[-1] / n):
                 spots[k] = lens[1]
         for k in range(1, n):
             m = max(j for j in range(len(lens) - 1) if lens[j] <= spots[k])
@@ -312,9 +319,6 @@ def layout(ways, warp, fixed, geo, river):
             pos[c[k]] = tuple(round(path[m][x] + (path[m + 1][x] - path[m][x]) * f, 3) for x in (0, 1))
         if len(path) == 3:
             for k in range(n):
-                # winzige Knicke an fest liegenden Halten entfallen, die Linie läuft dort praktisch gerade
-                if min(lens[1] - spots[k], spots[k + 1] - lens[1]) < min(.08, .06 * (spots[k + 1] - spots[k])):
-                    continue
                 if spots[k] + 1e-6 < lens[1] < spots[k + 1] - 1e-6:
                     bends[c[k], c[k + 1]] = [tuple(round(x, 3) for x in path[1])]
     print("  Knoten:", len(node), "Wege:", len(chains), "Halte:", len(near))
