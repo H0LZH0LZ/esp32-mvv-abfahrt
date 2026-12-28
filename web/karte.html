@@ -30,9 +30,9 @@ h1{flex:none}h1 .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-ov
 #clock{left:10px;bottom:10px;align-items:center;padding:0 0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--rad);font-weight:600;font-variant-numeric:tabular-nums lining-nums;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 #clock button{border-width:0 0 0 1px;box-shadow:none;border-radius:0 var(--rad) var(--rad) 0}
 #info{position:absolute;left:10px;bottom:66px;z-index:5;width:min(340px,calc(100% - 76px));max-height:calc(100% - 140px);overflow:auto;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--rad);box-shadow:0 2px 10px rgba(0,0,0,.25)}
-#info header{display:flex;align-items:center;gap:10px;font-weight:600}#info header b{flex:1;min-width:0;overflow-wrap:anywhere}
+#info header{position:sticky;top:-12px;z-index:1;margin:-12px -14px 0;padding:12px 14px 6px;background:var(--card);display:flex;align-items:center;gap:10px;font-weight:600}#info header b{flex:1;min-width:0;overflow-wrap:anywhere}
 #info header button{width:44px;margin:-8px -10px -8px 0;padding:0;background:transparent;color:var(--fg)}#info header button:hover{background:var(--hov);filter:none}
-#info ul{list-style:none;margin:10px 0 0;padding:0;font-size:15px}#info li{display:flex;gap:10px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+#info ul{list-style:none;margin:4px 0 0;padding:0;font-size:15px}#info li{display:flex;gap:10px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
 #info li .ln{min-width:54px;box-sizing:border-box;text-align:center}#info li .to{flex:1;min-width:0;overflow-wrap:anywhere}#info li .tm,#info li .gl{flex:none;font-variant-numeric:tabular-nums lining-nums;font-weight:600}#info li .tm{min-width:46px;text-align:right}#info .rts .tm{min-width:68px;text-align:left}#info li .gl{display:none;color:var(--mute)}#info .gls .gl{display:block;min-width:42px;text-align:left;font-weight:500}#info .gls li{gap:8px}#info li .gl.late{color:#d11a1a}#info li.done{opacity:.55}#info .late{color:#d11a1a}#info .fine{color:#14803a}:root[data-theme=dark] #info .late{color:#ff7b7b}:root[data-theme=dark] #info .fine{color:#5ed88a}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #info .late{color:#ff7b7b}:root:not([data-theme=light]) #info .fine{color:#5ed88a}}
 @media(max-width:600px){#info{max-height:45%}}
 .zone{flex:none;font-size:13px;font-weight:400;color:var(--mute)}
@@ -715,13 +715,16 @@ function tag(l){const e=el('span',{className:'ln',textContent:l[0]});e.style.bac
  e.style.borderRadius=l[1]===0?'99px':l[1]===1?'0':'4px';if(l[2]==='FFFFFF')e.style.borderColor='#'+l[4];return e}
 const close=()=>{sel=selStop=null;$('info').hidden=true};
 // Nur neu aufbauen, wenn sich etwas geändert hat, sonst ginge ein Tippen in der Tafel verloren
-function show(head,rows,link,rt){const sig=(en?'e':'d')+[...head,...rows].map(e=>e.className+e.textContent).join('|');if(sig===show.sig&&!$('info').hidden)return;show.sig=sig;
+// at: Zeile, an der die Tafel öffnet. Darüber stehen die Halte seit dem Start, zum Hochscrollen (Wunsch des Nutzers). Fährt der Zug weiter, rückt
+// die Tafel mit, außer man hat selbst gescrollt
+function show(head,rows,link,rt,at=0){const sig=(en?'e':'d')+[...head,...rows].map(e=>e.className+e.textContent).join('|');if(sig===show.sig&&!$('info').hidden)return;show.sig=sig;
  const u=el('ul',{className:(rows.some(r=>r.querySelector('.gl')?.textContent)?'gls ':'')+(rows.some(r=>r.querySelector('.tm b'))?'rts':'')},...rows),b=el('button',{type:'button',textContent:'✕'});b.setAttribute('aria-label',T('Schließen','Close'));b.onclick=close;
- const box=$('info'),sc=box.scrollTop;box.replaceChildren(el('header',{},...head,b),u,el('small',{textContent:rt?T('Mit Echtzeit der MVV-Auskunft, sonst laut Fahrplan','With live data from MVV, otherwise by timetable'):T('Laut Fahrplan, ohne Verspätungen','According to the timetable, without delays')}));if(link)box.append(link);box.hidden=false;box.scrollTop=sc}
+ const box=$('info'),sc=box.scrollTop;box.replaceChildren(el('header',{},...head,b),u,el('small',{textContent:rt?T('Mit Echtzeit der MVV-Auskunft, sonst laut Fahrplan','With live data from MVV, otherwise by timetable'):T('Laut Fahrplan, ohne Verspätungen','According to the timetable, without delays')}));if(link)box.append(link);const was=!box.hidden&&show.of===(sel||selStop);box.hidden=false;const li=at&&u.children[at];
+ if(was&&Math.abs(sc-show.at)>3)box.scrollTop=sc;else{box.scrollTop=li?li.offsetTop-box.firstChild.offsetHeight-10:0;show.at=box.scrollTop}show.of=sel||selStop}
 function info(sec){
  if(sel){const p=sel.p,pos=place(sel,sec);if(!pos){close();return}
-  const rows=[];for(let i=Math.max(0,pos.next-1);i<p.stops.length;i++)rows.push(el('li',{className:i<pos.next?'done':''},el('span',{className:'to',textContent:long(D.halte[p.stops[i]][0])}),track_(sel,i),clock(sel.s+(i<p.stops.length-1?p.dep[i]:p.arr[i]),lateAt(sel,i))));
-  show([tag(D.linien[p.line]),el('b',{textContent:long(D.ziele[p.dest])})],rows,null,!!sel.live)}
+  const rows=[];for(let i=0;i<p.stops.length;i++)rows.push(el('li',{className:i<pos.next?'done':''},el('span',{className:'to',textContent:long(D.halte[p.stops[i]][0])}),track_(sel,i),clock(sel.s+(i<p.stops.length-1?p.dep[i]:p.arr[i]),lateAt(sel,i))));
+  show([tag(D.linien[p.line]),el('b',{textContent:long(D.ziele[p.dest])})],rows,null,!!sel.live,Math.max(0,pos.next-1))}
  else if(selStop!==null){const l=[];trips.forEach(t=>{if(!shows(t.p)||t.s>sec+7200||t.s+t.p.dur+(t.live?10800:0)<sec)return;const i=t.p.stops.indexOf(selStop);if(i<0||i===t.p.stops.length-1)return;const d=t.s+t.p.dep[i],x=lateAt(t,i);if(d+(x?x.d:0)>=sec&&d<sec+7200)l.push([d,t,x,i])});
   l.sort((a,b)=>a[0]-b[0]);const rows=l.slice(0,10).map(([d,t,x,i])=>el('li',{},tag(D.linien[t.p.line]),el('span',{className:'to',textContent:long(D.ziele[t.p.dest])}),track_(t,i),clock(d,x))),rt=l.slice(0,10).some(x=>x[2]);
   const no=(hubs.find(h=>h.i===selStop)||{}).no;if(no==='U5')rows.push(el('li',{textContent:T('Im Bau: Verlängerung der U5 nach Pasing. Hier fährt noch nichts.','Under construction: U5 extension to Pasing. No service yet.')}));
@@ -734,7 +737,7 @@ function tap(x,y){let best=null,d=22;shown.forEach(p=>{const k=Math.hypot(p.x-x,
  if(!best||d>=10)hubs.forEach(h=>{if(![...h.m].some(m=>on[m]||m<2&&under(m))||!seen(h)||solo()&&detail()<.09&&text.named&&!text.named.has(h.i))return;const k=Math.hypot(sx(h.xy[0])-x,sy(h.xy[1])-y);if(k<ds&&k<d){ds=k;st=h.i}});
  // Auch der Name zählt als Haltestelle, er ist am Handy leichter zu treffen als der Punkt (Wunsch des Nutzers). Punkt und Fahrzeug direkt unter dem Finger gehen vor
  if((st===null||ds>9)&&(!best||d>=10)&&text.names){const X=x-W/2+cx*scale,Y=y-H/2+cy*scale;let near=1e9;text.names.forEach(n=>{if(n.i===undefined)return;const hh=(n.ls.length*6.5+3)*n.f+7,dx=Math.max(n.x-6-X,0,X-n.x-n.w-6),dy=Math.max(n.y-hh-Y,0,Y-n.y-hh);if(dx||dy)return;const k=Math.abs(Y-n.y);if(k<near){near=k;st=n.i}});if(near<1e9)best=null}
- sel=st===null?best:null;selStop=st;choose(sel);$('info').scrollTop=0;if(sel||st!==null)info(wall(simNow()).sec);else close()}
+ sel=st===null?best:null;selStop=st;choose(sel);show.of=show.sig=null;if(sel||st!==null)info(wall(simNow()).sec);else close()}
 
 // ---- Bedienung: ziehen, zwei Finger, Rad, Tasten ----
 const pt=new Map();let moved=0;const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};

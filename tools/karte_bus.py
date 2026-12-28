@@ -301,12 +301,20 @@ def layout(ways, warp, fixed, geo, river):
         for a, b in zip(path, path[1:]):
             lens.append(lens[-1] + math.dist(a, b))
         spots = [lens[-1] * k / n for k in range(n + 1)]
+        # Liegt ein Halt fast am Knick, rückt er genau darauf. Sonst bliebe dazwischen ein winziges Stück, und der Bogen bekäme eine Delle
+        if len(path) == 3 and n > 1:
+            k = min(range(1, n), key=lambda k: abs(spots[k] - lens[1]))
+            if abs(spots[k] - lens[1]) < min(.2, .45 * lens[-1] / n):
+                spots[k] = lens[1]
         for k in range(1, n):
             m = max(j for j in range(len(lens) - 1) if lens[j] <= spots[k])
             f = (spots[k] - lens[m]) / ((lens[m + 1] - lens[m]) or 1)
             pos[c[k]] = tuple(round(path[m][x] + (path[m + 1][x] - path[m][x]) * f, 3) for x in (0, 1))
         if len(path) == 3:
             for k in range(n):
+                # winzige Knicke an fest liegenden Halten entfallen, die Linie läuft dort praktisch gerade
+                if min(lens[1] - spots[k], spots[k + 1] - lens[1]) < min(.08, .06 * (spots[k + 1] - spots[k])):
+                    continue
                 if spots[k] + 1e-6 < lens[1] < spots[k + 1] - 1e-6:
                     bends[c[k], c[k + 1]] = [tuple(round(x, 3) for x in path[1])]
     print("  Knoten:", len(node), "Wege:", len(chains), "Halte:", len(near))
