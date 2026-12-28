@@ -97,7 +97,9 @@ def main():
                   '<a href="./" class="cur" aria-current="page">Demo</a>\n', demo, count=1, flags=re.S)
     demo = demo.replace("<title>MVV-Abfahrtstafel</title>", "<title>MVV-Abfahrtstafel – Demo</title>")
     demo = demo.replace("</head>", "<style>\n" + read("web/board.css") + "</style></head>", 1)
+    demo = demo.replace("</body>", "<script src=\"tasten.js\"></script>\n<script>boardKeys.demo('#lcd','.pcb [data-k=boot]','.pcb [data-k=key]')</script>\n</body>", 1)
     (site / "demo/index.html").write_text(demo, encoding="utf-8")
+    shutil.copy(ROOT / "web/tasten.js", site / "demo/tasten.js")   # Tasten am gezeichneten Board, auch für die Projektseite
     shutil.copy(ROOT / "web/font.woff2", site / "demo/font.woff2")
     css = css.replace("url(font.woff2)", "url(../demo/font.woff2)")
     (site / "naehe").mkdir(exist_ok=True)

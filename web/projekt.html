@@ -146,6 +146,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 </style>
 <!-- ESP Web Tools (Apache License 2.0): flasht per WebSerial aus dem Browser -->
 <script type="module" src="ewt/install-button.js"></script>
+<script src="demo/tasten.js"></script>
 <script src="sim.js"></script>
 </head>
 <body>
@@ -183,7 +184,7 @@ footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;paddin
 <div class="grp"><h2 id="projekt-h"><span data-l="de">Projekt</span><span data-l="en">Project</span> <button type="button" id="allBtn" data-open="1"></button></h2>
 <section class="intro">
  <div class="board"><canvas id="lcd" width="320" height="170" role="img" aria-label="Abfahrtstafel mit Beispieldaten / departure board with sample data"></canvas>
- <div class="keys"><button type="button" id="bBoot">BOOT<small><span data-l="de">nächste Haltestelle</span><span data-l="en">next stop</span></small></button><button type="button" id="bKey">KEY<small><span data-l="de">Filter</span><span data-l="en">filter</span></small></button><button type="button" id="bStyle"><span data-l="de">Aussehen</span><span data-l="en">Look</span><small><span data-l="de">Dunkelblau / Schwarz</span><span data-l="en">dark blue / black</span></small></button></div></div>
+ <div class="keys"><button type="button" id="bStyle"><span data-l="de">Aussehen</span><span data-l="en">Look</span><small><span data-l="de">Dunkelblau / Schwarz</span><span data-l="en">dark blue / black</span></small></button></div></div>
  <p class="cap"><span data-l="de">Derselbe Zeichencode wie auf dem Board. Die Abfahrten sind <b style="display:inline;font-size:inherit;margin:0">erfundene Beispiele</b>.</span><span data-l="en">The same drawing code as on the board. The departures are <b style="display:inline;font-size:inherit;margin:0">made-up samples</b>.</span></p>
  <b><span data-l="de">Wann fährt die nächste Bahn?</span><span data-l="en">When does the next train leave?</span></b>
  <p><span data-l="de">Die Abfahrtstafel zeigt S-Bahn, U-Bahn, Tram, Bus und Regionalzug deiner Haltestelle im Münchner Verkehrsverbund, mit Verspätungen und Ausfällen in Echtzeit. Sie läuft auf dem LILYGO T-Display-S3 und wird im Browser eingerichtet.</span><span data-l="en">The departure board shows S-Bahn, U-Bahn, tram, bus and regional trains at your stop in the Munich transport network, with live delays and cancellations. It runs on the LILYGO T-Display-S3 and is set up in the browser.</span></p>
@@ -442,7 +443,8 @@ fetch('manifest.json').then(r=>r.json()).then(m=>document.querySelectorAll('.fwv
 {const sim=new TafelSim(),cv=$('lcd');let seen=true;
  const lang=()=>sim.set('lang',root.lang==='en'?1:0);
  sim.ready.then(()=>{sim.net('Demo',false);sim.stops(DEMO_STOPS);lang();
-  $('bBoot').onclick=()=>sim.press('boot',false);$('bKey').onclick=()=>sim.press('key',false);
+  // Tasten am gezeichneten Board wie am Gerät
+  if(window.boardKeys)boardKeys(cv,{boot:l=>sim.press('boot',l),key:l=>sim.press('key',l),text:{boot:['nächste Haltestelle','next stop'],key:['Verkehrsmittel filtern','filter by transport']}});
   $('bStyle').onclick=()=>sim.set('style',1-sim.param('style')[0]);
   $('sLang').addEventListener('change',lang);
   if(window.IntersectionObserver)new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting}).observe(cv);
