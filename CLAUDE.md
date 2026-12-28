@@ -46,6 +46,7 @@ Jeder Push auf `main` veröffentlicht.
   Läuft ohne Internet, neue Fahrplandaten kommen nur mit einem Firmware-Update. Linien sind deckend wie im amtlichen Plan, bei ausgeschalteten Zonen bleiben dünne graue Grenzen (Wünsche des Nutzers).
 - **Fahrzeuge fahren auf der gezeichneten Linie**, auch in Bögen, und stehen zur Fahrplanzeit am gezeichneten Halt (Wunsch des Nutzers): `track` baut den Weg aus `geo` (Teilstücke, Bögen und
   Haltebalken aus `drawBase`). Nennt der Fahrplan nur die Abfahrt, kommt das Fahrzeug etwas früher an und hält sichtbar (`come`).
+  Auch der Richtungspfeil wandert auf dem Weg vor dem Schild her (`ahead`). Seltene Fahrten ohne eigene Linie (RE4, RE23) folgen der Linie, die ihren Weg am längsten teilt (`drawn`).
 - **Infotafel (Wünsche des Nutzers):** Ziele beginnen alle in derselben Spalte. Danach steht bei S-Bahn und Regio das Gleis, ganz hinten die Uhrzeit: überall das geplante (GTFS, sechstes Feld der Muster; fehlt bei manchen kleinen
   Bahnhöfen), am Gerät das aktuelle, ein Gleiswechsel rot. Der Hauptbahnhof heißt „München Hauptbahnhof“ statt „Hbf“ (`long`), auf der Karte „Hauptbahnhof“, bei Enge zweizeilig, nur im Notfall „Hbf“.
 - **Tarifzonen (Wünsche des Nutzers):** Nummern liegen nur auf freien Stellen im eigenen Ring (`zoneTags`: keine Linien, Halte, Namen, Gewässer), bei wenig Platz kleiner. Ausgeschaltet bleiben alle Ringe dünn

@@ -622,8 +622,12 @@ const clock=(s,x)=>{const e=el('span',{className:'tm',textContent:hm(s)});if(x){
 // Die Fahrzeuge fahren auf der gezeichneten Linie, auch in den Bögen (Wunsch des Nutzers). geo kommt aus drawBase: Teilstücke, Bögen und
 // Bogenmitten in Bildpunkten des letzten Bildes. track setzt daraus den Weg eines Abschnitts von Halt zu Halt zusammen
 let geo=null;
-function track(p,i){if(p.tk!==geo){p.tk=geo;p.ways=[]}if(p.ways[i])return p.ways[i];
- const at=(l,k)=>{const e=l.e[k],ed=edges.get(e[0]),s=strand(p,e[0]);return{g:geo.seg.get(s+'@'+e[0]),s,on:ed?e[1]*ed.f>0:true,a:l.pts[k-1],b:l.pts[k]}},
+function track(p,i){if(p.tk!==geo){p.tk=geo;p.ways=[];p.lead=null}if(p.ways[i])return p.ways[i];
+ // Seltene Fahrten haben streckenweise keine eigene Linie: Dort folgen sie der gezeichneten, die ihren Weg am längsten teilt
+ const drawn=k=>{const e=edges.get(k),own=strand(p,k);if(!e||geo.seg.has(own+'@'+k))return own;const l=beside(e).filter(s=>geo.seg.has(s+'@'+k));if(!l.length)return own;
+  if(!p.lead){p.lead=new Map();p.legs.forEach(q=>q.e.forEach(x=>{const E=x&&edges.get(x[0]);if(E&&!beside(E).includes(strand(p,x[0])))beside(E).forEach(s=>p.lead.set(s,(p.lead.get(s)||0)+1))}))}
+  return l.reduce((a,b)=>(p.lead.get(b)||0)>(p.lead.get(a)||0)?b:a)};
+ const at=(l,k)=>{const e=l.e[k],ed=edges.get(e[0]),s=drawn(e[0]);return{g:geo.seg.get(s+'@'+e[0]),s,on:ed?e[1]*ed.f>0:true,a:l.pts[k-1],b:l.pts[k]}},
   L=p.legs[i],n=L.e.length-1,all=[],X=v=>W/2+(v-seenAt[0])*seenAt[2],Y=v=>H/2+(v-seenAt[1])*seenAt[2];
  for(let k=1;k<=n;k++)all.push(at(L,k));
  const before=i?at(p.legs[i-1],p.legs[i-1].e.length-1):null,after=i<p.legs.length-1?at(p.legs[i+1],1):null;
@@ -655,8 +659,11 @@ function place(tr,sec){const p=tr.p,t=sec-tr.s-late(tr,sec);if(t<0||t>p.dur||!ge
  const last=p.legs.length;if(i>=last)i=last-1;
  let f=t<=p.dep[i]?0:(t-p.dep[i])/Math.max(1,p.come[i+1]-p.dep[i]);f=Math.min(1,f);f=.4*f+.6*f*f*(3-2*f);   // sanft anfahren und bremsen
  const{pts,len}=track(p,i),L=len[len.length-1]*f;let k=1;while(k<pts.length-1&&(len[k]<L||len[k]===len[k-1]))k++;
- const a=pts[k-1],b=pts[k],s=len[k]-len[k-1]||1,u=Math.max(0,Math.min(1,(L-len[k-1])/s)),z=scale/seenAt[2];
- return{x:W/2+(a[0]+(b[0]-a[0])*u-W/2)*z+(seenAt[0]-cx)*scale,y:H/2+(a[1]+(b[1]-a[1])*u-H/2)*z+(seenAt[1]-cy)*scale,dx:(b[0]-a[0])/s,dy:(b[1]-a[1])/s,next:t<p.dep[i]&&i?i:i+1}}
+ const a=pts[k-1],b=pts[k],s=len[k]-len[k-1]||1,u=Math.max(0,Math.min(1,(L-len[k-1])/s)),z=scale/seenAt[2],X=v=>W/2+(v-W/2)*z+(seenAt[0]-cx)*scale,Y=v=>H/2+(v-H/2)*z+(seenAt[1]-cy)*scale,x0=X(a[0]+(b[0]-a[0])*u),y0=Y(a[1]+(b[1]-a[1])*u);
+ // Richtungspfeil: die Stelle auf dem weiteren Weg, an der er aus dem Schild (w mal h) heraustritt. In Kurven bleibt er so auf der Linie
+ const ahead=(w,h)=>{let q=[x0,y0],j=k,l=i,P=pts;for(let n=0;n<400;n++){if(j>=P.length){if(++l>=p.legs.length)return null;P=track(p,l).pts;j=1;continue}const t=[X(P[j][0]),Y(P[j][1])],dx=t[0]-q[0],dy=t[1]-q[1],d=Math.hypot(dx,dy);if(d<.01){j++;continue}
+   const m=Math.min(d,1.5);q=[q[0]+dx/d*m,q[1]+dy/d*m];if(m===d)j++;if(Math.abs(q[0]-x0)>w/2+3||Math.abs(q[1]-y0)>h/2+3)return{x:q[0],y:q[1],dx:dx/d,dy:dy/d}}return null};
+ return{ahead,x:x0,y:y0,dx:(b[0]-a[0])/s,dy:(b[1]-a[1])/s,next:t<p.dep[i]&&i?i:i+1}}
 // Fläche halb durchsichtig, damit Halte und Namen darunter lesbar bleiben; die Nummer bleibt kräftig
 function badge(c,x,y,l,w,h,fs,solid){c.globalAlpha=solid||!fs?1:.62;const r=l[1]===0?h/2:l[1]===1?0:3;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r);c.fillStyle='#'+l[2];c.fill();
  if(l[2]!==l[3]){c.save();c.clip();c.beginPath();c.moveTo(x-w/2,y+h/2);c.lineTo(x+w/2,y+h/2);c.lineTo(x+w/2,y-h/2);c.fillStyle='#'+l[3];c.fill();c.restore();c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,r)}
@@ -692,8 +699,8 @@ function frame(){const now=simNow(),{day,sec}=wall(now);
  // Schilder sind halbtransparent: Striche und Punkte darunter wegnehmen, damit sie am Schildrand enden und nur die Linien durchscheinen
  if(big){g.save();g.beginPath();shown.forEach(p=>{if(!p.dot)g.roundRect(p.bx-p.w/2,p.by-h/2,p.w,h,p.l[1]===0?h/2:p.l[1]===1?0:3)});g.clip();g.setTransform(1,0,0,1,0,0);blit();g.restore()}
  if(big)shown.forEach(p=>{if(p.dot)return;const x=p.bx,y=p.by,w=p.w;
-  if(!p.k){const r=Math.min(w/2/Math.max(.01,Math.abs(p.dx)),h/2/Math.max(.01,Math.abs(p.dy)))+6,ax=x+p.dx*r,ay=y+p.dy*r;   // Pfeil in Fahrtrichtung
-   g.beginPath();g.moveTo(ax,ay);g.lineTo(ax-p.dx*6-p.dy*4,ay-p.dy*6+p.dx*4);g.lineTo(ax-p.dx*6+p.dy*4,ay-p.dy*6-p.dx*4);g.fillStyle=C.fg;g.fill()}
+  const v=!p.k&&p.ahead(w,h);if(v){const{x:ax,y:ay,dx,dy}=v;   // Pfeil in Fahrtrichtung
+   g.beginPath();g.moveTo(ax+dx*3,ay+dy*3);g.lineTo(ax-dx*3-dy*4,ay-dy*3+dx*4);g.lineTo(ax-dx*3+dy*4,ay-dy*3-dx*4);g.fillStyle=C.fg;g.fill()}
   if(sel===p.t){g.beginPath();g.arc(x,y,w/2+7,0,7);g.lineWidth=3;g.strokeStyle=C.fg;g.stroke()}
   badge(g,x,y,p.l,w,h,fs,sel===p.t);punctual(p,x+w/2-1,y-h/2+1,4);p.x=x;p.y=y});
  if(live){const a=active.filter(t=>shows(t.p)&&wanted(t.p)&&sec-t.s-late(t,sec)>=0&&sec-t.s-late(t,sec)<=t.p.dur);liveN=[a.filter(t=>t.live).length,a.length]}
