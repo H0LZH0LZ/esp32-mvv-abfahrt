@@ -276,6 +276,13 @@ static void testLive() {
     CHECK(t.board(job, "{\"version\":\"1\",\"stopEvents\":[]}", 32, now, nullptr) && !fg(now));
     const int was = t.count(); const std::string j = "{\"version\":\"11\",\"stopEvents\":[" + event("X30", "mvv:1", 5, "Harras", 7, 3, 9999) + "," + event("54", "mvv:2", 5, "Münchner Freiheit", 5, 4, 120) + "," + event("19", "mvv:3", 5, "Pasing", 4, 4, 120) + "]}";
     CHECK(t.board({A, -1, now, false}, j.c_str(), j.size(), now, nullptr) && t.count() == was + 2 && t[was].count == 0 && t[was + 1].p[0].delay == 2);
+    // dieselbe Fahrt an einem zweiten Knoten: eigener Eintrag, gemeinsamer Verlauf
+    const std::string two = "{\"version\":\"11\",\"stopEvents\":[" + event("54", "mvv:2", 5, "Münchner Freiheit", 5, 9, 120) + "]}";
+    CHECK(t.board({B, -1, now, false}, two.c_str(), two.size(), now, nullptr) && t.board({B, -1, now, false}, two.c_str(), two.size(), now, nullptr) && t.count() == was + 3 && t[was + 2].node == B);
+    { const LiveTable::Job keep = job; job.trip = was + 1; CHECK(trip(stop("departure", -3, 5) + "," + stop("arrival", 20, 6), now)); job = keep; }
+    CHECK(t[was + 2].askedAt == now && t[was + 2].count == 2 && t[was + 2].p[1].delay == 6 && t[was + 2].planned == now + 540 && t[was].askedAt == 0);
+    const std::string three = "{\"version\":\"11\",\"stopEvents\":[" + event("54", "mvv:2", 5, "Münchner Freiheit", 5, 12, 120) + "]}";
+    CHECK(t.board({B + 1, -1, now, false}, three.c_str(), three.size(), now, nullptr) && t[was + 3].count == 2 && t[was + 3].end == now + 1200);
     snprintf(b, sizeof(b), "0,%u", unsigned(t[was].uid)); t.want(1 << LIVE_BUS, b, "", now); CHECK(t.next(job, now) && job.trip == was);
     t.url(url, sizeof(url), job); CHECK(strstr(url, "line=mvv:1&stopID=de:")); }
   board(hbf, "", now + 5 * 3600); CHECK(t.count() == 0);             // längst angekommen

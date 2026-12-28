@@ -84,6 +84,7 @@ Jeder Push auf `main` veröffentlicht.
   **Busse:** Von selbst live sind nur Stadt-, Metro- und Nachtbusse und zweistellige ExpressBusse (`wanted`). Im Umland gilt der Fahrplan, bis man einen Bus antippt, dann lädt seine Linie (Wunsch des
   Nutzers, höchstens vier Linien). Jede Busfahrt hat in `karte-busse.json` einen Knoten samt Abfahrt dort (`knoten`, aus `make_map.py`; Kennungen in `core/live_bus.h`), weil das Umland auf der Karte zu Orten
   zusammengefasst ist. Die Karte nennt dem Board nur die Knoten unerkannter Busse im Bild mit Zeitspanne (`n`), das Board schickt nur Neues (`s`).
+  Ein Bus kommt an mehreren Knoten vorbei: Er steht darum je Knoten in der Tabelle (`same`, `copyRun`), den Fahrtverlauf teilen sich die Einträge. Nachtkarte am 28.12.2026 um 1:40 Uhr mit echten Daten geprüft.
   Die öffentliche Karte ist sonst dieselbe Seite, bleibt aber beim Fahrplan: Browser dürfen EFA nicht abfragen (CORS), und für eine Weitergabe der EFA-Daten gibt es keine ausdrückliche Erlaubnis.
   Andere Quellen am 27.12.2026 geprüft: MVG bei Regiozügen schlechter, TRIAS weiter geschlossen, DEFAS nur mit Vertrag, DB Timetables bräuchte einen eigenen Schlüssel.
 - **Aufzüge und Rolltreppen (MVG Zoom):** `https://www.mvg.de/.rest/mvgZoom/api/stations` liefert den Live-Zustand (235 KB, `efaId` = Haltestellennummer), aber

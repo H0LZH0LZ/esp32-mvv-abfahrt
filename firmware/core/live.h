@@ -55,6 +55,8 @@ class LiveTable {
 
  private:
   void prune(uint32_t now);
+  bool same(int a, int b) const;                             // dieselbe Fahrt, an zwei Knoten gesehen
+  void copyRun(int to, int from);                            // Fahrtverlauf übernehmen
   void drop(uint32_t now);
   LiveTrip* t_ = nullptr;
   int       n_ = 0;

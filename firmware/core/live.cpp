@@ -237,6 +237,20 @@ void LiveTable::drop(uint32_t now) {
   for (int i = 0; i < NODES; i++) if (!shown(groupOfNode(i))) until_[i] = 0;
 }
 
+bool LiveTable::same(int a, int b) const {
+  const LiveTrip &x = t_[a], &y = t_[b];
+  return key_[a] == key_[b] && x.code == y.code && !strcmp(x.ref, y.ref) && (x.planned > y.planned ? x.planned - y.planned : y.planned - x.planned) < 12 * 3600;
+}
+
+void LiveTable::copyRun(int to, int from) {
+  LiveTrip& x = t_[to];
+  const LiveTrip& y = t_[from];
+  x.cancelled = y.cancelled; x.base = y.base; x.end = y.end; x.askedAt = y.askedAt; x.fails = y.fails;
+  x.count = y.count; x.tracks = y.tracks;
+  memcpy(x.p, y.p, sizeof(x.p));
+  memcpy(x.track, y.track, sizeof(x.track));
+}
+
 bool LiveTable::board(const Job& job, const char* json, size_t len, uint32_t now, JsonAlloc* mem) {
   JsonDocument filter;
   JsonObject e = filter["stopEvents"].add<JsonObject>();
@@ -266,8 +280,10 @@ bool LiveTable::board(const Job& job, const char* json, size_t len, uint32_t now
     const int32_t code = tr["properties"]["tripCode"];
     uint32_t key = uint32_t(code);
     for (const char* p = ref; *p; p++) key = key * 31 + uint8_t(*p);
-    int j = 0;                                   // dieselbe Fahrt kennt vielleicht schon ein anderer Knoten
-    while (j < n_ && !(key_[j] == key && t_[j].code == code && !strcmp(t_[j].ref, ref) && (planned > t_[j].planned ? planned - t_[j].planned : t_[j].planned - planned) < 12 * 3600)) j++;
+    // Dieselbe Fahrt kennt vielleicht schon ein anderer Knoten. Busse stehen trotzdem je Knoten in der Tabelle, denn die Karte sucht sie
+    // an einem bestimmten; den Fahrtverlauf teilen sich die Einträge
+    int j = 0;
+    while (j < n_ && !((g != LIVE_BUS || t_[j].node == job.node) && key_[j] == key && t_[j].code == code && !strcmp(t_[j].ref, ref) && (planned > t_[j].planned ? planned - t_[j].planned : t_[j].planned - planned) < 12 * 3600)) j++;
     const bool fresh = j == n_;
     if (fresh) {
       // Voll: was gerade keiner sehen will, macht Platz
@@ -285,6 +301,7 @@ bool LiveTable::board(const Job& job, const char* json, size_t len, uint32_t now
       x.planned = x.base = planned;
       x.node = uint16_t(job.node);
       x.uid = ++uid_;
+      if (g == LIVE_BUS) for (int i = 0; i < j; i++) if (t_[i].askedAt && same(i, j)) { copyRun(j, i); break; }
     }
     LiveTrip& x = t_[j];
     x.cancelled = (ev["isCancelled"] | false) || cancelled(ev["realtimeStatus"]);
@@ -310,7 +327,8 @@ bool LiveTable::trip(const Job& job, const char* json, size_t len, uint32_t now,
   if (deserializeJson(doc, json, len, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(20)) != DeserializationError::Ok
       || !doc["version"].is<const char*>()) return false;
   JsonArray stops = doc["leg"]["stopSequence"];
-  if (!stops.size()) { if (t.fails < 6) t.fails++; return true; }
+  const auto share = [&] { if (groupOfNode(t.node) == LIVE_BUS) for (int i = 0; i < n_; i++) if (i != job.trip && same(i, job.trip)) copyRun(i, job.trip); };
+  if (!stops.size()) { if (t.fails < 6) t.fails++; share(); return true; }
   t.fails = 0;
   const uint8_t before = t.count;
   const uint32_t base = t.base;
@@ -343,6 +361,7 @@ bool LiveTable::trip(const Job& job, const char* json, size_t len, uint32_t now,
   }
   // Nach der Ankunft löscht der Server seine Angaben: den letzten Stand behalten, ein Verspäteter ist noch unterwegs
   if (!any) { if (now >= t.end) { t.count = before; t.base = base; } else t.count = 0; }
+  share();
   return true;
 }
 
