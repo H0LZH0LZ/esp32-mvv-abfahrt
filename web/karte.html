@@ -566,6 +566,10 @@ function drawBase(){if(laneKey!==JSON.stringify(on))lanes();const b=base.getCont
   const M=mids.get(h.xy+''),mine=[...h.s].filter(q=>on[modeOf(q)]);
   if(M&&mine.length&&mine.every(q=>M.get(q))){const m=mine.map(q=>M.get(q));let best=[0,m[0],m[0]];m.forEach(p=>m.forEach(q=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d>best[0])best=[d,p,q]}));
    const[d,p,q]=best;if(!d||m.every(t=>Math.abs((t[0]-p[0])*(q[1]-p[1])-(t[1]-p[1])*(q[0]-p[0]))/d<4)){from=p;to=q}}
+  // Balken liegen nur waagerecht, senkrecht oder schräg in 45 Grad (Wunsch des Nutzers). Steht einer genau dazwischen, gilt die Richtung quer zum
+  // breitesten Bündel. Etwas länger, damit er weiter alle Linien erreicht
+  {const L=Math.hypot(to[0]-from[0],to[1]-from[1]);if(L>.5){const q=Math.PI/4,g=Math.atan2(to[1]-from[1],to[0]-from[0]),n=Math.atan2(v.ny,v.nx),near=k=>Math.abs(Math.sin(k*q-n)),lo=Math.floor(g/q),hi=lo+1,t=g/q-lo,k=t<.3?lo:t>.7?hi:Math.abs(near(lo)-near(hi))<.1?Math.round(g/q):near(lo)<near(hi)?lo:hi,
+   e=L/2/Math.max(.9,Math.cos(k*q-g)),m=[(from[0]+to[0])/2,(from[1]+to[1])/2],w=[Math.cos(k*q)*e,Math.sin(k*q)*e];from=[m[0]-w[0],m[1]-w[1]];to=[m[0]+w[0],m[1]+w[1]]}}
   pills.push({h,from,to,r});(geo.bars.get(h.xy+'')||geo.bars.set(h.xy+'',[]).get(h.xy+'')).push({h,from,to})});
  // Fahrtrichtung in Schleifen: wie die Nummern in der Linie und in ihrer Farbe (Wunsch des Nutzers)
  layoutText(b,vis,w).arrows.forEach(p=>{const x=p.x+W/2-cx*scale,y=p.y+H/2-cy*scale;if(x<-9||x>W+9||y<-9||y>H+9)return;const h=thick(p.s,w),r=Math.max(3.6,h/2);b.save();b.translate(x,y);b.rotate(p.a);b.fillStyle=C.bg;b.fillRect(-r-2.5,-h/2-.6,2*r+5,h+1.2);
