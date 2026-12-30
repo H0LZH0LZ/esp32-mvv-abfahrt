@@ -27,7 +27,7 @@ int main(int argc, char** argv) {
   uint32_t now = utcFromCivil(2026, 12, 21, 7, 41, 20), ms = 10000;
   auto feed = [&] { for (const Stop& s : stops) t.setDepartures(s.id, d, demoDepartures(s.id, now, d, MAX_DEPS), now); };
   t.net.online = true;
-  strcpy(t.net.ssid, "Zuhause"); strcpy(t.net.ip, "192.168.178.42");
+  strcpy(t.net.ssid, "Zuhause"); strcpy(t.net.ip, "192.168.178.42"); strcpy(t.net.host, "mvv-abfahrt-1");
   t.setStops(stops, 3);
   feed();
   char n[64];

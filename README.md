@@ -155,8 +155,7 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Darin enthalten oder verwendet
 | JSON | [ArduinoJson](https://arduinojson.org) | MIT |
 | Arduino | [arduino-esp32](https://github.com/espressif/arduino-esp32) | LGPL 2.1 |
 | Installation im Browser | [ESP Web Tools](https://github.com/esphome/esp-web-tools) | Apache 2.0 |
-| Schrift Display | Fira Sans Condensed | SIL OFL 1.1 |
-| Schrift Webseiten | Raleway | SIL OFL 1.1 |
+| Schrift Display und Webseiten | Raleway | SIL OFL 1.1 |
 | Fahrplandaten | MVV GmbH, MVG mbH | Rechte bei den Anbietern |
 | Haltestellen und Linien für Demo, Fahrplankarte und „In meiner Nähe“ | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS-Version 20261222, abgerufen am 26.12.2026, bearbeitet | CC BY |
 | Linienfarben | Netzpläne des MVV, Tram 29: [Traewelling/line-colors](https://github.com/Traewelling/line-colors) | |

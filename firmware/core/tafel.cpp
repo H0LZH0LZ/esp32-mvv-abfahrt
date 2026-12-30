@@ -241,8 +241,8 @@ void Tafel::header(Canvas& c, uint32_t now, const char* title, bool chip) {
   int right = LCD_W - 6;
   char clock[6] = "--:--";
   if (now) formatClock(now, clock);
-  right -= Canvas::width(clock, FONT_B20);
-  c.text(right, 20, clock, FONT_B20, th.headFg);
+  right -= Canvas::width(clock, FONT_N20);
+  c.text(right, 20, clock, FONT_N20, th.headFg);
   right -= 8;
 
   const uint32_t at = stopN ? boards[cur].at : 0;
@@ -306,7 +306,7 @@ void Tafel::rowStation(Canvas& c, int y, int h, const Departure& d, uint32_t now
 
   int right = LCD_W - 6;
   const int late = delayMin(d);
-  const Font& nf = big ? FONT_B24 : FONT_B20;        // Minuten, Uhrzeit, „jetzt“, „Ausfall“
+  const Font& nf = big && !cfg[P_CLOCK] ? FONT_N24 : FONT_N20;   // Minuten, „jetzt“, „Ausfall“. Uhrzeiten sind lang, darum kleiner
   char t[16], l[8] = "";
   if (late) snprintf(l, sizeof(l), "+%d", late);
   if (d.cancelled) {
@@ -364,7 +364,7 @@ void Tafel::rowBand(Canvas& c, int y, int h, const Departure& d, uint32_t now, u
   const int   base1 = y + (big ? 17 : 12), base2 = y + h - (big ? 4 : 2), x = 56;
   int right = LCD_W - 6;
   const int late = delayMin(d);
-  const Font& nf = big ? FONT_B24 : FONT_B20;        // Minuten, Uhrzeit, „jetzt“, „Ausfall“
+  const Font& nf = big && !cfg[P_CLOCK] ? FONT_N24 : FONT_N20;   // Minuten, „jetzt“, „Ausfall“. Uhrzeiten sind lang, darum kleiner
   char t[24];
   if (d.cancelled) {
     const char* s = T("Ausfall", "Cancelled");

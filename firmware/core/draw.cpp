@@ -3,7 +3,7 @@
 #include "fonts.h"
 #include "utf8.h"
 
-const Font FONT_M13 = M13, FONT_M16 = M16, FONT_M20 = M20, FONT_M24 = M24, FONT_B16 = B16, FONT_B18 = B18, FONT_B20 = B20, FONT_B24 = B24;
+const Font FONT_M13 = M13, FONT_M16 = M16, FONT_M20 = M20, FONT_M24 = M24, FONT_B16 = B16, FONT_B18 = B18, FONT_B20 = B20, FONT_N20 = N20, FONT_N24 = N24;
 
 uint16_t mix(uint16_t a, uint16_t b, int alpha) {
   const uint32_t k = uint32_t(alpha + 4) >> 3;     // 0..32

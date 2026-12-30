@@ -97,6 +97,8 @@ Jeder Push auf `main` veröffentlicht.
   ohne CORS. Die Karte verlinkt darum nur; das Board könnte es selbst abfragen (noch nicht gebaut).
 - Zwei Ansichten, **Dunkelblau** und **Schwarz**, keine hellen (Wunsch des Nutzers). Je Spalte immer eine feste Schriftgröße,
   lange Ziele laufen durch (Wunsch des Nutzers).
+- **Raleway auch auf dem Display** (Wunsch des Nutzers, 30.12.2026), vorher Fira Sans Condensed. Raleway läuft breiter und ist darum kleiner gesetzt (`tools/make_font.py`), sonst passen weniger Ziele ganz in die Zeile.
+  Zahlen so groß wie möglich: `N20`/`N24` für Uhr und Minuten mit gleich breiten Ziffern. In die Schilder (44 Pixel) muss „RB87“ passen.
 - Linienfarben aus den Netzplänen 2027 des MVV. U7 und U8 diagonal geteilt (links unten nach rechts oben), S8 ohne Rahmen.
 
 ## Gemeinsamer Standard (gilt für alle meine ESP-Projekte)

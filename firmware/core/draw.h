@@ -12,7 +12,7 @@ constexpr uint16_t rgb(uint32_t c) {
 struct Glyph { uint16_t cp; uint8_t w, h; int8_t x, y; uint16_t adv; uint32_t off; };   // adv in 1/16 Pixel
 struct Font  { const Glyph* glyphs; const uint8_t* data; uint16_t count; uint8_t cap; };  // cap = Versalhöhe
 
-extern const Font FONT_M13, FONT_M16, FONT_M20, FONT_M24, FONT_B16, FONT_B18, FONT_B20, FONT_B24;
+extern const Font FONT_M13, FONT_M16, FONT_M20, FONT_M24, FONT_B16, FONT_B18, FONT_B20, FONT_N20, FONT_N24;
 
 uint16_t mix(uint16_t a, uint16_t b, int alpha);   // alpha 0..255: Anteil von b
 

@@ -1,47 +1,63 @@
 #!/usr/bin/env python3
-"""Erzeugt firmware/core/fonts.h aus Fira Sans Condensed (SIL Open Font License 1.1, tools/fonts/).
+"""Erzeugt firmware/core/fonts.h aus Raleway (SIL Open Font License 1.1, tools/fonts/).
 
-    pip install pillow fonttools
+    pip install pillow fonttools brotli
     python3 tools/make_font.py
 
 Proportionale Schrift mit 4 Bit Deckkraft je Pixel. Nur nötig, wenn Größen oder Zeichen dazukommen.
+Die Namen (M24 ...) sind nur Bezeichnungen: Raleway läuft breit und ist darum kleiner gesetzt, als der Name sagt.
+N20 und N24 sind für Uhr und Minuten: größer und mit gleich breiten Ziffern.
 """
+import io
+import math
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 CHARS = ("".join(map(chr, range(0x20, 0x7F))) + "ÀÁÂÄÇÈÉÊËÍÎÓÔÖØÚÜßàáâäåæçèéêëíîïñòóôöøùúûüý"
          "ČčĆćĎďĚěŁłŃńŇňŐőŘřŚśŠšŤťŮůŰűŻżŽž°·×–—…„“”‚‘’«»")
-FONTS = [("M13", 500, 13), ("M16", 500, 16), ("M20", 500, 20), ("M24", 500, 24),
-         ("B16", 700, 16), ("B18", 700, 18), ("B20", 700, 20), ("B24", 700, 24)]
+FONTS = [("M13", 600, 11.5), ("M16", 600, 14), ("M20", 600, 17), ("M24", 600, 20.5),
+         ("B16", 700, 14.5), ("B18", 700, 14.5), ("B20", 700, 17.5), ("N20", 700, 19), ("N24", 700, 23)]
+LNUM = ["lnum"]                            # Ziffern in Höhe der Großbuchstaben, Raleway hat sonst Mediävalziffern
 
 
 def main():
-    out = ["// ERZEUGT von tools/make_font.py aus Fira Sans Condensed – nicht von Hand ändern.",
-           "// Copyright (c) 2012-2015, The Mozilla Foundation and Telefonica S.A., SIL Open Font License 1.1",
-           "// (tools/fonts/OFL-FiraSans.txt). 4 Bit Deckkraft je Pixel, zeilenweise, linkes Pixel oben.",
+    out = ["// ERZEUGT von tools/make_font.py aus Raleway – nicht von Hand ändern.",
+           "// Copyright 2010 The Raleway Project Authors, SIL Open Font License 1.1",
+           "// (tools/fonts/OFL-Raleway.txt). 4 Bit Deckkraft je Pixel, zeilenweise, linkes Pixel oben.",
            "#pragma once", '#include "draw.h"', ""]
     for name, weight, size in FONTS:
-        files = [ROOT / f"tools/fonts/FiraSansCondensed-{weight}-{s}.ttf" for s in ("latin", "latin-ext")]
-        maps = [TTFont(f).getBestCmap() for f in files]
-        fonts = [ImageFont.truetype(str(f), size) for f in files]
+        maps, fonts = [], []
+        for part in ("latin", "latin-ext"):
+            t = instantiateVariableFont(TTFont(ROOT / f"tools/fonts/raleway-{part}-wght-normal.woff2"), {"wght": weight})
+            t.flavor = None
+            buf = io.BytesIO()
+            t.save(buf)
+            buf.seek(0)
+            maps.append(t.getBestCmap())
+            fonts.append(ImageFont.truetype(buf, size))
         glyphs, data = [], []
         for ch in sorted(set(CHARS)):
             k = next((i for i, m in enumerate(maps) if ord(ch) in m), None)
             if k is None:
                 raise SystemExit(f"Nicht in der Schrift: {ch}")
             f = fonts[k]
-            # Ziffern gleich breit, damit Uhr und Minuten nicht wackeln
-            adv = f.getlength("0" if ch.isdigit() and ch.isascii() else ch)
-            shift = (adv - f.getlength(ch)) / 2
-            x0, y0, x1, y1 = f.getbbox(ch, anchor="ls")
+            # Ziffern von Uhr und Minuten gleich breit, damit nichts wackelt. Etwas enger als die 0, sonst klafft neben der 1 eine Lücke
+            own = f.getlength(ch, features=LNUM)
+            adv = f.getlength("0", features=LNUM) * .93 if name[0] == "N" and ch.isdigit() and ch.isascii() else own
+            if ch == " " and size < 15:
+                adv *= 1.3                 # kleine Texte: sonst kleben die Wörter zusammen
+            shift = (adv - own) / 2
+            x0, y0, x1, y1 = f.getbbox(ch, anchor="ls", features=LNUM)
+            x0 += min(0, math.floor(shift))
             w, h = max(0, x1 - x0 + 1), max(0, y1 - y0)
             px = []
             if ch != " " and h:
                 img = Image.new("L", (w, h))
-                ImageDraw.Draw(img).text((-x0 + shift, -y0), ch, font=f, fill=255, anchor="ls")
+                ImageDraw.Draw(img).text((-x0 + shift, -y0), ch, font=f, fill=255, anchor="ls", features=LNUM)
                 px = [round(v / 17) for v in img.tobytes()]
             else:
                 w = h = 0

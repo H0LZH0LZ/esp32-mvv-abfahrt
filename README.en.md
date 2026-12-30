@@ -155,8 +155,7 @@ MIT, © 2026 Christian Holz ([LICENSE](LICENSE)). Contains or uses:
 | JSON | [ArduinoJson](https://arduinojson.org) | MIT |
 | Arduino | [arduino-esp32](https://github.com/espressif/arduino-esp32) | LGPL 2.1 |
 | Browser installation | [ESP Web Tools](https://github.com/esphome/esp-web-tools) | Apache 2.0 |
-| Display font | Fira Sans Condensed | SIL OFL 1.1 |
-| Web page font | Raleway | SIL OFL 1.1 |
+| Font on display and web pages | Raleway | SIL OFL 1.1 |
 | Timetable data | MVV GmbH, MVG mbH | rights with the providers |
 | Stops and lines for the demo, timetable map and “Near me” | Münchner Verkehrs- und Tarifverbund GmbH (MVV), GTFS version 20261222, retrieved on 26 December 2026, modified | CC BY |
 | Line colours | MVV network maps, tram 29: [Traewelling/line-colors](https://github.com/Traewelling/line-colors) | |
