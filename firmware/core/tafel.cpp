@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "../config.h"
 #include "colors.h"
 #include "parse.h"
 #include "zeit.h"
@@ -457,7 +458,7 @@ void Tafel::render(uint16_t* px, uint32_t now, uint32_t ms) {
   const Board* b = stopN ? &boards[cur] : nullptr;
   const bool   first = !net.online && net.ap && !(b && b->at);   // noch nicht eingerichtet
   if (infoOn || first) {
-    header(c, now, T("WLAN", "Wi-Fi"), false);
+    header(c, now, T("WLAN · v" FIRMWARE_VERSION, "Wi-Fi · v" FIRMWARE_VERSION), false);
     info(c);
     return;
   }
